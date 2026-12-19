@@ -4,6 +4,13 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 
 ## Unreleased
 
+### Added
+- README «Built with it»: a picture of the Spider-Bot replica, the first project built with the harness.
+- README «Improving it from a project»: how a lesson reaches the harness (`harness-lesson`).
+
+### Changed
+- «How it works» and the improvement cycle drawn in rows, readable at README width.
+
 ## 0.1.0 · 2026-12-19
 
 First release, extracted from the harness that built the

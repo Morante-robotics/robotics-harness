@@ -8,9 +8,12 @@ reach you.
 [![ci](https://github.com/Morante-robotics/robotics-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/Morante-robotics/robotics-harness/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-<img src="examples/boxed-block/cad/boxed-block/images/verify/assembly-steps.png" width="640" alt="Assembly steps of the worked example, drawn by rh verify --render">
+## Built with it
 
-*The worked example's assembly steps, drawn from its verify spec: each part in colour going in, the hex key in red.*
+<a href="https://github.com/Morante-robotics/spider-bot-replica"><img src="docs/showcase/spider-bot.jpg" alt="The Spider-Bot replica built with the harness: a reference mesh rebuilt as parametric CAD, the whole robot as code, a translucent check of its screws and a section through a joint, the robot walking in MuJoCo, a workshop-kit assembly step"></a>
+
+[Spider-Bot replica](https://github.com/Morante-robotics/spider-bot-replica): a reference mesh rebuilt as
+parametric CAD, the whole robot as code, its checks, its walk in MuJoCo and its workshop kit.
 
 ## Quick start
 
@@ -49,10 +52,20 @@ what you want to build. The full walk-through: [docs/getting-started.md](docs/ge
 ## How it works
 
 ```mermaid
-flowchart LR
-  A[Request] --> B[Plan<br/>validated in code] --> C[Rounds<br/>gates · blind judge · score]
-  C --> D[Full check<br/>21 checks] --> E[Plate] --> F[Review] --> G[Workshop kit]
-  G --> H((You print<br/>and assemble)) --> I[Build log] --> J[Lessons → checks]
+flowchart TB
+  subgraph design["1 · Design: agents, unattended"]
+    direction LR
+    A["Request"] --> B["Plan<br/>validated in code"] --> C["Rounds<br/>gates · blind judge · score"] --> V["Full check<br/>21 checks"]
+  end
+  subgraph build["2 · Build: you print and assemble"]
+    direction LR
+    P["Print plates<br/>least support"] --> R["Review<br/>fresh eyes"] --> K["Workshop kit<br/>for your phone"] --> Y(("Print and<br/>assemble"))
+  end
+  subgraph learn["3 · Learn: every failure becomes a check"]
+    direction LR
+    G["Build log"] --> X["Lessons → checks<br/>in the project"] --> H["harness-lesson<br/>next harness release"]
+  end
+  design --> build --> learn
 ```
 
 - **Gates are code**: plans are validated, designs are checked, rounds are scored with explicit caps.
@@ -61,6 +74,28 @@ flowchart LR
 
 More: [docs/workflow.md](docs/workflow.md) · the design method [docs/method/cad.md](docs/method/cad.md) ·
 simulation [docs/method/simulation.md](docs/method/simulation.md).
+
+## Improving it from a project
+
+The harness learns from the projects that use it, through one skill: **`harness-lesson`**. You don't have to remember
+it: `step-close` (step 4) sorts each lesson of the step into *this project* or *the harness* and hands the harness
+ones to it. Mid-step, say «this should be in the harness» (or run `/robotics-harness:harness-lesson`).
+
+```mermaid
+flowchart LR
+  S["Build step<br/>pinned vX.Y"] --> C{"step-close<br/>project or harness?"}
+  C -->|project| P["fits.py, spec,<br/>project checks"]
+  C -->|harness| H["harness-lesson<br/>branch + test"]
+  H --> R["Your go-ahead<br/>release vX.Y+1"]
+  R --> U["Next step<br/>updates the pin"]
+  P --> U
+  U --> S
+```
+
+Each lesson lands on a branch of your clone of this repo as a check, a rule or an agent line, with a test that
+reproduces the failure and a CHANGELOG line; nothing is pushed or released without your go-ahead, and the project
+moves to the new version at the start of its next step, never in the middle of one. The whole method:
+[docs/improving.md](docs/improving.md).
 
 ## Maturity
 
@@ -79,7 +114,6 @@ and in each project bump the tag in `pyproject.toml` (`…robotics-harness@vX.Y.
 Read the [CHANGELOG](CHANGELOG.md) first: a new check may fail a design that passed before. Uninstall with
 `/plugin uninstall robotics-harness@morante-robotics`; a project keeps working with its pinned tools.
 
-How projects use the harness and feed it back, step by step: [docs/improving.md](docs/improving.md).
 
 ## Trouble
 

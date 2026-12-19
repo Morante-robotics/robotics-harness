@@ -19,12 +19,12 @@ column, then released, and the project moves to it at the start of its next step
 
 ```mermaid
 flowchart LR
-  S[Build step<br/>pinned vX.Y] --> L[Lessons logged<br/>intervention log, build log]
-  L --> C[step-close<br/>project or harness?]
-  C -->|project| P[fits.py, spec,<br/>project checks]
-  C -->|harness| H[harness-lesson<br/>branch + test]
-  H --> R[PR · owner's go-ahead<br/>release vX.Y+1]
-  R --> U[Next step starts:<br/>update plugin + pin]
+  S["Build step<br/>pinned vX.Y"] --> C{"step-close<br/>project or harness?"}
+  C -->|project| P["fits.py, spec,<br/>project checks"]
+  C -->|harness| H["harness-lesson<br/>branch + test"]
+  H --> R["Your go-ahead<br/>release vX.Y+1"]
+  R --> U["Next step<br/>updates the pin"]
+  P --> U
   U --> S
 ```
 
