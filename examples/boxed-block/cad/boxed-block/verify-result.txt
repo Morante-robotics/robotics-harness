@@ -7,7 +7,7 @@ cad_verify: PASS (0 failures, 2 warnings)
 
 == 2 motion: overlaps and gaps at every step   3 gears: backlash
   ok    no undeclared overlaps over 1 steps
-        5 pair positions computed, 3 repeats reused
+        5 pair positions computed, 5 repeats reused
         swept envelopes (still part × moving part): 0 pairs clear at every step in one query each, 0 closer (gaps step by step, no overlap); scanned step by step: 0 overlapping or touching, 0 close last time, 0 close at their first step; 0 never near, 0 declared contacts skipped; 0 envelope results from the cache
         block × cap: gap 0.30 mm (closest at 0)
         block × frame: contact allowed (rests on the pocket's ledge)

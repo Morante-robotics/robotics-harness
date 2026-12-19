@@ -1,25 +1,18 @@
-# <Design> datasheet
+# boxed-block datasheet
 
-The one page an agent reads first: status, where each topic lives (file and section), the commands. It points at
-numbers in code (`../fits.py`, the build file's parameters) and never copies them. Updated by whoever
-changes the design, in the same change.
+## 0. Where it stands
 
-## Status (<date>)
+Full check PASS (`verify-result.txt`); round r00 packed without a judge (no reference). Decided, not planned yet: none.
 
-| Part | Built by | Spec | Last full check |
-|---|---|---|---|
+## Numbers
 
-## Where to read, by task
-
-| Task | Read | Section |
-|---|---|---|
+All in `build.py`: `BLOCK_W`, `POCKET_W` (= `BLOCK_W + 2 × fits.WINDOW.side`), `LEDGE_Z`, `CAP_*`, `SCREW_X`, `SCREW_L`.
 
 ## Commands (from the project root)
 
 ```bash
-uv run rh rounds validate cad/<design>   # after every plan edit, until PASS
-(cd cad/<design> && uv run python build.py --part <name>)
-uv run rh verify cad/<design>/verify.py --smoke --only <part>   # after every fix (seconds)
-uv run rh verify cad/<design>/verify.py --out cad/<design>/verify-result.txt --render cad/<design>/images/verify   # once, at the end
-uv run rh rounds round cad/<design> <n>   # pack round n for the judge; then score
+(cd cad/boxed-block && uv run python build.py)
+uv run rh verify cad/boxed-block/verify.py --smoke
+uv run rh verify cad/boxed-block/verify.py --out cad/boxed-block/verify-result.txt --render cad/boxed-block/images/verify
+uv run rh rounds validate cad/boxed-block
 ```

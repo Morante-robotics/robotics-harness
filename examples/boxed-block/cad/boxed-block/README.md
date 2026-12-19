@@ -1,24 +1,20 @@
-# <Design name>
+# boxed-block
 
-One sentence: what this design is for and where it goes in the robot.
+A 10 mm block held in a frame's window by walls, a ledge and a screwed cap: the harness's worked example.
 
-<img src="images/verify/assembly.png" alt="Exploded view of <design>">
+<img src="images/verify/assembly.png" alt="The assembled boxed block">
 
 ## Parts
 
 | File (`out/`) | What it is | Size (mm) | Quantity |
 |---|---|---|---|
+| `frame.stl` | the ground part: pocket with a ledge, M3 pilot | 30 × 30 × 8 | 1 |
+| `block.stl` | the block | 10 × 10 × 4.7 | 1 |
+| `cap.stl` | plate over the block's edge | 16 × 10 × 2 | 1 |
 
-Hardware: <exact sizes and counts, e.g. 2 × M2×6 socket head>; every item is in [`../../hardware.md`](../../hardware.md) first.
-
-## Print
-
-Plate and settings: see [`../../print/README.md`](../../print/README.md).
+Hardware: 1 × M3 × 6 socket head screw ([`../../hardware.md`](../../hardware.md)).
 
 ## Assemble
 
-Steps: [`images/verify/assembly-steps.png`](images/verify/assembly-steps.png). Marks: <where and how they line up>.
-
-## Rebuild and check
-
-See [the CAD rules](../README.md#a-design-folder).
+Frame flat on the table; block into its window; cap over the block's edge; screw with a 2.5 mm hex key:
+[`images/verify/assembly-steps.png`](images/verify/assembly-steps.png).

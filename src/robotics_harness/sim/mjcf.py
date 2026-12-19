@@ -5,22 +5,22 @@
 
 Writes robot.xml (and nothing else: the collision hulls are inline) and prints the masses. --publish writes the model
 that is shared (sim/mujoco/robot.xml): the same physics, the real parts shown (meshes/<part>.stl) and the
-collision hulls hidden (group 3) and masses.json. CI (.github/workflows/verify.yml) makes it on every push to main
-that changes the CAD and publishes it as the release «mujoco-latest»; it is not kept in git. The mechanism comes from
-the spec's WALK dict (cad/robot/verify.py builds it from layout.py, drive.py and shells.leg_frame):
+collision hulls hidden (group 3) and masses.json. A project's CI can make it on every push and publish it
+as a release; it is not kept in git. The mechanism comes from
+the spec's WALK dict (the project's verify.py builds it from its own layout and drive modules):
 
   chassis   every part that never moves (base, body, spine, motor, cells, screws ...): one body on a free joint
   cranks    {part: {"centre": (y, z), "axis": [-1, 0, 0]}}: a hinge each, qpos 0 = crank pose 0, + = walking turn
   gears     {part: {"centre": (y, z), "ratio": r, "with": [parts]}}: a hinge each, tied to the first crank by
-            r (drive.RATIO: the real tooth counts), so the whole train is one degree of freedom
-  legs      {part: {"pivot": P, "pin": A0, "crank": part, "pose0": 4x4}}: the toy leg as shells.leg_frame moves it:
+            r (the real tooth counts), so the whole train is one degree of freedom
+  legs      {part: {"pivot": P, "pin": A0, "crank": part, "pose0": 4x4}}: a crank-pin leg:
             a gimbal at the pivot P (yaw about z, pitch about the level sideways axis), a slide along the leg, and its
             pin point held on the crank pin (MuJoCo «connect»): the leg's line always passes through P and A
   motor     {"part": "pinion", "stall": N mm, "free_rpm": rpm, "rotor": kg m², "gearbox": N}: a geared DC motor as its
             torque-speed line, torque = stall * (1 - speed / free speed), on the pinion's joint
   mass      {part: (grams, source)} for bought parts (cad/cots/, their makers' datasheets); screws are their volume x
-            steel density (cad/cots/m3.py)
-  sliced    the sliced plates (print/robot/*.3mf): each printed part weighs its volume x the density the slicer gives
+            steel density (cots/m3.py DENSITY)
+  sliced    the sliced plates (e.g. print/robot/*.3mf): each printed part weighs its volume x the density the slicer gives
             it (grams of walls and infill over the volume sliced; print_report.object_masses)
 
 Collision: each part's convex hull, or its CoACD decomposition where one hull is too coarse (hull volume over

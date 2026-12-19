@@ -1,26 +1,32 @@
-# boxed-block
+# boxed-block · the harness's worked example
 
-One paragraph: what this robot is, what it does, and a picture of the goal.
+A complete project as `rh new-project` makes it, with one design: a 10 mm block held in the window of a frame by four
+walls, a ledge under it and a cap screwed on top with one M3 × 6. Nothing moves; every part is held and goes in by
+hand. The harness's tests build it and run every gate on it, so a change that would break a real design breaks here
+first.
 
-**Follow the build:** [build log](build-log.md).
+<img src="cad/boxed-block/images/verify/assembly-steps.png" width="560" alt="Assembly steps: frame, block, cap, screw with its hex key">
 
-## Phases
+## Run it (from a clone of the harness)
 
-| Phase | Covers |
+```bash
+uv sync --all-extras                                   # at the harness's root
+cd examples/boxed-block
+(cd cad/boxed-block && uv run --project ../../../.. python build.py)
+uv run --project ../.. rh verify cad/boxed-block/verify.py --render cad/boxed-block/images/verify   # PASS
+uv run --project ../.. rh rounds validate cad/boxed-block     # the plan
+uv run --project ../.. rh rounds check cad/boxed-block        # the gates
+uv run --project ../.. rh doctor
+```
+
+(In a real project the harness is a dependency, so it is plain `uv run rh …`.)
+
+## What to look at
+
+| File | Shows |
 |---|---|
-| 1 · Calibration | the calibration plate fills `cad/fits.py` and `cad/dfm.py` |
-| 2 · Size | the robot's size from the measured minimums |
-| 3 · Motion | the whole mechanism moves with no collision |
-| 4 · Print and assemble | plates, workshop kits, the robot on the table |
-
-## Folders
-
-| Folder | What |
-|---|---|
-| [`cad/`](cad/) | every printed part as code, its checks and plans |
-| [`print/`](print/) | print plates (.3mf) that were printed |
-| [`kits/`](kits/) | workshop kits and the assembly manual |
-| [`sim/`](sim/) | simulation models and notes |
-| [`build-log/`](build-log/) | the build log's topics |
-
-Made with [robotics-harness](https://github.com/Morante-robotics/robotics-harness).
+| [`harness.toml`](harness.toml) | the project profile |
+| [`cad/boxed-block/build.py`](cad/boxed-block/build.py) | every number named, clearances from `cad/fits.py`, the screw from `cad/cots/m3.py` |
+| [`cad/boxed-block/verify.py`](cad/boxed-block/verify.py) | the verify spec: parts, contacts, retention, joints, assembly, access, print orientation |
+| [`cad/boxed-block/plan.json`](cad/boxed-block/plan.json) → [`design-plan.md`](cad/boxed-block/design-plan.md) | the plan, validated in code |
+| [`cad/boxed-block/verify-result.txt`](cad/boxed-block/verify-result.txt) | the full check: PASS with two WARN (fits still `assumed`: no calibration plate printed) |

@@ -1,0 +1,62 @@
+# Getting started
+
+From nothing to a checked design, in about fifteen minutes plus the downloads.
+
+## 1. What you need
+
+- [Claude Code](https://code.claude.com) (the agents and skills run there).
+- [uv](https://docs.astral.sh/uv/) (Python 3.12 and every library, isolated per project).
+- A slicer for plates: Bambu Studio today (`harness.toml` `[slicer]`).
+- macOS or Linux. The checks run anywhere uv runs; a few documentation helpers (window screenshots) are macOS only.
+
+## 2. Install the plugin
+
+In Claude Code:
+
+```
+/plugin marketplace add Morante-robotics/robotics-harness
+/plugin install robotics-harness@morante-robotics
+```
+
+That gives every session the agents (`robotics-harness:cad-designer`…), the skills (`/robotics-harness:step-coordinator`…)
+and the `design-loop` workflow.
+
+## 3. Start a project
+
+Ask Claude «start a new robot project with robotics-harness» (the `new-project` skill asks what it needs), or by hand:
+
+```bash
+uvx --from git+https://github.com/Morante-robotics/robotics-harness rh new-project my-robot
+cd my-robot
+git init && git config core.hooksPath .githooks
+uv sync                     # installs the harness version pinned in pyproject.toml
+```
+
+Then fill `harness.toml` ([configuration.md](configuration.md)): your name and languages, the printer and slicer
+presets, a private folder outside the repo. Check it all:
+
+```bash
+uv run rh doctor
+```
+
+## 4. Try the worked example
+
+`examples/boxed-block` in this repo is a complete project with one design (a block held in a frame by a ledge and a
+screwed cap). From a clone of the harness:
+
+```bash
+uv sync --all-extras
+cd examples/boxed-block
+(cd cad/boxed-block && uv run --project ../../../.. python build.py)
+uv run --project ../.. rh verify cad/boxed-block/verify.py --render cad/boxed-block/images/verify
+uv run --project ../.. rh rounds validate cad/boxed-block
+```
+
+## 5. Your first build step
+
+In your project, open Claude Code and say what you want to build. The session loads the `step-coordinator` skill,
+plans the step, and asks only product questions. The first step of a new project is always the **calibration
+plate** ([method/cad.md](method/cad.md#calibration-plate)): it measures what your printer does before any size is
+chosen.
+
+The whole method: [workflow.md](workflow.md).
