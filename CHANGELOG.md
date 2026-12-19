@@ -7,7 +7,6 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 ### Added
 - README «Built with it»: a picture of the Spider-Bot replica, the first project built with the harness.
 - README «Improving it from a project»: how a lesson reaches the harness (`harness-lesson`).
-
 - `harness.toml` keys `[project] robot` (the whole robot's design and plates, `cad/<robot>/`, `print/<robot>/`, used
   by the assembly manual and `rh fresh`), `[harness] clone` (where `harness-lesson` puts lessons), `[slicer]
   system_presets` and `bed_type` in the defaults.
@@ -20,6 +19,17 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
   the wheel). Agents and skills read them this way instead of through the plugin's folder, so a project's agents
   follow the rules of the harness version it pins, and other assistants can read them too. A project moves its pin
   when it updates the plugin: the new agents call `rh rules`, which older pins do not have (`rh doctor` warns).
+- `harness.local.toml` (ignored by git, read over `harness.toml`) holds this computer's part: `[private]`,
+  `[harness]`, `[compute]`, `[slicer] app` and `system_presets`. `rh doctor` FAILS when one of them has a value in the
+  committed `harness.toml`.
+- `rh new-project --private DIR` makes the private folder from `templates/private/` (`plan.md`, `tracking.md`,
+  `interventions.csv`, `references/`, `inbox/`) and writes it into `harness.local.toml`.
+- Project template: `ai-log.md`; section 0 «Decided, not planned yet» in the design datasheet, where the owner's
+  decisions are written.
+- `[project] branch` (the kit's links) and `[slicer] timeout_s`: `rh plate` stops a slicer that hangs.
+- `design-loop` resumes from `fromRound`, making the improvement list of the previous round's score.
+- Tests for `rh doctor`, the profile files, the time budget, `rh plate`, `rh print-report`, the walk gate's verdicts
+  and the mass properties of the MuJoCo model; `tests/test_versions.py` keeps every version and tag in step.
 
 ### Changed
 - «How it works» and the improvement cycle drawn in rows, readable at README width; README trimmed of what the docs
@@ -29,6 +39,10 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 - Kits and the manual in the repo are in `[owner] docs_language`; `kit_language` is only the owner's own copy.
 - The manual's built-in glossary keeps generic terms only; a robot's own terms go in its notes' `glossary`.
 - `rh kit` and `figures.step_pictures` default to English file names and labels.
+- The marketplace installs the plugin at the released tag (`"ref"`), and the `uvx --from …@vX.Y.Z` commands name
+  it: plugin, template and pinned tools are always one version, never `main`.
+- `cad-rules.md` names the `cad-designer` sections it points to (`cad-designer §4`), so §4 here is always «Look at the
+  renders».
 - `embreex` (core) and `gmsh` (`fea`) are skipped on Linux ARM, which has no wheels for them: the harness installs
   there (without FEA).
 
@@ -36,6 +50,10 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 - The assembly manual made in a project's `kits/assembly-manual/` was never stamped (the folder was looked up inside
   the installed package), so `rh fresh` called it stale forever and refused every milestone commit.
 - `step-close` named two days for old inbox files; `rh fresh` uses three.
+- The kit's link to `hardware.md` was broken for a project in a subfolder of a repo (the worked example).
+- `rh doctor --help` and `rh fresh --help` print their help instead of running.
+- `rh verify --jobs N` runs every section in one process where there is no `fork` (Windows) instead of failing.
+- The build watchdog's message pointed at a private document; it names the time budget section.
 
 ## 0.1.0 · 2026-12-19
 

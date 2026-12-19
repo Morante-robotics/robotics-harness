@@ -72,6 +72,16 @@ def orient(path, angles, out, pos=None):
     return m.extents
 
 
+def run_slicer(cmd, cwd, limit=None):
+    """The slicer's command line, stopped after [slicer] timeout_s: a hung slicer is reported, never waited out."""
+    limit = float(limit or _S.get("timeout_s") or 1800)
+    try:
+        return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=limit)
+    except subprocess.TimeoutExpired:
+        raise SystemExit(f"Bambu Studio did not finish in {limit:.0f} s ([slicer] timeout_s): stopped. A hung slicer "
+                         "(a dialog, a missing preset) is the usual cause: run its command by hand once")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out")
@@ -111,7 +121,7 @@ def main():
     out = os.path.abspath(a.out)
     cmd = [BAMBU, "--arrange", "0" if all(placed) else "1", "--orient", "0", "--load-settings", f"{files[0]};{files[1]}",
            "--load-filaments", files[2], "--slice", "1", "--export-3mf", out, *stls]
-    r = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True)
+    r = run_slicer(cmd, tmp)
     if r.returncode or not os.path.exists(out):
         print(r.stdout[-3000:], r.stderr[-3000:])
         raise SystemExit(f"Bambu Studio failed ({r.returncode})")

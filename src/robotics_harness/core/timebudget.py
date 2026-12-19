@@ -39,7 +39,7 @@ def _watch():
         time.sleep(0.25)
         el = time.time() - _T0
         if el > BUDGET:
-            print(f"[TIME] {_command()} over {BUDGET:g} s in stage {_cur['stage']} ({el:.0f} s): a bug, see plan-velocidad", flush=True)
+            print(f"[TIME] {_command()} over {BUDGET:g} s in stage {_cur['stage']} ({el:.0f} s): a bug, make that stage faster (rh rules cad --section \"time budget\")", flush=True)
             os._exit(3)
 
 

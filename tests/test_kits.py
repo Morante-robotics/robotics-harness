@@ -38,3 +38,12 @@ def test_plates_follow_the_robot_key(tmp_path):
     spec.parent.mkdir(parents=True)
     spec.write_text("")
     assert kits.print_dir(str(spec)) == os.path.join(str(tmp_path), "print", "walker")
+
+
+def test_the_hardware_link_follows_repo_and_branch():
+    """A project in a subfolder of a repo gave …/tree/main/<folder>/blob/main/hardware.md: a broken link."""
+    assert kits.hardware_url("https://github.com/o/r", "main") == "https://github.com/o/r/blob/main/hardware.md"
+    assert kits.hardware_url("https://github.com/o/r/", "trunk") == "https://github.com/o/r/blob/trunk/hardware.md"
+    assert (kits.hardware_url("https://github.com/o/r/tree/main/examples/x", "main")
+            == "https://github.com/o/r/blob/main/examples/x/hardware.md")
+    assert kits.hardware_url("", "main") == "../../hardware.md"

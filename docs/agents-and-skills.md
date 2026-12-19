@@ -33,7 +33,7 @@ plugin version or assistant reads it.
 
 [`design-loop`](../workflows/design-loop.js): one design worked to a stop, unattended (e.g. overnight): round r00,
 blind judge, score, refine rounds, until `rh rounds status` says STOP, the round cap is hit or a product question
-comes up. Args `{repo, ws, brief, maxRounds}`.
+comes up. Args `{repo, ws, brief, maxRounds, fromRound}` (`fromRound` resumes, from the previous round's score).
 
 ## The `rh` command
 

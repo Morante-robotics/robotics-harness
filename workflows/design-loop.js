@@ -10,7 +10,8 @@ export const meta = {
 }
 
 // args: {repo: absolute repo path, ws: 'cad/<design>', brief: the coordinator's brief (<= 15 lines),
-//        maxRounds?: hard cap on rounds (default 6), fromRound?: first round number (default 0)}
+//        maxRounds?: hard cap on rounds (default 6), fromRound?: first round number (default 0; a later one
+//        resumes: its improvement list is the previous round's score.json)}
 // Learned from DeepMind's physics-verified robot: the agent iterates against the checks for hours and people
 // only steer. Engineering is decided by the rules (cad/fits.py, cad/dfm.py, the coordinator's defaults); only a
 // product question or a phase close stops the loop, and it goes back to the coordinator for the owner.
@@ -50,6 +51,21 @@ const RULES = `Work in ${A.repo} on ${A.ws}. Decide every engineering question y
 const history = []
 let n = A.fromRound || 0
 let improvement = []
+const rNN = (k) => `r${String(k).padStart(2, '0')}`
+const readScore = (k) => agent(
+  `In ${A.repo} run \`uv run rh rounds status ${A.ws}\` and read ${A.ws}/rounds/${rNN(k)}/score.json. Report the ` +
+  `numbers exactly as printed and the improvement list from that score.json. Change no file.`,
+  { label: `${rNN(k)} read score`, phase: 'Score', schema: SCORE, effort: 'low' })
+
+if (n > 0) {
+  // Resuming: the refine round n makes the improvement list round n-1 was scored with.
+  phase('Score')
+  const prev = await readScore(n - 1)
+  if (!prev) throw new Error(`could not read ${A.ws}/rounds/${rNN(n - 1)}/score.json: was round ${n - 1} scored?`)
+  if (prev.stop) { log(`${rNN(n - 1)} already says STOP: nothing to resume`); return { ws: A.ws, rounds: [] } }
+  if (!prev.improvement.length) throw new Error(`${rNN(n - 1)}/score.json has no improvement list to make`)
+  improvement = prev.improvement
+}
 while (n < (A.fromRound || 0) + MAX) {
   phase('Round')
   const first = n === 0

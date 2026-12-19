@@ -9,12 +9,13 @@ description: Starts a new robotics project on robotics-harness - the repo from t
    and look like (a reference model or photos?), the printer and slicer, the material, the language for chat, for
    the public repo and for the bench kits, where the private folder lives (outside any git repo), the public GitHub
    repo if any. Offer defaults for everything.
-2. **Scaffold**: `uvx --from git+https://github.com/Morante-robotics/robotics-harness rh new-project <name> --dir
-   <parent>` (or `uv run rh new-project` from a clone). Then in the new folder: `git init`, `git config
-   core.hooksPath .githooks`.
-3. **Profile**: `uv sync` (installs the pinned harness), then fill `harness.toml` from the answers (`uv run rh
-   rules configuration` is the reference); create the private folder with `references/` and `inbox/`, and an
-   `interventions.csv` with the header `date,step,what was corrected,kind,covered by`.
+2. **Scaffold**: `uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.1.0 rh new-project <name> --dir
+   <parent> --private <private folder>` (or `uv run rh new-project` from a clone): the repo, its `harness.local.toml`
+   and the private folder (`plan.md`, `tracking.md`, `interventions.csv`, `references/`, `inbox/`). Then in the new
+   folder: `git init`, `git config core.hooksPath .githooks`.
+3. **Profile**: `uv sync` (installs the pinned harness), then fill `harness.toml` (the project: owner, languages,
+   printer, slicer presets) and `harness.local.toml` (this computer: slicer install, harness clone) from the answers
+   (`uv run rh rules configuration` is the reference), and the phases of `plan.md` with the owner.
 4. **Environment**: `uv run rh doctor`: no FAIL; every WARN explained to the owner. Commit `uv.lock` with the
    scaffold (its CI runs `uv sync --locked`).
 5. **Write down** in `README.md` what the robot is and its goal picture, and in `cad/README.md` the robot's axes and

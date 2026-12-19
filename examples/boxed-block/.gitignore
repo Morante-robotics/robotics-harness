@@ -18,3 +18,5 @@ cad/*/images/fidelity-*.png
 result.json
 out/build-times.csv
 sim/mujoco/
+# This computer's part of the profile (local paths): never committed
+harness.local.toml

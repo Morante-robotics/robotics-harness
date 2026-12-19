@@ -28,7 +28,9 @@ example end to end) and `claude plugin validate .`.
 
 1. Move «Unreleased» in `CHANGELOG.md` under the new version and date.
 2. Set the version in `pyproject.toml`, `.claude-plugin/plugin.json` and `src/robotics_harness/__init__.py`
-   (semantic versioning: [docs/improving.md](docs/improving.md#versions)); `uv lock`.
+   (semantic versioning: [docs/improving.md](docs/improving.md#versions)), the tag in
+   `.claude-plugin/marketplace.json` (`"ref"`) and in the `uvx --from …@vX.Y.Z` commands of the README, the docs and
+   the skills; `uv lock`. `tests/test_versions.py` fails while one of them disagrees.
 3. Commit, tag `vX.Y.Z`, push the tag: the release workflow publishes the GitHub release from the CHANGELOG.
 4. Projects move to it at the start of their next step ([docs/improving.md](docs/improving.md)).
 

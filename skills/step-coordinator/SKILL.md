@@ -38,7 +38,8 @@ when anything about the environment is in doubt.
 - Before launching, tell the owner in one line: agent, model, estimate; over ~150k, wait for their yes. One fresh
   agent per task, in the background; over ~30 min means the task was too big: split it.
 - **Steps 5–7 run unattended** after the owner's go-ahead on the plan: the plugin's workflow `design-loop`, args
-  `{repo, ws, brief, maxRounds}`; it stops on STOP, the cap or a product question. Tell the owner the cap and the
+  `{repo, ws, brief, maxRounds, fromRound}` (`fromRound` resumes, from the previous round's score); it stops on
+  STOP, the cap or a product question. Tell the owner the cap and the
   estimate (a round ≈ one fixer + one judge); keep the computer awake for a night run.
 - At most three agents at once and **`[compute] heavy_jobs` heavy jobs at a time** (a build, `rh verify`):
   `pgrep -f "build.py|rh verify|robotics_harness.cad.verify"` empty first. The full check also runs in CI: read its

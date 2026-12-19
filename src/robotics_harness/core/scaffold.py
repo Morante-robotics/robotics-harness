@@ -1,10 +1,13 @@
 """Start a project, or a design inside one, from the harness's templates.
 
-    rh new-project NAME [--dir PARENT]   # PARENT/NAME: harness.toml, AGENTS.md (+ CLAUDE.md), cad/ (fits, dfm, cots, _template),
+    rh new-project NAME [--dir PARENT] [--private DIR]
+                                         # PARENT/NAME: harness.toml, AGENTS.md (+ CLAUDE.md), cad/ (fits, dfm, cots, _template),
                                          # build log, kits/, print/, sim/, CI and the pre-commit hook
     rh new-design NAME                   # cad/NAME from the project's own cad/_template (run from the project root)
 
-The project template pins this harness version in its pyproject.toml; `uv sync` there installs it.
+The project template pins this harness version in its pyproject.toml; `uv sync` there installs it. harness.local.toml
+(this computer's paths, ignored by git) starts from harness.local.toml.example. --private DIR makes the private folder
+outside the repo (plan.md, tracking.md, interventions.csv, references/, inbox/) and writes it into harness.local.toml.
 """
 import argparse
 import os
@@ -15,7 +18,9 @@ import sys
 from robotics_harness import __version__
 from robotics_harness.core import config
 
-TEMPLATE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates", "project")
+TEMPLATES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates")
+TEMPLATE = os.path.join(TEMPLATES, "project")
+PRIVATE = os.path.join(TEMPLATES, "private")
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 TEXT = (".md", ".toml", ".py", ".json", ".yml", ".csv", ".txt", "")
 
@@ -31,7 +36,28 @@ def _fill(path, name):
             f.write(t)
 
 
-def new_project(name, parent):
+def new_private(path, name, project):
+    """The private folder from templates/private (existing files kept), written into the project's harness.local.toml."""
+    path = os.path.abspath(os.path.expanduser(path))
+    if os.path.commonpath([path, project]) == project:
+        sys.exit(f"ERROR private folder {path} is inside the project: it must stay out of git")
+    shutil.copytree(PRIVATE, path, dirs_exist_ok=True, copy_function=lambda s, d: os.path.exists(d) or shutil.copy2(s, d))
+    for sub in ("references", "inbox"):
+        os.makedirs(os.path.join(path, sub), exist_ok=True)
+    for f in os.listdir(path):
+        if os.path.isfile(os.path.join(path, f)):
+            _fill(os.path.join(path, f), name)
+    home = os.path.expanduser("~")
+    shown = "~" + path[len(home):] if path.startswith(home + os.sep) else path
+    local = os.path.join(project, config.LOCAL_FILE)
+    with open(local, encoding="utf-8") as f:
+        s = f.read()
+    with open(local, "w", encoding="utf-8") as f:
+        f.write(s.replace('dir = ""', f'dir = "{shown}"', 1))
+    return path
+
+
+def new_project(name, parent, private=None):
     if not KEBAB.match(name):
         sys.exit(f"ERROR project name {name!r}: kebab-case (my-robot)")
     dest = os.path.abspath(os.path.join(parent, name))
@@ -43,10 +69,13 @@ def new_project(name, parent):
         for f in files:
             _fill(os.path.join(d, f), name)
     os.chmod(os.path.join(dest, ".githooks", "pre-commit"), 0o755)
+    os.replace(os.path.join(dest, "harness.local.toml.example"), os.path.join(dest, config.LOCAL_FILE))
+    if private:
+        print(f"PASS private folder {new_private(private, name, dest)}")
     print(f"PASS project {name} in {dest}")
     print("  next:\n"
           f"    cd {dest} && git init && git config core.hooksPath .githooks\n"
-          "    edit harness.toml (owner, languages, printer, slicer, private folder)\n"
+          "    edit harness.toml (owner, languages, printer, slicer) and harness.local.toml (this computer: paths)\n"
           "    uv sync && uv run rh doctor\n"
           "    commit uv.lock with the project (its CI runs uv sync --locked)\n"
           "    in Claude Code: /plugin marketplace add Morante-robotics/robotics-harness\n"
@@ -84,8 +113,10 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("name")
     ap.add_argument("--dir", default=".", help="parent folder (default: the current one)")
+    ap.add_argument("--private", help="make the private folder here (outside the project) and write it into "
+                                      "harness.local.toml")
     a = ap.parse_args()
-    return new_project(a.name, a.dir)
+    return new_project(a.name, a.dir, a.private)
 
 
 if __name__ == "__main__":

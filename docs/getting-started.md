@@ -6,7 +6,7 @@ From nothing to a checked design, in about fifteen minutes plus the downloads.
 
 - [Claude Code](https://code.claude.com) (the agents and skills run there).
 - [uv](https://docs.astral.sh/uv/) (Python 3.12 and every library, isolated per project).
-- A slicer for plates: Bambu Studio today (`harness.toml` `[slicer]`).
+- A slicer for plates: Bambu Studio today (`[slicer]` in `harness.toml`, its install in `harness.local.toml`).
 - macOS or Linux. The checks run anywhere uv runs; a few documentation helpers (window screenshots) are macOS only.
 
 ## 2. Install the plugin
@@ -26,14 +26,15 @@ and the `design-loop` workflow.
 Ask Claude «start a new robot project with robotics-harness» (the `new-project` skill asks what it needs), or by hand:
 
 ```bash
-uvx --from git+https://github.com/Morante-robotics/robotics-harness rh new-project my-robot
+uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.1.0 rh new-project my-robot \
+    --private ~/robots/my-robot-private      # the private folder, outside the repo
 cd my-robot
 git init && git config core.hooksPath .githooks
 uv sync                     # installs the harness version pinned in pyproject.toml; commit the uv.lock it writes
 ```
 
 Then fill `harness.toml` ([configuration.md](configuration.md)): your name and languages, the printer and slicer
-presets, a private folder outside the repo. Check it all:
+presets; and `harness.local.toml` (ignored by git): this computer's slicer install and paths. Check it all:
 
 ```bash
 uv run rh doctor
