@@ -35,11 +35,11 @@ BED_CHAMFER = 0.4               # chamfer on the bed face's edges against that f
                                 # overhang limit
 
 # ---------------- support and orientation -----------------------------------------------------------------------
-SUPPORT_MAX = 0.30              # most support a part may need, as a fraction of its own volume (step-coordinator rule 20-30 %)
+SUPPORT_MAX = 0.30              # most support a part may need, a fraction of its own weight (print-plater: 10 % the target, 30 % at most)
 ORIENT_RULE = ("Lay each part on its largest flat face that leaves (1) every turning bore and journal axis vertical "
                "(round, not a layer-stepped oval), (2) the loaded direction across the layers, not along them (pegs, "
                "posts and snap arms lie down), (3) no support inside a pocket, bore or under a bridge nobody can reach, "
-               "(4) support under SUPPORT_MAX of the part's volume, and chamfer its bed face's edges BED_CHAMFER "
+               "(4) support under SUPPORT_MAX of the part's weight, and chamfer its bed face's edges BED_CHAMFER "
                "(bed_chamfer) where a fit, a gear or a journal meets the bed.")
 
 

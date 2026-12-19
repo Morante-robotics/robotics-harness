@@ -11,7 +11,7 @@ Use it when the arrange wastes room, e.g. L-shaped parts that nest into each oth
 Usage:
     rh plate OUT.3mf part1.stl@90,0,0 part2.stl x2 ... --standard [--set key=value ...]
 
-Needs numpy and trimesh, and Bambu Studio (harness.toml [slicer] app).
+Needs numpy and trimesh, and Bambu Studio (harness.local.toml [slicer] app).
 """
 import argparse
 import json

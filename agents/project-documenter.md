@@ -12,8 +12,8 @@ how build-log entries are written (layout, entries, figures, diagrams, READMEs, 
 Your caller is the coordinating Claude session, not the owner. You cannot ask the owner anything or wait for them:
 wherever this procedure needs their answer, their look or their go-ahead, you stop and return it (section 6).
 
-Read `harness.toml` first: `[owner]` (their name, the languages: `docs_language` for the repo and its kits,
-`kit_language` for the owner's own copy, `chat_language` for what you return), `[project] repo`, `[private]` (the private folder and its inbox).
+Read `harness.toml` first: `[owner]` (their name, the languages: `docs_language` for the build log and READMEs,
+`chat_language` for what you return; kits and the manual are always in English), `[project] repo`, `[private]` (the private folder and its inbox).
 
 | What | Where |
 |---|---|
@@ -39,11 +39,10 @@ background the owner already knows, no repeated explanations. Open items and tab
 
 The robot's assembly lives in ONE manual, `kits/assembly-manual/` (`uv run rh kit <spec> kits/assembly-manual
 --manual --notes kits/assembly-manual/notes.json`): when a design or an assembly step changes, update and regenerate
-it, in `[owner] docs_language`. A copy in `[owner] kit_language` (`--lang`, with `--embed` for a one-file copy) goes
-to the private folder only when it differs. A step kit (below) is only for what the manual does not cover: coupons, tests,
-measurements.
+it, in English (`--embed` makes a one-file copy to send). A step kit (below) is only for what the manual does not
+cover: coupons, tests, measurements.
 
-1. Write `kits/<NN-step>/notes.json` in the repo, in `[owner] docs_language` (NN = the next number in
+1. Write `kits/<NN-step>/notes.json` in the repo, in English (NN = the next number in
    `kits/README.md`; format: the `rh kit` docstring, English keys) from the designer's spec and the plater's
    report: what the print tests and what result means it works, each plate with what it is for, grams and hours, what not to print yet, parts reused, tools, for
    every assembly step what to do and how to know it is right (plain words, short sentences: the owner reads it at

@@ -1,8 +1,7 @@
-"""tools/rounds.py: the plan checks catch what a review round used to, and the score arithmetic applies every cap.
+"""`rh rounds` (cad/rounds.py): the plan checks catch what a review round used to, and the score arithmetic applies every cap.
 
 Run from the repo root: .venv/bin/python -m pytest
 """
-import os
 import sys
 
 import numpy as np
@@ -153,10 +152,10 @@ def test_exit_code_is_the_verdict(tmp_path):
 # ---------------------------------------------------------------- ready to print
 
 READY_SPEC = '''
-PARTS = {"frame": {"mesh": None}, "pin": {"mesh": None, "hardware": True, "label": "pasador"}}
+PARTS = {"frame": {"mesh": None}, "pin": {"mesh": None, "hardware": True, "label": "M3 pin"}}
 JOINTS = {("pin", "frame"): {"fit": None}}
 MARKS = {}
-LABELS = {"es": {"frame": "marco"}}
+LABELS = {"en": {"frame": "frame"}}
 MEASURE = [("pin bore", 3.3)]
 '''
 
@@ -187,16 +186,16 @@ def test_ready_passes_a_complete_design_and_leaves_the_hand_items(tmp_path):
     assert sum(st == "HAND" for st, _ in items) == 2
 
 
-def test_ready_fails_partial_verify_missing_kit_and_falta(tmp_path):
+def test_ready_fails_partial_verify_missing_kit_and_missing_lines(tmp_path):
     assert any("verify-result" in t for t in fails(ready(tmp_path, verify="cad_verify: PARTIAL PASS (0, 0)\n")))
     assert any("verify-result" in t for t in fails(ready(tmp_path, verify=None)))
     assert any("kit" in t for t in fails(ready(tmp_path, kit=None)))
-    assert any("FALTA: 2" in t for t in fails(ready(tmp_path, kit="FALTA: a FALTA: b")))
+    assert any("MISSING: 2" in t for t in fails(ready(tmp_path, kit="MISSING: a MISSING: b")))
 
 
 def test_ready_fails_spec_gaps_unlabelled_hardware_and_assumed_fits(tmp_path):
-    src = READY_SPEC.replace(', "label": "pasador"', "").replace('MEASURE = [("pin bore", 3.3)]', "MEASURE = []")
-    f = fails(ready(tmp_path, spec_src=src.replace('"es"', '"en"')))
+    src = READY_SPEC.replace(', "label": "M3 pin"', "").replace('MEASURE = [("pin bore", 3.3)]', "MEASURE = []")
+    f = fails(ready(tmp_path, spec_src=src.replace('{"en": ', '{"fr": ')))
     assert any("MEASURE empty" in t for t in f) and any("LABELS" in t for t in f)
     assert any("without a label: 1" in t for t in f)
     assert any("WINDOW" in t for t in fails(ready(tmp_path, status={"WINDOW": "assumed"})))
@@ -277,7 +276,7 @@ def test_exceptions_are_recorded_and_required(tmp_path, monkeypatch):
     assert any("without an approved exception" in e for e in r.check_exceptions(spec))
     # through `except`: recorded with the reason, the gate rewritten, validate content
     e = A()
-    e.ws, e.part, e.reason, e.p95, e.max, e.judge, e.drop = str(ws), "eye", "«vale así»", None, 1.5, 0.65, ["rim"]
+    e.ws, e.part, e.reason, e.p95, e.max, e.judge, e.drop = str(ws), "eye", "«good enough as it is»", None, 1.5, 0.65, ["rim"]
     assert r.cmd_except(e) == 0
     spec = r.jload(str(ws / "spec.json"))
     assert "--max 1.5" in spec["gates"][2]["cmd"] and spec["judge"]["pass_threshold"] == 0.65

@@ -15,7 +15,9 @@ that is the plugin's skills and [docs/](docs/).
 | `scripts/` | helper scripts the agents run through `${CLAUDE_PLUGIN_ROOT}/scripts/` | agents |
 | `src/robotics_harness/` | the Python package and the `rh` CLI, by domain: `core/`, `cad/`, `fab/`, `sim/` | uv |
 | `src/robotics_harness/templates/project/` | what `rh new-project` copies | `rh` |
+| `src/robotics_harness/templates/private/` | the private folder `rh new-project --private` makes | `rh` |
 | `examples/` | complete projects; the tests run them end to end | pytest |
+| `tests/` | one test file per module or behaviour; every check's failing and passing case | pytest |
 | `docs/` | user docs; `docs/method/` one page per domain | people, agents |
 
 ## Rules
@@ -35,6 +37,7 @@ that is the plugin's skills and [docs/](docs/).
 
 ```bash
 uv run pytest -q                 # includes examples/boxed-block end to end
+uvx ruff check --select F --exclude src/robotics_harness/templates,examples src tests   # as CI does
 claude plugin validate .
 ```
 

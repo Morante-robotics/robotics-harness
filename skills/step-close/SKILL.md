@@ -6,7 +6,7 @@ description: Closes one build step of a robotics project worked with robotics-ha
 # Close a build step
 
 Run in order; each line ends with something you can show. Paths: the project's repo and its private folder
-(`harness.toml` `[private] dir`).
+(`harness.local.toml` `[private] dir`).
 
 1. **Documented.** The step's entry exists and links its kit; `uv run rh fresh check` passes (no kit without an
    entry, no inbox file older than three days, the manual and every `[outputs.*]` current). Open items hold only what
@@ -34,5 +34,5 @@ Run in order; each line ends with something you can show. Paths: the project's r
    wrong. A preference about how the harness works goes to `harness.toml` or a harness lesson, not memory.
 10. **Report** to the owner in `[owner] chat_language`, ≤ 8 lines: what closed, the counts, the harness lessons and
     their branch, what the next step is, and whether to start it in a new session (past ~60 % context: yes). The next
-    step starts by updating the harness (`/plugin update robotics-harness@morante-robotics`, `uv lock
-    --upgrade-package robotics-harness && uv sync`) when a lesson was released.
+    step starts by updating the harness (`/plugin update robotics-harness@morante-robotics`, the new tag in
+    `pyproject.toml`'s pin, `uv sync`) when a lesson was released.

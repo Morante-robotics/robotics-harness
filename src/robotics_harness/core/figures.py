@@ -20,7 +20,8 @@ Functions:
     robot_render(spec, meshes, out)           the whole robot in its print colours (manual, section 1)
     check_titles(fig, what)                   raises TitleOverflow if any title's text box leaves the picture; every
                                               figure here calls it before saving, titles are wrapped to the width
-Spec fields used besides cad_verify's: LABELS = {"es": {"idler1": "engranaje loco 1"}, "en": {...}},
+Labels are English (the kits and the manual are). Spec fields used besides cad_verify's:
+LABELS = {"en": {"idler1": "idler 1"}},
 PRINT_COLOUR = {"base": "blue", "body": "red", "crank-1": "yellow"} (the colour of the filament each printed part is
 made of: it is drawn in that colour; bought parts are dark grey, parts already in place light grey; without it kinds
 get palette colours), SUBASSEMBLY = {("a", "b", ...): {"en": "spine assembly", "how_en": "lower it into the base",
@@ -55,21 +56,14 @@ WORDS = {
     "en": {"in": "in from", "+Z": "above", "-Z": "below", "+X": "the +X side", "-X": "the −X side",
            "+Y": "the +Y side", "-Y": "the −Y side", "first": "start here", "step": "Step",
            "bench": "on the bench", "then": "then", "slide": "slide {n}\u00a0mm {d}", "tool": "tool"},
-    "es": {"in": "entra desde", "+Z": "arriba", "-Z": "abajo", "+X": "el lado +X", "-X": "el lado −X",
-           "+Y": "el lado +Y", "-Y": "el lado −Y", "first": "pieza de partida", "step": "Paso",
-           "bench": "en la mesa", "then": "luego", "slide": "desliza {n}\u00a0mm {d}", "tool": "herramienta"},
 }
 # Where a part comes from, in the robot's frame (x right, y back, z up, forward = -Y), and where a slide goes
 FROM_SIDE = {
     "en": {"+Z": "from above", "-Z": "from below", "+X": "from the right side", "-X": "from the left side",
            "+Y": "from the back", "-Y": "from the front"},
-    "es": {"+Z": "desde arriba", "-Z": "desde abajo", "+X": "desde el lado derecho", "-X": "desde el lado izquierdo",
-           "+Y": "desde atrás", "-Y": "desde delante"},
 }
 SLIDE_TO = {  # the direction of a move (not the side it comes from)
     "en": {"+Z": "up", "-Z": "down", "+X": "to the right", "-X": "to the left", "+Y": "back", "-Y": "forward"},
-    "es": {"+Z": "hacia arriba", "-Z": "hacia abajo", "+X": "a la derecha", "-X": "a la izquierda", "+Y": "hacia atrás",
-           "-Y": "hacia delante"},
 }
 
 
@@ -112,8 +106,6 @@ def direction_words(d, lang):
 BENCH_WORDS = {
     "en": {"up": "up", "down": "down", "toward": "towards you", "away": "away from you", "left": "to the left",
            "right": "to the right"},
-    "es": {"up": "hacia arriba", "down": "hacia abajo", "toward": "hacia ti", "away": "hacia el fondo",
-           "left": "hacia la izquierda", "right": "hacia la derecha"},
 }
 _OPP = {"up": "down", "down": "up", "toward": "away", "away": "toward", "left": "right", "right": "left"}
 
@@ -122,7 +114,7 @@ def bench_words(d, spec, lang):
     """A bench step's move as seen on the bench, or None (no pose given: use direction_words).
     spec.BENCH_POSE (optional) says where each model axis points on the bench: {"+X": "up", "+Z": "toward", ...} with
     up / down / toward (you) / away / left / right; the opposite axis is derived. A part that comes in from d moves
-    along -d, so «in from +X» with +X up reads «hacia abajo»."""
+    along -d, so «in from +X» with +X up reads «down»."""
     pose = dict(getattr(spec, "BENCH_POSE", None) or {})
     for k, v in list(pose.items()):
         pose.setdefault(("-" if k[0] == "+" else "+") + k[1:], _OPP[v])
@@ -180,7 +172,7 @@ def motion_words(st, spec, lang):
     if len(path) < 2:
         return sub.get("how_" + lang) or FROM_SIDE[lang][_key(st["d"])]
     head = sub.get("how_" + lang) or FROM_SIDE[lang][approach_key(st)]
-    slides = [w["slide"].format(n=_num(float(np.linalg.norm(m))).replace(".", "," if lang == "es" else "."), d=SLIDE_TO[lang][_key(m)])
+    slides = [w["slide"].format(n=_num(float(np.linalg.norm(m))), d=SLIDE_TO[lang][_key(m)])
               for m in path[1:] if np.linalg.norm(m) >= 0.5]
     return (", " + w["then"] + " ").join([head] + slides)
 
@@ -641,8 +633,8 @@ def measure_sheet(spec, meshes, out, lang="en", cols=2):
     cols = min(cols, len(items))
     rows = -(-len(items) // cols)
     fig, axes = plt.subplots(rows, cols, figsize=(6.5 * cols, 6.5 * rows), squeeze=False)
-    txt = {"en": ("expected", "with the"), "es": ("debe dar", "con el")}[lang]
-    tools = {"en": {}, "es": {"caliper": "calibre", "ruler": "regla"}}[lang]
+    txt = ("expected", "with the")
+    tools = {}
     for k, mz in enumerate(items):
         ax = axes[k // cols][k % cols]
         o, nrm = np.asarray(mz["point"], float), np.asarray(mz["normal"], float)
@@ -689,19 +681,16 @@ def measure_sheet(spec, meshes, out, lang="en", cols=2):
 
 if __name__ == "__main__":
     import argparse
-    import sys
     from robotics_harness.cad.verify import load_meshes, load_spec
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("spec")
     ap.add_argument("outdir")
-    ap.add_argument("--lang", default="en", choices=sorted(WORDS))
     args = ap.parse_args()
     spec = load_spec(args.spec)
     meshes = load_meshes(spec, args.spec)
     os.makedirs(args.outdir, exist_ok=True)
-    sfx = "" if args.lang == "en" else f"-{args.lang}"
-    for f in (assembly_steps(spec, meshes, os.path.join(args.outdir, f"assembly-steps{sfx}.png"), args.lang),
-              exploded(spec, meshes, os.path.join(args.outdir, f"exploded{sfx}.png"), args.lang),
-              measure_sheet(spec, meshes, os.path.join(args.outdir, f"measure{sfx}.png"), args.lang)):
+    for f in (assembly_steps(spec, meshes, os.path.join(args.outdir, "assembly-steps.png")),
+              exploded(spec, meshes, os.path.join(args.outdir, "exploded.png")),
+              measure_sheet(spec, meshes, os.path.join(args.outdir, "measure.png"))):
         if f:
             print(f)

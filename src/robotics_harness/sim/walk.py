@@ -67,7 +67,7 @@ def simulate(spec, meshes, seconds=None, cache=None, reverse=False, record_every
     seconds = float(seconds or w.get("seconds", 4.0))
     settle = float(w.get("settle", 0.4))
     jc = _id(model, mujoco.mjtObj.mjOBJ_JOINT, next(iter(w["cranks"])))
-    qa, va = model.jnt_qposadr[jc], model.jnt_dofadr[jc]
+    qa = model.jnt_qposadr[jc]
     jm = _id(model, mujoco.mjtObj.mjOBJ_JOINT, w["motor"]["part"])
     vm = model.jnt_dofadr[jm]
     ich = _id(model, mujoco.mjtObj.mjOBJ_BODY, "chassis")
@@ -77,7 +77,6 @@ def simulate(spec, meshes, seconds=None, cache=None, reverse=False, record_every
     leg_body = {_id(model, mujoco.mjtObj.mjOBJ_BODY, n): n for n in w["legs"]}
     rec = {k: [] for k in ("t", "pos", "up", "theta", "torque", "rpm", "pin_err")}
     floor = {}                                       # part -> [steps touching, deepest mm]
-    turn_q, last_bin = [], None
     nsteps = int(round(seconds / model.opt.timestep))
     for s in range(nsteps):
         t = data.time

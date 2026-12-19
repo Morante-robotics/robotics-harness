@@ -29,8 +29,7 @@ root, else the current folder): run `rh` from anywhere inside the project.
 |---|---|---|
 | `name` | `"the owner"` | how agents, plans (`asked`, exceptions) and documents name the person who decides |
 | `chat_language` | `"en"` | the language the main session and the agents' returns use with the owner |
-| `docs_language` | `"en"` | the public repo: build log, READMEs, the kits and the assembly manual in `kits/` (`rh kit --lang`; `en` and `es` are built in) |
-| `kit_language` | `"en"` | the owner's own copy of a kit or the manual, in the private folder, made only when it differs from `docs_language` |
+| `docs_language` | `"en"` | the public repo's build log and READMEs. Kits and the assembly manual are always in English |
 | `when_torn` | «the fewest changes, prints and tests that still do the job» | the coordinator's default between options that both pass |
 
 ## `[printer]` and `[material]`
@@ -42,7 +41,7 @@ root, else the current folder): run `rh` from anywhere inside the project.
 | `printer.nozzle`, `printer.layer` | `0.4`, `0.2` | the designer's printability rules |
 | `material.name` | `"PLA"` | strength reports |
 | `material.strength_mpa` | `39.0` | check 20: the strength in the layers (across them: half, until a coupon) |
-| `material.density` | `1.24` | masses where no slicer figure exists |
+| `material.density` | `1.24` | g/cm³, solid: masses in the MuJoCo model (`rh mjcf`, `rh walk`) for a part not on a sliced plate yet |
 
 ## `[slicer]`
 

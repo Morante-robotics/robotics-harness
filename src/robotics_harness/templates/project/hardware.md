@@ -4,6 +4,9 @@ Everything on the robot that is not printed, counted from the code. A design use
 comes here first, then a module in [`cad/cots/`](cad/cots/). **Have**: whether it is in the workshop. Prices change:
 write the date you checked them.
 
+The M3 row comes with the template, marked as owned: confirm the owner has them, or give its shop link (in
+`cad/cots/m3.py` `SOURCE` too), before a plan relies on it.
+
 ## Parts
 
 | Item | Must match | Uses | Order | Have | Buy at | In the code |

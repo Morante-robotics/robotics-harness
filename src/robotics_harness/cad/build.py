@@ -11,7 +11,6 @@ as STEP and STL with its size, under the time budget.
 build123d is imported inside the helpers that use it (a check that never builds does not pay its import).
 """
 import os
-import sys
 
 import numpy as np
 

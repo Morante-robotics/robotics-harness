@@ -1,6 +1,4 @@
 """fresh: the viewer and the manual are stale as soon as a file they were made from changes."""
-import os
-import sys
 
 import robotics_harness.core.fresh as fresh  # noqa: E402
 

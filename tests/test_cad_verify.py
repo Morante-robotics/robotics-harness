@@ -1,12 +1,10 @@
-"""Regression tests for tools/cad_verify.py: every failure that reached a print once must keep failing here.
+"""Regression tests for `rh verify` (cad/verify.py): every failure that reached a print once must keep failing here.
 
 Each test builds a tiny mechanism from boxes and cylinders (no files), runs one check and reads the report.
 Run from the repo root (a few seconds):
 
     .venv/bin/python -m pytest
 """
-import os
-import sys
 from types import SimpleNamespace
 
 import numpy as np
@@ -328,7 +326,7 @@ def test_negative_fit_needs_the_overlap():
 
 def test_exploded_view_numbers_match_the_assembly_steps():
     """figures.exploded left the bench steps out and numbered k + 1, so every number after a bench step was off
-    (rev 6: off by 2 after step 19) while the kit shows that picture «con su número de paso»."""
+    (rev 6: off by 2 after step 19) while the kit shows that picture «with its step number»."""
     import robotics_harness.core.figures as figures
     s = spec(ASSEMBLY=[("base", None), ("a", [0, 0, 1]),
                        ("jig-part", [1, 0, 0], {"bench": ["motor"]}), ("fork", [0, 0, 1], {"bench": ["motor"]}),

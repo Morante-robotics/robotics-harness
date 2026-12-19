@@ -32,8 +32,7 @@ DEFAULTS = {
     "owner": {
         "name": "the owner",          # how agents and documents name the person who decides
         "chat_language": "en",        # the language the main session talks to the owner in
-        "docs_language": "en",        # the public repo's language (build log, READMEs, the kits and manual in kits/)
-        "kit_language": "en",         # the owner's own copy of a kit, in the private folder, when it differs
+        "docs_language": "en",        # the public repo's build log and READMEs (kits and the manual are English)
         "when_torn": "the fewest changes, prints and tests that still do the job",
     },
     "printer": {

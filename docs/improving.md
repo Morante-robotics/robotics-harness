@@ -12,7 +12,7 @@ stays buried in one project's history.
 | Python tools | `pyproject.toml` pins `robotics-harness[all] @ git+…@vX.Y.Z` | `uv run --with-editable <clone> rh …` in the project |
 | Changes | none during a build step | on a branch `lessons/<project>-<step>` of the clone |
 
-`<clone>` is your local clone of this repo (`harness.toml` `[harness] clone`). A project always runs one
+`<clone>` is your local clone of this repo (`harness.local.toml` `[harness] clone`). A project always runs one
 released version. A harness branch is tried against the project with the development
 column, then released, and the project moves to it at the start of its next step.
 

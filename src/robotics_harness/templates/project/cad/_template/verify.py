@@ -34,5 +34,5 @@ ASSEMBLY = [("frame", None), ("example", [0, 0, 1])]
 ACCESS = []                                        # one tool(...) per fastener in ASSEMBLY
 PRINT_ORIENT = {}
 SECTIONS = []                                      # through every joint
-LABELS = {"es": {"frame": "marco", "example": "bloque"}}
+LABELS = {"en": {"frame": "frame", "example": "block"}}
 MEASURE = []                                       # what the owner checks with the caliper after printing

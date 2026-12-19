@@ -28,7 +28,7 @@ Never run a command you expect to take over ~60 s in the foreground loop of fixe
 
 ## 1. Environment
 
-- The project's repo (paths below from its root). Read first: `harness.toml` (printer, material, compute limits), `cad/README.md`
+- The project's repo (paths below from its root). Read first: `harness.toml` (printer, material) and `harness.local.toml` (compute limits), `cad/README.md`
   (axes, design-folder layout, commands, what goes in git) and `uv run rh rules cad` (rounds, the
   checks, bought parts, strength, walking), the README of your design folder, the latest `build-log/<n>-<topic>.md` and the Open items of
   `build-log.md`, and earlier designs of the same function (what worked carries over).
@@ -48,7 +48,7 @@ Never run a command you expect to take over ~60 s in the foreground loop of fixe
 - Printer and material: `harness.toml` `[printer]` (bed, nozzle, layer) and `[material]`.
 - Not yours: plates (`print-plater`), the gate review (`design-reviewer`), the kit and docs (`project-documenter`).
   Make the spec complete for all three. Never commit, push, edit build logs, READMEs outside your folder, or
-  anything in the private folder (`harness.toml` `[private]`).
+  anything in the private folder (`harness.local.toml` `[private]`).
 
 ## 2. Method
 
@@ -158,8 +158,8 @@ one batch from that geometry; while designing, list them in the plan but do not 
    `ASSEMBLY` (every part and fastener, in sequence order), `ACCESS` (a `tool(...)` per fastener), `PRINT_ORIENT`,
    `SECTIONS` through every joint, `KEEP_OUT` where needed; `ALLOWED_CONTACT` and `PAIR_GAP` only for designed
    contacts, with the reason. For the reviewer and the kit also: `JOINTS` (every joint-table row with its fit),
-   `MARKS`, hardware `label`s («M3 × 12 socket head», «M3 nut»), `LABELS = {"<kit_language>": {...}}` for every
-   part (`[owner] kit_language`), `MEASURE`
+   `MARKS`, hardware `label`s («M3 × 12 socket head», «M3 nut»), `LABELS = {"en": {...}}` for every
+   part (the kits' names, in English), `MEASURE`
    (what the owner checks with the caliper: points, nominal, tolerance), `VIEW`/`STEP_VIEW` where needed.
 3. **Run.** Iterate with `--smoke --only <parts>` (≤ 10 s) and `VERIFY_STEP=30 … --quick --only <parts>` for
    moving parts (≈ 30 s; both say `PARTIAL`, never final); once at
