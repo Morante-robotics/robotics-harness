@@ -1,6 +1,6 @@
 """Start a project, or a design inside one, from the harness's templates.
 
-    rh new-project NAME [--dir PARENT]   # PARENT/NAME: harness.toml, CLAUDE.md, cad/ (fits, dfm, cots, _template),
+    rh new-project NAME [--dir PARENT]   # PARENT/NAME: harness.toml, AGENTS.md (+ CLAUDE.md), cad/ (fits, dfm, cots, _template),
                                          # build log, kits/, print/, sim/, CI and the pre-commit hook
     rh new-design NAME                   # cad/NAME from the project's own cad/_template (run from the project root)
 
@@ -48,6 +48,7 @@ def new_project(name, parent):
           f"    cd {dest} && git init && git config core.hooksPath .githooks\n"
           "    edit harness.toml (owner, languages, printer, slicer, private folder)\n"
           "    uv sync && uv run rh doctor\n"
+          "    commit uv.lock with the project (its CI runs uv sync --locked)\n"
           "    in Claude Code: /plugin marketplace add Morante-robotics/robotics-harness\n"
           "                    /plugin install robotics-harness@morante-robotics\n"
           "    first step: the calibration plate (docs/method/cad.md)")

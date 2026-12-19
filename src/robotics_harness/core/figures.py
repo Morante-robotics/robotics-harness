@@ -9,12 +9,12 @@ Why not matplotlib's 3D axes: they sort each part as one block, so a part behind
 sorted by depth together, back faces are dropped, and outlines are drawn only where the camera can see them.
 
     from robotics_harness.core.figures import assembly_steps, exploded, measure_sheet
-    assembly_steps(spec, meshes, "images/assembly-steps.png", lang="es")
+    assembly_steps(spec, meshes, "images/assembly-steps.png", lang="en")
 
 Functions:
     draw(ax, items, view)          the renderer: items = [{"mesh": trimesh, "color": c, "alpha": 1}]
     assembly_steps(spec, meshes, out, lang)   one panel per ASSEMBLY step on one sheet, numbered, words for direction
-    step_pictures(spec, meshes, outdir, lang) the same, one large picture per step (for the phone)
+    step_pictures(spec, meshes, outdir, lang) the same, one large picture per step (kits and manual)
     exploded(spec, meshes, out, lang)         every part pulled out along its way in, numbered and named
     measure_sheet(spec, meshes, out, lang)    one panel per MEASURE entry: section, dimension line, nominal ± tol
     robot_render(spec, meshes, out)           the whole robot in its print colours (manual, section 1)
@@ -542,8 +542,8 @@ def assembly_steps(spec, meshes, out, lang="en", cols=3, panel=5.0):
     return out
 
 
-def step_pictures(spec, meshes, outdir, lang="es", size=6.5, prefix="paso", manual=False):
-    """One large picture per ASSEMBLY step (for a phone): <outdir>/<prefix>-01.png, ... Titles are wrapped to the
+def step_pictures(spec, meshes, outdir, lang="en", size=6.5, prefix="step", manual=False):
+    """One large picture per ASSEMBLY step (kits and manual): <outdir>/<prefix>-01.png, ... Titles are wrapped to the
     picture and checked (TitleOverflow). manual=True leaves out the translucent tool paths (the title names the tool)."""
     from robotics_harness.cad.verify import steps
     seq = steps(spec)

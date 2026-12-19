@@ -18,12 +18,14 @@ dependencies = [
     "lxml>=6.1",
     "matplotlib>=3.11",     # every figure
     "pillow>=13.0",
-    "embreex>=4.4.0.post1",
+    # faster rays for trimesh; no Linux ARM wheel, where trimesh's own ray engine is used
+    "embreex>=4.4.0.post1; sys_platform != 'linux' or platform_machine == 'x86_64'",
     "bd-warehouse>=0.4.0",
 ]
 
 [project.optional-dependencies]
-fea = ["scikit-fem>=12.0.2", "gmsh>=5.0.0", "meshio>=5.3.5"]   # strength: linear FEA of junctions
+# strength: linear FEA of junctions (gmsh has no Linux ARM wheel: no FEA there, `rh doctor` says so)
+fea = ["scikit-fem>=12.0.2", "gmsh>=5.0.0; sys_platform != 'linux' or platform_machine == 'x86_64'", "meshio>=5.3.5"]
 sim = ["mujoco==3.10.0", "coacd==1.0.7"]                       # simulation: MJCF export and the walk gate
 all = ["robotics-harness[fea,sim]"]
 

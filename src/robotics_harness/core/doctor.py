@@ -6,6 +6,7 @@ Checks the installed harness against the version the project pins, the profile (
 the slicer, the optional libraries (FEA, simulation) and the Claude Code plugin. Paste its output in a bug report.
 """
 import importlib.util
+import json
 import os
 import platform
 import re
@@ -60,13 +61,12 @@ def main():
         if os.path.commonpath([os.path.abspath(priv["dir"]), root]) == root:
             out.append(_line("FAIL", "[private] dir is inside the repo: it must stay out of git"))
 
-    app = cfg["slicer"].get("app")
-    if not app:
-        out.append(_line("WARN", "[slicer] app not set: the print-plater cannot slice"))
-    elif not (os.path.exists(app) or shutil.which(app)):
-        out.append(_line("WARN", f"slicer not found at {app}"))
+    app = config.slicer_app(root)
+    where = "[slicer] app" if cfg["slicer"].get("app") else "default (Bambu Studio on macOS)"
+    if not (os.path.exists(app) or shutil.which(app)):
+        out.append(_line("WARN", f"slicer not found at {app} ({where}): `rh plate` cannot slice; set [slicer] app"))
     else:
-        out.append(_line("ok", f"slicer {app}"))
+        out.append(_line("ok", f"slicer {app} ({where})"))
 
     for mod, extra in (("build123d", "core"), ("manifold3d", "core"), ("skfem", "fea"), ("gmsh", "fea"),
                        ("mujoco", "sim"), ("coacd", "sim")):
@@ -84,9 +84,19 @@ def main():
     claude = shutil.which("claude")
     if claude:
         try:
-            p = subprocess.run([claude, "plugin", "list"], capture_output=True, text=True, timeout=30)
-            if "robotics-harness" in p.stdout:
-                out.append(_line("ok", "Claude Code plugin robotics-harness installed"))
+            p = subprocess.run([claude, "plugin", "list", "--json"], capture_output=True, text=True, timeout=30)
+            try:
+                plugins = json.loads(p.stdout)
+            except ValueError:
+                plugins = []
+            mine = [x for x in plugins if str(x.get("id", "")).startswith("robotics-harness@")]
+            if mine:
+                v = mine[0].get("version", "?")
+                if v != __version__:
+                    out.append(_line("WARN", f"Claude Code plugin robotics-harness {v}, Python tools {__version__}: "
+                                             "agents and tools from different versions (/plugin update, or the pin)"))
+                else:
+                    out.append(_line("ok", f"Claude Code plugin robotics-harness {v}"))
             else:
                 out.append(_line("WARN", "Claude Code plugin not installed: /plugin marketplace add "
                                          "Morante-robotics/robotics-harness, /plugin install robotics-harness@morante-robotics"))

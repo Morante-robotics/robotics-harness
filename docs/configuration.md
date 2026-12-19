@@ -14,6 +14,7 @@ root, else the current folder): run `rh` from anywhere inside the project.
 |---|---|---|
 | `name` | `""` | kits and manual titles, docs |
 | `repo` | `""` | the workshop kit's link to `hardware.md` (`<repo>/blob/main/hardware.md`) |
+| `robot` | `"robot"` | the whole robot's design folder `cad/<robot>/` and its plates `print/<robot>/`: the assembly manual is made from them (`rh kit --manual`, `rh fresh`) |
 
 ## `[owner]`
 
@@ -21,8 +22,8 @@ root, else the current folder): run `rh` from anywhere inside the project.
 |---|---|---|
 | `name` | `"the owner"` | how agents, plans (`asked`, exceptions) and documents name the person who decides |
 | `chat_language` | `"en"` | the language the main session and the agents' returns use with the owner |
-| `docs_language` | `"en"` | the public repo: build log, READMEs |
-| `kit_language` | `"en"` | the workshop kit and manual read at the bench (`rh kit --lang`; `en` and `es` are built in) |
+| `docs_language` | `"en"` | the public repo: build log, READMEs, the kits and the assembly manual in `kits/` (`rh kit --lang`; `en` and `es` are built in) |
+| `kit_language` | `"en"` | the owner's own copy of a kit or the manual, in the private folder, made only when it differs from `docs_language` |
 | `when_torn` | «the fewest changes, prints and tests that still do the job» | the coordinator's default between options that both pass |
 
 ## `[printer]` and `[material]`
@@ -40,13 +41,13 @@ root, else the current folder): run `rh` from anywhere inside the project.
 
 | Key | Default | Used by |
 |---|---|---|
-| `app` | `""` (the tools fall back to Bambu Studio's macOS path) | `rh plate` |
-| `system_presets` | Bambu Studio's macOS preset folder | `rh plate` (merges each preset's inheritance chain) |
-| `printer_profile`, `process_profile`, `filament_profile` | Bambu Lab X1 Carbon presets | `rh plate` |
-| `bed_type` | `"Textured PEI Plate"` | `rh plate --standard` |
+| `app` | `""`: Bambu Studio's macOS install | `rh plate`, `rh doctor`; on Linux set it to the executable |
+| `system_presets` | `""`: Bambu Studio's macOS preset folder | `rh plate` (merges each preset's inheritance chain) |
+| `printer_profile`, `process_profile`, `filament_profile` | `""`: Bambu Lab X1 Carbon, 0.20 mm Standard, Bambu PLA Basic | `rh plate` |
+| `bed_type` | `""`: Textured PEI Plate | `rh plate --standard` |
 
-`rh plate` drives Bambu Studio's command line today. Another slicer is a harness change (a lesson, see
-[improving.md](improving.md)).
+`rh plate` drives Bambu Studio's command line only. Another slicer (OrcaSlicer, PrusaSlicer) is a harness change (a
+lesson, see [improving.md](improving.md)).
 
 ## `[private]`
 
@@ -61,6 +62,12 @@ optimizer's reports.
 | `inbox` | `<dir>/inbox` | the documenter; `rh fresh check` names inbox files older than three days; `$HARNESS_INBOX` wins |
 
 Relative paths are from the project root; `~` is expanded.
+
+## `[harness]`
+
+| Key | Default | Used by |
+|---|---|---|
+| `clone` | `""` | the `harness-lesson` skill: the local clone of robotics-harness where lessons become branches (asked once, then written here) |
 
 ## `[compute]`
 

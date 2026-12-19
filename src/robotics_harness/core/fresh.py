@@ -12,7 +12,7 @@ pre-commit hook (.githooks/pre-commit) and CI run `gate` with the commit's files
     rh fresh check            # exit 1 and the commands to run if anything is stale
     rh fresh gate FILE ...    # exit 1 only if a FILE is a milestone file and something is stale
     rh fresh stamp viewer     # written by viewer/src/export.py when it finishes
-    rh fresh stamp manual     # written by `core/kits.py` --manual (English, in the repo)
+    rh fresh stamp manual     # written by `rh kit --manual` (the repo's copy, in [owner] docs_language)
 
 `check` also names what is printed but not told: a step kit (kits/<NN-step>/) whose last commit is over
 DOC_DAYS old and that no build-log entry (build-log/*.md) links to, and, when harness.toml [private].inbox (or
@@ -43,11 +43,13 @@ CAD = ["cad/*.py", "cad/*/*.py", "cad/*/spec.json", "cad/cots/*.py"]
 #   stamp = "viewer/sources.json"
 #   make = "uv run python viewer/src/export.py"
 #   inputs = ["cad/robot/verify-result.txt", "viewer/src/*"]     # CAD is always added
+# The manual is made from the whole robot's design, cad/<[project] robot>/ (default «robot»), and its plates.
+ROBOT = config.get("project", "robot", "robot") or "robot"
 TARGETS = {
     "manual": {
         "stamp": "kits/assembly-manual/sources.json",
-        "make": "uv run rh kit cad/robot/verify.py kits/assembly-manual --manual --notes kits/assembly-manual/notes.json",
-        "inputs": ["kits/assembly-manual/notes.json", "print/robot/*.3mf"],
+        "make": f"uv run rh kit cad/{ROBOT}/verify.py kits/assembly-manual --manual --notes kits/assembly-manual/notes.json",
+        "inputs": ["kits/assembly-manual/notes.json", f"print/{ROBOT}/*.3mf"],
     },
 }
 for _name, _t in (config.get("outputs") or {}).items():

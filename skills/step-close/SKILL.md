@@ -9,7 +9,7 @@ Run in order; each line ends with something you can show. Paths: the project's r
 (`harness.toml` `[private] dir`).
 
 1. **Documented.** The step's entry exists and links its kit; `uv run rh fresh check` passes (no kit without an
-   entry, no inbox file older than two days, the manual and every `[outputs.*]` current). Open items hold only what
+   entry, no inbox file older than three days, the manual and every `[outputs.*]` current). Open items hold only what
    is left.
 2. **Decisions placed.** Every «Decided, not planned yet» item of the step in `datasheet.md` §0 is in a plan or still
    open in Open items; §0 says only where things stand.

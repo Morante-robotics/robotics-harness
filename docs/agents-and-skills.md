@@ -7,7 +7,7 @@ Installed with the plugin; in Claude Code their names carry the plugin's prefix 
 
 | Skill | Invoked | What it does |
 |---|---|---|
-| [`step-coordinator`](../skills/step-coordinator/SKILL.md) | by the model at the start of every build step (the project's CLAUDE.md says so), or `/robotics-harness:step-coordinator` | the pipeline, gates, briefs, what the owner is asked and gets unasked |
+| [`step-coordinator`](../skills/step-coordinator/SKILL.md) | by the model at the start of every build step (the project's AGENTS.md says so), or `/robotics-harness:step-coordinator` | the pipeline, gates, briefs, what the owner is asked and gets unasked |
 | [`step-close`](../skills/step-close/SKILL.md) | by the model when a step's entry is written, or by the owner | closes a step: docs, lessons into checks, tracking, commits, optimizer |
 | [`harness-lesson`](../skills/harness-lesson/SKILL.md) | from step-close, or «this should be in the harness» | a project lesson becomes a harness change on a branch, with its test |
 | [`new-project`](../skills/new-project/SKILL.md) | «start a new robot project» | scaffold, profile, private folder, doctor, calibration plate |

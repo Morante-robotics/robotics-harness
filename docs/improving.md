@@ -8,11 +8,12 @@ stays buried in one project's history.
 
 | | In a project (stable) | Working on the harness (development) |
 |---|---|---|
-| Plugin | `/plugin install robotics-harness@morante-robotics` from GitHub | `claude --plugin-dir ~/Repositories/robotics-harness` for one session (replaces the installed one) |
-| Python tools | `pyproject.toml` pins `robotics-harness[all] @ git+…@vX.Y.Z` | `uv run --with-editable ~/Repositories/robotics-harness rh …` in the project |
+| Plugin | `/plugin install robotics-harness@morante-robotics` from GitHub | `claude --plugin-dir <clone>` for one session (replaces the installed one) |
+| Python tools | `pyproject.toml` pins `robotics-harness[all] @ git+…@vX.Y.Z` | `uv run --with-editable <clone> rh …` in the project |
 | Changes | none during a build step | on a branch `lessons/<project>-<step>` of the clone |
 
-A project always runs one released version. A harness branch is tried against the project with the development
+`<clone>` is your local clone of this repo (`harness.toml` `[harness] clone`). A project always runs one
+released version. A harness branch is tried against the project with the development
 column, then released, and the project moves to it at the start of its next step.
 
 ## The cycle
