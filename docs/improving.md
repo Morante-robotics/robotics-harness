@@ -53,7 +53,7 @@ Semantic versioning, the same number in `pyproject.toml`, `.claude-plugin/plugin
 |---|---|
 | patch `0.1.x` | a rule's wording, a bug fix, docs |
 | minor `0.x.0` | a new check, agent, skill, command or `harness.toml` key (old projects keep working, but may now FAIL a check) |
-| major `x.0.0` | a spec field, `harness.toml` key or command changes meaning or goes away (a migration note in the CHANGELOG) |
+| major `x.0.0` | a spec field, `harness.toml` key or command changes meaning or goes away (a migration note in the CHANGELOG); before 1.0 this bumps the minor |
 
 ## A new domain
 

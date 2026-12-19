@@ -1,2 +1,2 @@
 """robotics-harness: checks and tools for 3D-printed robots worked by AI agents."""
-__version__ = "0.2.0"
+__version__ = "0.3.0"
