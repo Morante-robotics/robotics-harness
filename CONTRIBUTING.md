@@ -22,7 +22,7 @@ never an owner's name, a local path or a private file.
 
 One branch per batch of lessons (`lessons/<project>-<step>`), one commit per lesson, a CHANGELOG line under
 «Unreleased» for each (Added / Changed / Fixed, naming the project it came from). CI must pass: the tests (with the
-example end to end) and `claude plugin validate .`.
+example end to end), the lint and `claude plugin validate .`.
 
 ## Release
 
@@ -31,8 +31,12 @@ example end to end) and `claude plugin validate .`.
    (semantic versioning: [docs/improving.md](docs/improving.md#versions)), the tag in
    `.claude-plugin/marketplace.json` (`"ref"`) and in the `uvx --from …@vX.Y.Z` commands of the README, the docs and
    the skills; `uv lock`. `tests/test_versions.py` fails while one of them disagrees.
-3. Commit, tag `vX.Y.Z`, push the tag: the release workflow publishes the GitHub release from the CHANGELOG.
-4. Projects move to it at the start of their next step ([docs/improving.md](docs/improving.md)).
+3. On a branch `release/vX.Y.Z`, with its pull request: the install workflow installs the tools from that commit on
+   Linux and macOS, makes a new project and builds, verifies, draws and kits a design in it. Merge only when it passes.
+4. Tag `vX.Y.Z` on `main` and push the tag: the release workflow publishes the GitHub release from the CHANGELOG, and
+   the install workflow repeats the install from the tag with the plugin from the marketplace (its version and files
+   checked against the tag). If that fails, the release does not install: fix it in a patch release.
+5. Projects move to it at the start of their next step ([docs/improving.md](docs/improving.md)).
 
 ## New domains
 

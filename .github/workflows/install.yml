@@ -1,0 +1,100 @@
+name: install
+
+# Installs the harness the way a new user does, on Linux and macOS:
+# - on a release pull request (branch release/*): the Python tools from the PR's commit, a new project, a design
+#   built and verified, its figures and kit (the plugin's tag does not exist yet);
+# - on a pushed tag vX.Y.Z: the same from the tag, plus the Claude Code plugin from the marketplace, checked to be
+#   that version with the tag's files. A failure here means a published release does not install: fix it in a patch.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  install:
+    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'release/')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      CAD_BUDGET: "0"
+      MPLBACKEND: Agg
+      TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+      SRC: git+https://github.com/${{ github.repository }}@${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Throwaway folders (a fresh Claude config, the project)
+        run: |
+          echo "CLAUDE_CONFIG_DIR=$RUNNER_TEMP/claude" >> "$GITHUB_ENV"
+          echo "WORK=$RUNNER_TEMP/work" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - name: Libraries OCP and gmsh load (GL, X)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libgl1 libglu1-mesa libxrender1 libxcursor1 libxft2 libxinerama1 libxi6
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Plugin from the marketplace (tag only)
+        if: env.TAG != ''
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin marketplace add "${{ github.repository }}"
+          claude plugin install robotics-harness@morante-robotics
+          claude plugin list --json > plugins.json
+          path=$(python3 - <<'PY'
+          import json, os, sys
+          v = os.environ["TAG"][1:]
+          mine = [p for p in json.load(open("plugins.json")) if p["id"].startswith("robotics-harness@")]
+          if not mine or mine[0]["version"] != v:
+              sys.exit(f"plugin installed: {mine}, expected version {v}")
+          print(mine[0]["installPath"])
+          PY
+          )
+          diff -rq -x .git -x .in_use -x plugins.json "$path" . && echo "installed files = the tag's files"
+
+      - name: New project from the tools
+        run: |
+          mkdir -p "$WORK"
+          uvx --from "$SRC" rh new-project demo-bot --dir "$WORK" --private "$WORK/private"
+          cd "$WORK/demo-bot"
+          if [ -z "$TAG" ]; then
+            # a release PR: its tag does not exist yet, so the project pins the PR's commit instead
+            perl -pi -e "s{robotics-harness\@v[0-9.]+}{robotics-harness\@${SRC##*@}}" pyproject.toml
+            grep -q "${SRC##*@}" pyproject.toml
+          fi
+          uv lock                  # what the user's first `uv sync` does; then as the project's own CI does
+          uv sync --locked
+          git init -q && git config core.hooksPath .githooks
+
+      - name: Doctor, rules, the project's tests
+        working-directory: ${{ runner.temp }}/work/demo-bot
+        run: |
+          uv run --no-sync rh doctor | tee doctor.txt
+          if [ -n "$TAG" ]; then grep -q "^ok    Claude Code plugin robotics-harness ${TAG#v}$" doctor.txt; fi
+          uv run --no-sync rh rules cad > /dev/null
+          uv run --no-sync python -m pytest -q
+
+      - name: A design built, verified, drawn and kitted with the installed tools
+        working-directory: ${{ runner.temp }}/work/demo-bot
+        run: |
+          cp -R "$GITHUB_WORKSPACE/examples/boxed-block/cad/boxed-block" cad/
+          rm -rf cad/boxed-block/out cad/boxed-block/images
+          (cd cad/boxed-block && uv run --no-sync python build.py)
+          uv run --no-sync rh verify cad/boxed-block/verify.py --out verify.txt
+          head -1 verify.txt | grep -q "^cad_verify: PASS"
+          uv run --no-sync rh figures cad/boxed-block/verify.py "$WORK/fig"
+          test -s "$WORK/fig/measure.png"
+          rc=0; uv run --no-sync rh kit cad/boxed-block/verify.py "$WORK/kit" 2> kit.err || rc=$?
+          cat kit.err; [ "$rc" -le 1 ] && ! grep -q Traceback kit.err && test -s "$WORK/kit/kit.html"
+
+      - name: First commit through the hook
+        working-directory: ${{ runner.temp }}/work/demo-bot
+        run: |
+          git add -A
+          git -c user.name=ci -c user.email=ci@example.invalid commit -q -m "Scaffold and a design"
+          git log --oneline | head -1
