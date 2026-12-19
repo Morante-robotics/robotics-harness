@@ -4,6 +4,12 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 
 ## Unreleased
 
+## 0.3.1 · 2026-12-19
+
+### Moving a project from 0.3.0
+In `pyproject.toml` pin `…robotics-harness@v0.3.1`, then `uv sync`; `/plugin update robotics-harness@morante-robotics`.
+Nothing else changes.
+
 ### Added
 - CI `install` workflow: installs the harness as a new user does, on Linux and macOS. On a release pull request
   (`release/*`), the tools from its commit, a new project, a design built, verified, drawn and kitted; on a tag, the
