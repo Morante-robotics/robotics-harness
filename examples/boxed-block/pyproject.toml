@@ -5,7 +5,7 @@ description = "boxed-block: CAD in code, checks, figures and print plates"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "robotics-harness[all] @ git+https://github.com/Morante-robotics/robotics-harness@v0.3.0",
+    "robotics-harness[all] @ git+https://github.com/Morante-robotics/robotics-harness@v0.3.1",
 ]
 
 [dependency-groups]
