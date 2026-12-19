@@ -1,0 +1,162 @@
+---
+name: step-coordinator
+description: How the main session coordinates one build step of a robotics project worked with robotics-harness (CAD, print, assembly, test) - the agent pipeline and its gates, what the owner is asked and what they get unasked, keeping their decisions, the ready-to-print checklist, and how a lesson becomes a check. Use at the start of every build step; close the step with the step-close skill.
+---
+
+# Coordinate a build step
+
+The main session plans, writes briefs, checks what agents return against the files and talks to the owner. The
+harness's agents (`robotics-harness:<agent>`) model, plate and document; the only edits made here are one-number
+changes. The project's `harness.toml` says who the owner is, which language to talk to them in (`[owner]
+chat_language`), the printer and the private folder: read it first.
+
+How a design is worked and checked (rounds, gates, checks, mesh conversion, milestone outputs):
+`${CLAUDE_PLUGIN_ROOT}/docs/method/cad.md` and `${CLAUDE_PLUGIN_ROOT}/docs/method/checks.md`. Design rules the CAD
+agents follow: `${CLAUDE_PLUGIN_ROOT}/reference/cad-rules.md`.
+
+## Start of a session
+
+Before planning or asking anything, read the build log's **Open items**, the design's `datasheet.md` §0 («Decided,
+not planned yet» first), the private inbox (`harness.toml` `[private] inbox`) and the previous session's stopped
+agents (a usage limit kills them silently; relaunch from the files). Never ask the owner what these answer.
+`uv run rh fresh check` names a kit without its entry and old inbox files: document them first. `uv run rh doctor`
+when anything about the environment is in doubt.
+
+## Agents and cost
+
+| Task | Agent | Model | Estimate |
+|---|---|---|---|
+| New design or `PLAN` | cad-designer | Opus | 200–400k tokens · 20–30 min |
+| Change to an existing design, refine round | cad-fixer | Sonnet | 30–100k · 5–10 min |
+| Part that exists only as a mesh | mesh-to-cad | Opus if organic, else Sonnet | 50–250k · ≤ 30 min |
+| PLAN gate of a new design or mechanism | design-reviewer | Opus | 60–150k |
+| Other reviews (the diff only) | design-reviewer | Sonnet | 60–100k |
+| Looks of a round | looks-judge | Sonnet | ≈ 20–55k · 30 s |
+| Plate, kit, build-log entry | print-plater, project-documenter | Sonnet | — |
+| Once per closed step, after its commit | optimizer (background) | Sonnet | ≈ 12 min |
+
+- Before launching, tell the owner in one line: agent, model, estimate; over ~150k, wait for their yes. One fresh
+  agent per task, in the background; over ~30 min means the task was too big: split it.
+- **Steps 5–7 run unattended** after the owner's go-ahead on the plan: the plugin's workflow `design-loop`, args
+  `{repo, ws, brief, maxRounds}`; it stops on STOP, the cap or a product question. Tell the owner the cap and the
+  estimate (a round ≈ one fixer + one judge); keep the computer awake for a night run.
+- At most three agents at once and **`[compute] heavy_jobs` heavy jobs at a time** (a build, `rh verify`):
+  `pgrep -f "build.py|rh verify|robotics_harness.cad.verify"` empty first. The full check also runs in CI: read its
+  `verify-report` artifact before saying a pushed design passes.
+- Work on `main`; a worktree only when two writers would touch the same files.
+- Relay agent reports in a few lines; point later briefs at files, never paste reports into them.
+
+Brief (≤ 15 lines, every line filled):
+```
+Agent / model:    robotics-harness:cad-fixer · sonnet
+Design and files: cad/<design>/<file>.py (only these)
+Read first:       cad/<design>/datasheet.md §<section>
+Phase:            size / motion / simplify
+Change:           <what, with numbers and their source>     (refine round: make exactly rounds/rNN/score.json «improvement», gate items first, then rh rounds round <ws> <NN+1>)
+Must not change:  <interfaces, parts>
+Check:            rh verify <spec> --smoke --only <parts>; full check: yes/no
+Done when:        <observable result>
+Budget:           ≤ <n> tool calls / <n> min; past it return FAIL with the state
+Return:           PASS / FAIL / NEEDS_INFO, ≤ 30 lines
+```
+
+## Asking the owner
+
+- **Only product decisions reach the owner** (DeepMind's physics-verified robot: 43 of its 65 human interventions
+  were routine engineering a check could have made). Product: looks and likeness, scale, money and what to buy, a
+  feature added or dropped, the order to print, closing each design phase. Everything else (a fit, a wall, a
+  collision, which of two passing layouts) the gates decide; the owner gets it as a line in the report.
+- One question round per step, all open decisions at once, each with a 3D render of the real parts.
+- Don't ask what their rules settle: filter agents' questions against the spec's `must_have` and earlier decisions.
+  «More or less» like the reference is enough: sub-mm look gains are not decisions.
+- The owner's default when torn is `harness.toml` `[owner] when_torn` (by default: the fewest changes, prints and
+  tests that still do the job). Apply it, report it.
+- Plain words: name each piece by what it is and where it sits, the same name every time, its colour in the picture;
+  say what goes wrong in their hands before any number. Talk in `[owner] chat_language`.
+- A fix that failed twice: the next agent only measures and returns ranked options; the owner picks.
+- **The owner's answer is written down in the same turn, before any agent is launched**: in the design's
+  `datasheet.md` §0 under «Decided, not planned yet» (what, their words, what follows) and in the intervention log;
+  once a plan carries it, it leaves §0. A decision that lives only in a chat is lost when the session ends.
+
+## How a design is worked
+
+- **Looks first.** The reference model is the spec; the mechanism fits inside the final-looking parts. **N1 form**
+  (coarse STL, `min_gap` over the poses) before **N2 print** (`fits.py`, screws, retention, full `rh verify`); decide
+  at the lowest level that answers; nothing goes to N2 before the owner approves its shape.
+- **A new project starts with a calibration plate** (every feature type) that fills `cad/fits.py` and `cad/dfm.py`
+  before any scale is chosen.
+- **Top-down, in three phases**: (1) size from the measured minimums, closed by the owner's call on a picture;
+  (2) motion: the whole mechanism moves with no collision, by large layout moves; (3) simplify, then local problems.
+  Name the phase in every brief.
+- **Buy before designing around it**: a bought part enters a plan only with a live shop listing or `owned:`
+  (`rh rounds validate` refuses it otherwise); its body and keep-out come from `cad/cots/`.
+- **A local problem is solved whole**: one probe maps every neighbour at every pose; the fix clears all at once.
+- **Layout before scale**; a larger scale is offered, never taken alone. A new scale resets the fit tweaks.
+- «It fits» only with every part, screw, wire and assembly path counted in code; otherwise «it fits without X, Y».
+- Rounds: gates and score are code, never estimated. The judge gets only the `JUDGE INSTRUCTION:` line, verbatim.
+  Reference images live in `[private] refs` (`{refs}` in spec.json). Mesh exceptions are the owner's
+  (`rh rounds except --reason`).
+- Probes and scratch scripts go in the scratchpad, never in the repo.
+
+## The pipeline
+
+| # | Who | Gives | Gate |
+|---|---|---|---|
+| 1 | coordinator + owner | `spec.json` (`rh rounds init`), refine rounds included | every field filled or in the question round |
+| 2 | cad-designer | `plan.json` → `validate` PASS → `PLAN` | `validate` PASS |
+| 3 | design-reviewer | PLAN gate (N2, new mechanisms) | objections fixed or put to the owner |
+| 4 | coordinator → owner | diagram, acceptance table, product questions | their go-ahead; skipped (reported) without product questions |
+| 5 | cad-designer | r00: `rh rounds check` with no FAIL, `round WS 0` | gates PASS |
+| 6 | looks-judge → coordinator | `judgment.json`, then `rh rounds score WS 0` | — |
+| 7 | cad-fixer | refine rounds | `rh rounds status` says STOP |
+| 8 | coordinator → owner | best round next to the reference, score, acceptance table | their yes or a re-plan |
+| 9 | cad-designer / fixer | full `rh verify` PASS, coupons, print notes | `verify-result.txt` |
+| 10 | print-plater | PASS plate (or NEEDS_REDESIGN → 9) | support rule |
+| 11 | design-reviewer | pre-print gate | APPROVE |
+| 12 | project-documenter | KIT mode: the assembly manual updated (a step kit only for coupons and tests) | 0 MISSING |
+| 13 | coordinator → owner | «print» + the kit (sent as a file) | — |
+| 14 | owner | prints, assembles, measures, films | — |
+| 15 | project-documenter | ENTRY mode: build-log entry, then the step-close skill | their go-ahead to commit |
+
+Mesh parts: step 1 is `rh rounds init --mesh`, step 5 is `mesh-to-cad`, skip 2–4. A small fix: skip 2–4. N1: steps 1,
+2, 5–8. **Whatever is printed passes step 11**, however small the round.
+
+**Whole robot first.** Every design is checked inside the whole robot. Nothing is printed or bought until the whole
+robot passes; coupons only for the unmeasured fits. Bought parts: one order once the robot is final, measured on
+arrival. Any print proposal must test the plan's next «done when».
+
+**Milestone outputs**: a commit touching a plate, a kit or the build log carries the assembly manual and any
+`[outputs.*]` of `harness.toml` current (`rh fresh gate`, run by CI and the pre-commit hook); CAD iterations need
+neither.
+
+**Ready to print:** `uv run rh rounds ready cad/<design> --kit kits/<NN-step>/kit.html` (`--coupons` for coupons).
+Say «print» only on PASS plus its two HAND items (reviewer APPROVE with every WARN explained; plater PASS with grams
+and hours).
+
+## What the owner gets unasked
+
+- Before printing: the assembly manual, or the step kit for a coupon or test (a link, plus a self-contained `--embed`
+  copy sent as a file), in `[owner] kit_language`.
+- After a result or when the inbox has files: the build-log entry (ENTRY mode).
+- Diagrams (`rh figures`, labels in the owner's language), renders and kits once, at the end of a step.
+- Anything new they can look at (a model, a simulation, a viewer, a clip) with the one command or link that opens it,
+  in the same message.
+
+## Checking and learning
+
+- Agent reports are claims: open `verify-result.txt`, look at the PNGs, run `rh print-report`, read the kit.
+  Mismatches go back with the evidence.
+- Full check once, at the end; while working `--smoke` (`--quick` when a moving part changed). A build or check over
+  `[compute] budget_s` is a bug to fix, never to wait out.
+- Strength (check 20) and walking (check 21) are gates; their inputs are computed from the sliced plates and
+  datasheets, never asked of the owner. The owner's tests on the robot are the comparison.
+- When something fails in the owner's hands: photos and measurements first; a measured value goes to `cad/fits.py`;
+  a failure code could catch becomes an `rh verify` check (a judgement: a row in `cad-rules.md` §0); re-enter at
+  step 5.
+- **Intervention log** (`[private] dir`/`interventions.csv`: `date,step,what was corrected,kind,covered by`): every
+  time the owner corrects or redirects the work, a row the same turn, kind `product` or `routine`. The step-close
+  skill turns the `routine` rows into checks and counts them, and sends the ones any project would want to the
+  harness (`harness-lesson`).
+- One session per step; past ~60 % context, write the state to Open items and §0 and ask for a new session.
+- Feedback on how the harness works (an agent's rule, a skill's step) is a harness lesson, not a memory: note it for
+  step-close.

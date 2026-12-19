@@ -1,0 +1,90 @@
+export const meta = {
+  name: 'design-loop',
+  description: 'One design of a robotics-harness project worked to a stop: r00, blind judge, score, refine rounds, until `rh rounds` says STOP or a product question comes up',
+  whenToUse: 'A project design whose spec.json and plan.json have validated (pipeline steps 5-7 of step-coordinator), run unattended, e.g. overnight',
+  phases: [
+    { title: 'Round', detail: 'cad-designer (r00) or cad-fixer (refine) until the gates pass, then rh rounds round' },
+    { title: 'Judge', detail: 'looks-judge with the JUDGE INSTRUCTION line, verbatim' },
+    { title: 'Score', detail: 'rh rounds score and status' },
+  ],
+}
+
+// args: {repo: absolute repo path, ws: 'cad/<design>', brief: the coordinator's brief (<= 15 lines),
+//        maxRounds?: hard cap on rounds (default 6), fromRound?: first round number (default 0)}
+// Learned from DeepMind's physics-verified robot: the agent iterates against the checks for hours and people
+// only steer. Engineering is decided by the rules (cad/fits.py, cad/dfm.py, the coordinator's defaults); only a
+// product question or a phase close stops the loop, and it goes back to the coordinator for the owner.
+const A = args || {}
+if (!A.repo || !A.ws || !A.brief) throw new Error('args: {repo, ws, brief} are required')
+const MAX = A.maxRounds || 6
+
+const STEP = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string', enum: ['PASS', 'FAIL', 'NEEDS_INFO', 'PLAN'] },
+    judge_instruction: { type: 'string', description: 'the JUDGE INSTRUCTION: line exactly as rh rounds printed it, or empty' },
+    product_questions: { type: 'array', items: { type: 'string' },
+      description: 'only looks, scale, money or buying, a feature added or dropped, a phase close, the order to print' },
+    engineering_decided: { type: 'array', items: { type: 'string' }, description: 'each engineering choice made by the rules, one line' },
+    report: { type: 'string', description: '<= 30 lines' },
+  },
+  required: ['verdict', 'judge_instruction', 'product_questions', 'engineering_decided', 'report'],
+}
+const SCORE = {
+  type: 'object',
+  properties: {
+    overall: { type: 'number' },
+    passed: { type: 'boolean' },
+    stop: { type: 'boolean', description: 'true when rh rounds status printed a STOP line' },
+    status_line: { type: 'string' },
+    improvement: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['overall', 'passed', 'stop', 'status_line', 'improvement'],
+}
+
+const RULES = `Work in ${A.repo} on ${A.ws}. Decide every engineering question yourself by the rules (cad/fits.py, ` +
+  `cad/dfm.py, cad/cots/, harness.toml [owner] when_torn, by default the fewest changes, prints and tests). Put in ` +
+  `product_questions only what is the owner's: looks, scale, money or buying, a feature added or dropped, closing a ` +
+  `design phase, the order to print. Never commit.`
+
+const history = []
+let n = A.fromRound || 0
+let improvement = []
+while (n < (A.fromRound || 0) + MAX) {
+  phase('Round')
+  const first = n === 0
+  const step = await agent(
+    first
+      ? `${A.brief}\n\n${RULES}\nBuild round r00 as cad-designer §2.3 says: rh rounds check until no FAIL, then ` +
+        `\`uv run rh rounds round ${A.ws} 0\`. Return its JUDGE INSTRUCTION line untouched.`
+      : `${RULES}\nRefine round r${String(n).padStart(2, '0')} of ${A.ws}: make exactly this improvement list, gate ` +
+        `items first, nothing else:\n- ${improvement.join('\n- ')}\nThen rh rounds check until no FAIL and ` +
+        `\`uv run rh rounds round ${A.ws} ${n}\`. Return its JUDGE INSTRUCTION line untouched.`,
+    { label: `r${String(n).padStart(2, '0')} ${first ? 'design' : 'refine'}`, phase: 'Round', schema: STEP,
+      agentType: first ? 'robotics-harness:cad-designer' : 'robotics-harness:cad-fixer' })
+  if (!step) { log(`r${n}: the agent died; stopping`); break }
+  history.push({ round: n, step })
+  if (step.product_questions.length || step.verdict !== 'PASS' || !step.judge_instruction) {
+    log(`r${n}: ${step.verdict}, ${step.product_questions.length} product question(s): back to the coordinator`)
+    break
+  }
+
+  phase('Judge')
+  const judged = await agent(step.judge_instruction, { label: `r${n} judge`, phase: 'Judge', agentType: 'robotics-harness:looks-judge' })
+  if (!judged) { log(`r${n}: the judge died; stopping`); break }
+
+  phase('Score')
+  const score = await agent(
+    `In ${A.repo} run \`uv run rh rounds score ${A.ws} ${n}\` and then ` +
+    `\`uv run rh rounds status ${A.ws}\`. Report the numbers exactly as printed; the improvement list ` +
+    `is the one in ${A.ws}/rounds/r${String(n).padStart(2, '0')}/score.json. Change no file.`,
+    { label: `r${n} score`, phase: 'Score', schema: SCORE, effort: 'low' })
+  if (!score) { log(`r${n}: scoring failed; stopping`); break }
+  history[history.length - 1].score = score
+  log(`r${n}: ${score.overall.toFixed(2)} ${score.passed ? 'passed' : 'not passed'} · ${score.status_line}`)
+  if (score.stop) break
+  improvement = score.improvement
+  n += 1
+}
+if (n >= (A.fromRound || 0) + MAX) log(`stopped at the ${MAX}-round cap, not at a STOP line`)
+return { ws: A.ws, rounds: history }
