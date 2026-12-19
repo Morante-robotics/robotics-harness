@@ -4,6 +4,11 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 
 ## Unreleased
 
+### Fixed
+- The `install` workflow's tag run compared the installed plugin with the checkout, which also holds setup-uv's
+  `.venv`: it failed on v0.3.1 though the plugin installed right. It now compares with `git archive` of the tag.
+  A manual run takes a `tag` input to check a published release again.
+
 ## 0.3.1 · 2026-12-19
 
 ### Moving a project from 0.3.0

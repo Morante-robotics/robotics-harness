@@ -5,12 +5,17 @@ name: install
 #   built and verified, its figures and kit (the plugin's tag does not exist yet);
 # - on a pushed tag vX.Y.Z: the same from the tag, plus the Claude Code plugin from the marketplace, checked to be
 #   that version with the tag's files. A failure here means a published release does not install: fix it in a patch.
+# - by hand (workflow_dispatch) with a tag: the tag's full run again, with this workflow as it is on main.
 on:
   push:
     tags: ["v*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "a published tag (vX.Y.Z) to check as on its release; empty: the branch's commit"
+        required: false
 
 jobs:
   install:
@@ -24,14 +29,17 @@ jobs:
     env:
       CAD_BUDGET: "0"
       MPLBACKEND: Agg
-      TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-      SRC: git+https://github.com/${{ github.repository }}@${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || github.event.pull_request.head.sha || github.sha }}
+      TAG: ${{ inputs.tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
+      SRC: git+https://github.com/${{ github.repository }}@${{ inputs.tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || github.event.pull_request.head.sha || github.sha }}
     steps:
       - name: Throwaway folders (a fresh Claude config, the project)
         run: |
           echo "CLAUDE_CONFIG_DIR=$RUNNER_TEMP/claude" >> "$GITHUB_ENV"
           echo "WORK=$RUNNER_TEMP/work" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || '' }}
+          fetch-depth: 0
       - name: Libraries OCP and gmsh load (GL, X)
         if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libgl1 libglu1-mesa libxrender1 libxcursor1 libxft2 libxinerama1 libxi6
@@ -55,7 +63,9 @@ jobs:
           print(mine[0]["installPath"])
           PY
           )
-          diff -rq -x .git -x .in_use -x plugins.json "$path" . && echo "installed files = the tag's files"
+          # against the tag's own files (the checkout also holds .venv and plugins.json); .in_use is Claude Code's
+          mkdir -p "$RUNNER_TEMP/tag" && git archive "$TAG" | tar -x -C "$RUNNER_TEMP/tag"
+          diff -rq -x .git -x .in_use "$path" "$RUNNER_TEMP/tag" && echo "installed files = the tag's files"
 
       - name: New project from the tools
         run: |
