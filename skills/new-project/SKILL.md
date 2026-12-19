@@ -9,7 +9,7 @@ description: Starts a new robotics project on robotics-harness - the repo from t
    and look like (a reference model or photos?), the printer and slicer, the material, the language for chat, for
    the public repo and for the bench kits, where the private folder lives (outside any git repo), the public GitHub
    repo if any. Offer defaults for everything.
-2. **Scaffold**: `uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.1.0 rh new-project <name> --dir
+2. **Scaffold**: `uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.2.0 rh new-project <name> --dir
    <parent> --private <private folder>` (or `uv run rh new-project` from a clone): the repo, its `harness.local.toml`
    and the private folder (`plan.md`, `tracking.md`, `interventions.csv`, `references/`, `inbox/`). Then in the new
    folder: `git init`, `git config core.hooksPath .githooks`.
