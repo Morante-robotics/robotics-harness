@@ -10,7 +10,7 @@ design, check, plate and document; the main session coordinates and talks to the
 
 With Claude Code and the robotics-harness plugin, the skills and agents below are installed. With another assistant,
 read the same files from the harness repo (`skills/<name>/SKILL.md`, `agents/<name>.md`) and follow them; the `rh`
-tools work the same everywhere.
+tools work the same everywhere, and `uv run rh rules` prints the design rules and method pages of the pinned version.
 
 1. **Load the `robotics-harness:step-coordinator` skill** at the start of every build step (CAD, print, assembly,
    test). It holds the pipeline, the gates and what the owner gets without asking.

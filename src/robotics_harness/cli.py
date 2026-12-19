@@ -14,6 +14,7 @@ COMMANDS = {
     "new-design": ("robotics_harness.core.scaffold", "add a design folder cad/<name> from the design template"),
     "doctor": ("robotics_harness.core.doctor", "check the environment, the profile and the versions"),
     "fresh": ("robotics_harness.core.fresh", "generated documents current? (check | gate FILE... | stamp NAME)"),
+    "rules": ("robotics_harness.core.rules", "the harness's rules and method pages, as this version has them"),
     "figures": ("robotics_harness.core.figures", "assembly figures in the house style from a verify spec"),
     "kit": ("robotics_harness.core.kits", "the workshop kit (or --manual: the assembly manual) for the bench"),
     "rounds": ("robotics_harness.cad.rounds", "design rounds: init, validate, check, round, score, status, ready"),

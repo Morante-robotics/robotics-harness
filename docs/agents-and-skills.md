@@ -25,7 +25,9 @@ Installed with the plugin; in Claude Code their names carry the plugin's prefix 
 | [`project-documenter`](../agents/project-documenter.md) | Sonnet | KIT_READY · NEEDS_INFO · READY_FOR_REVIEW · COMMITTED | kits before a print, the build log after |
 | [`optimizer`](../agents/optimizer.md) | Sonnet | a report | once per closed step: time and tokens |
 
-The rules every CAD agent follows: [`reference/cad-rules.md`](../reference/cad-rules.md).
+The rules every CAD agent follows: [`reference/cad-rules.md`](../reference/cad-rules.md). Agents read it, and the
+method pages, with `uv run rh rules <page> [--section <n>]` in the project: the version the project pins, whichever
+plugin version or assistant reads it.
 
 ## Workflow
 
@@ -37,7 +39,7 @@ comes up. Args `{repo, ws, brief, maxRounds}`.
 
 | Domain | Commands |
 |---|---|
-| core | `new-project`, `new-design`, `doctor`, `fresh`, `figures`, `kit` |
+| core | `new-project`, `new-design`, `doctor`, `fresh`, `rules`, `figures`, `kit` |
 | cad | `rounds`, `verify`, `strength`, `mesh` |
 | fab (printing) | `plate`, `print-report` |
 | sim | `mjcf`, `walk` |

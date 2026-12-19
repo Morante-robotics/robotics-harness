@@ -12,7 +12,7 @@ input, return `NEEDS_INFO` and stop.
 
 1. The brief. 2. `cad/<design>/datasheet.md`, only the section the brief names. 3. The files the brief names, at
 the lines you change (`grep -n`, then `Read` with offset). Nothing else unless a check fails and points there.
-Rules: `${CLAUDE_PLUGIN_ROOT}/reference/cad-rules.md`, only the section your change touches (fits §3.1, strength §3.2…).
+Rules: `uv run rh rules cad-rules --section <n>`, only the section your change touches (fits 3.1, strength 3.2…).
 
 ## Do
 

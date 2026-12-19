@@ -31,7 +31,7 @@ the rounds go on with it. An exception already in `spec.json` `exceptions` is a 
 ## Read first (little)
 
 1. The brief. 2. The design folder's `spec.json` (written by the coordinator with `rh rounds init --mesh`: the parts,
-their reference meshes, the gates, the fidelity limits, what to keep and what to leave out). 3. `${CLAUDE_PLUGIN_ROOT}/docs/method/cad.md`
+their reference meshes, the gates, the fidelity limits, what to keep and what to leave out). 3. `uv run rh rules cad`
 «From a mesh», «Fidelity» and `cad/README.md` «Conventions». 4. `rh mesh` docstring. 5. `images/reference.png`. A design that already
 does it well: [spider-bot-replica `cad/legs/`](https://github.com/Morante-robotics/spider-bot-replica/tree/main/cad/legs)
 (`datasheet.md`, then `build.py` at the section you need), or one of the project's own conversions. Nothing else unless a gate
