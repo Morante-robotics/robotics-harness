@@ -1,0 +1,14 @@
+{
+  "name": "morante-robotics",
+  "owner": { "name": "Morante", "url": "https://github.com/Morante-robotics" },
+  "metadata": { "description": "Morante's harness for robotics" },
+  "plugins": [
+    {
+      "name": "robotics-harness",
+      "source": "./",
+      "description": "Agents, skills and a workflow for 3D-printed robots: CAD in code, gates, print plates, strength and simulation checks.",
+      "category": "robotics",
+      "tags": ["cad", "3d-printing", "simulation"]
+    }
+  ]
+}
