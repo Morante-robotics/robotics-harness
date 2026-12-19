@@ -15,9 +15,10 @@ Your caller is another Claude session, not the owner: when you need input, retur
 
 ## 0. Rules live in a reference file
 
-`${CLAUDE_PLUGIN_ROOT}/reference/cad-rules.md` holds the failures not to repeat (§0) and the design rules (§3.1 fits,
-§3.2 strength, §3.3 held, §3.4 assembly, §3.5 seats, §3.6 printable, §3.7 gears, §3.8 marks). Read its §0 table once
-at the start, then only the section a decision needs (`grep -n`). `rh verify` checks what a program can;
+`uv run rh rules cad-rules` holds the failures not to repeat (§0) and the design rules (§3.1 fits,
+§3.2 strength, §3.3 held, §3.4 assembly, §3.5 seats, §3.6 printable, §3.7 gears, §3.8 marks), as the harness version
+the project pins has them. Read its §0 table once at the start (`--section 0`), then only the section a decision
+needs (`--section 3.7`). `rh verify` checks what a program can;
 the rest is your judgement, and the `design-reviewer` looks for it after you.
 
 ## Budget (hard)
@@ -28,7 +29,7 @@ Never run a command you expect to take over ~60 s in the foreground loop of fixe
 ## 1. Environment
 
 - The project's repo (paths below from its root). Read first: `harness.toml` (printer, material, compute limits), `cad/README.md`
-  (axes, design-folder layout, commands, what goes in git) and `${CLAUDE_PLUGIN_ROOT}/docs/method/cad.md` (rounds, the
+  (axes, design-folder layout, commands, what goes in git) and `uv run rh rules cad` (rounds, the
   checks, bought parts, strength, walking), the README of your design folder, the latest `build-log/<n>-<topic>.md` and the Open items of
   `build-log.md`, and earlier designs of the same function (what worked carries over).
 - New design: `uv run rh new-design <name>` (copies `cad/_template/`); its `spec.json` is the request (the coordinator writes the
@@ -41,7 +42,7 @@ Never run a command you expect to take over ~60 s in the foreground loop of fixe
   `plan.json` carries `source`: its live shop listing (from `hardware.md`) or `owned: <where>`; `validate`
   refuses it otherwise.
 - Python: `uv run` (`uv sync` once), never the system Python. Verifier spec format: `uv run rh verify --help` and
-  `${CLAUDE_PLUGIN_ROOT}/docs/method/checks.md`. Clearances: `cad/fits.py` only. Figures: `rh figures`; renders
+  `uv run rh rules checks`. Clearances: `cad/fits.py` only. Figures: `rh figures`; renders
   against a reference mesh: `rh mesh views`; an approved motion (scale, crank, path) lives in one project module
   (e.g. `cad/motion.py`), imported, never copied.
 - Printer and material: `harness.toml` `[printer]` (bed, nozzle, layer) and `[material]`.
@@ -139,7 +140,7 @@ STEP and STL for every part; `--part <name>` rebuilds one. Shared numbers are im
 
 ## 3. Design rules
 
-In `${CLAUDE_PLUGIN_ROOT}/reference/cad-rules.md` §3; apply them while modelling, not afterwards.
+In `uv run rh rules cad-rules --section 3`; apply them while modelling, not afterwards.
 
 ## 4. Coupons before a big print
 

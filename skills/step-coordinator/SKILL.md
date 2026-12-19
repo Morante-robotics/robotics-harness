@@ -11,8 +11,8 @@ changes. The project's `harness.toml` says who the owner is, which language to t
 chat_language`), the printer and the private folder: read it first.
 
 How a design is worked and checked (rounds, gates, checks, mesh conversion, milestone outputs):
-`${CLAUDE_PLUGIN_ROOT}/docs/method/cad.md` and `${CLAUDE_PLUGIN_ROOT}/docs/method/checks.md`. Design rules the CAD
-agents follow: `${CLAUDE_PLUGIN_ROOT}/reference/cad-rules.md`.
+`uv run rh rules cad` and `uv run rh rules checks`. Design rules the CAD
+agents follow: `uv run rh rules cad-rules`.
 
 ## Start of a session
 

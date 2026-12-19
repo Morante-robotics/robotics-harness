@@ -12,14 +12,15 @@ description: Starts a new robotics project on robotics-harness - the repo from t
 2. **Scaffold**: `uvx --from git+https://github.com/Morante-robotics/robotics-harness rh new-project <name> --dir
    <parent>` (or `uv run rh new-project` from a clone). Then in the new folder: `git init`, `git config
    core.hooksPath .githooks`.
-3. **Profile**: fill `harness.toml` from the answers (`${CLAUDE_PLUGIN_ROOT}/docs/configuration.md` is the reference);
-   create the private folder with `references/` and `inbox/`, and an `interventions.csv` with the header
-   `date,step,what was corrected,kind,covered by`.
-4. **Environment**: `uv sync`, then `uv run rh doctor`: no FAIL; every WARN explained to the owner.
+3. **Profile**: `uv sync` (installs the pinned harness), then fill `harness.toml` from the answers (`uv run rh
+   rules configuration` is the reference); create the private folder with `references/` and `inbox/`, and an
+   `interventions.csv` with the header `date,step,what was corrected,kind,covered by`.
+4. **Environment**: `uv run rh doctor`: no FAIL; every WARN explained to the owner. Commit `uv.lock` with the
+   scaffold (its CI runs `uv sync --locked`).
 5. **Write down** in `README.md` what the robot is and its goal picture, and in `cad/README.md` the robot's axes and
    origin once decided.
 6. **First step: the calibration plate.** Every feature type the robot will use (holes for pins and screws, a
    window, a snap, a gear pair, a printed journal, marks, a wall) as coupons on one plate, so `cad/fits.py` and
-   `cad/dfm.py` hold measured values before any size is chosen (`${CLAUDE_PLUGIN_ROOT}/docs/method/cad.md`). Plan it
+   `cad/dfm.py` hold measured values before any size is chosen (`uv run rh rules cad`). Plan it
    with the `step-coordinator` skill.
 7. **Commit** the scaffold on the owner's go-ahead; create the GitHub repo only if they ask.

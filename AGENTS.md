@@ -11,7 +11,7 @@ that is the plugin's skills and [docs/](docs/).
 | `agents/` | one `.md` per agent: **only agents here** (the folder is scanned recursively) | Claude Code |
 | `skills/<name>/SKILL.md` | one folder per skill; deep material in `references/` beside it | Claude Code |
 | `workflows/` | workflow scripts | Claude Code |
-| `reference/` | `cad-rules.md`, read by the CAD agents through `${CLAUDE_PLUGIN_ROOT}` | agents |
+| `reference/` | `cad-rules.md`: with `docs/method/` and `docs/configuration.md`, the pages agents read through `rh rules` (copied into the wheel; `core/rules.py` `PAGES`) | agents |
 | `scripts/` | helper scripts the agents run through `${CLAUDE_PLUGIN_ROOT}/scripts/` | agents |
 | `src/robotics_harness/` | the Python package and the `rh` CLI, by domain: `core/`, `cad/`, `fab/`, `sim/` | uv |
 | `src/robotics_harness/templates/project/` | what `rh new-project` copies | `rh` |

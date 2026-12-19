@@ -16,6 +16,10 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 - `rh doctor` warns when the Claude Code plugin and the Python tools are different versions, and names the slicer it
   will actually run.
 - Test that the worked example and the template keep their shared files identical.
+- `rh rules [page] [--section n]`: the CAD rules and method pages as the installed version has them (copied into
+  the wheel). Agents and skills read them this way instead of through the plugin's folder, so a project's agents
+  follow the rules of the harness version it pins, and other assistants can read them too. A project moves its pin
+  when it updates the plugin: the new agents call `rh rules`, which older pins do not have (`rh doctor` warns).
 
 ### Changed
 - «How it works» and the improvement cycle drawn in rows, readable at README width; README trimmed of what the docs
