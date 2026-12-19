@@ -4,6 +4,12 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 
 ## Unreleased
 
+### Added
+- CI `install` workflow: installs the harness as a new user does, on Linux and macOS. On a release pull request
+  (`release/*`), the tools from its commit, a new project, a design built, verified, drawn and kitted; on a tag, the
+  same from the tag plus the plugin from the marketplace, checked to be that version with the tag's files. Run on
+  v0.3.0 it stops on the figures crash fixed below.
+
 ### Fixed
 - `rh figures` and `rh kit` crashed (`KeyError: 'point'`) on a `MEASURE` entry without section geometry, as the
   worked example's: such an entry is now a panel with what to measure and its value. Found by a real install.
