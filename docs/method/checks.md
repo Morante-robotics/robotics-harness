@@ -33,6 +33,11 @@ field turns its check on.
 | 20 | strength | snaps, gear teeth, hand loads on sections, FEA of junctions (`rh strength`) | `STRENGTH`, `SECTION_MIN` |
 | 21 | walk | the robot walks on a table in MuJoCo (`rh walk`) | `WALK` |
 
+Fields that steer a run rather than turn a check on: `GROUPS` (`{name: [parts]}`, one interface's parts, for
+`--only <name>`), `SECTIONS` (cut planes `(point, normal)` for the `section-N.png` pictures), `CHORD_DEV` (the STL's
+chord deviation, at most 0.05 mm: wall samples thinner than `MIN_WALL` by no more than it are a WARN, the facets'
+error, not a FAIL).
+
 ## Two classes of tolerance
 
 - **Fits**: pairs where a part moves, gears, `JOINTS`, `PAIR_GAP` pairs, retention, seats and assembly paths are

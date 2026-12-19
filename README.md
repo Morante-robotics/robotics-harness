@@ -48,7 +48,7 @@ what you want to build. The full walk-through: [docs/getting-started.md](docs/ge
 | **Workflow** | `design-loop`: one design worked to a stop overnight (round, blind judge, score, refine) | [agents-and-skills](docs/agents-and-skills.md#workflow) |
 | **`rh` CLI** | `rounds`, `verify`, `strength`, `mesh`, `plate`, `print-report`, `mjcf`, `walk`, `figures`, `kit`, `fresh`, `rules`, `doctor`, `new-project`, `new-design` | [checks](docs/method/checks.md) |
 | **CAD rules** | the failures not to repeat and the design rules every CAD agent follows | [cad-rules](reference/cad-rules.md) |
-| **Project template** | `harness.toml`, `AGENTS.md` (read by Claude Code through `CLAUDE.md` and by other assistants directly), `cad/` (fits, DFM, bought parts, design template), build log and its style, kits, CI, pre-commit hook | [configuration](docs/configuration.md) |
+| **Project template** | `harness.toml` and `harness.local.toml` (this computer, not committed), `AGENTS.md` (read by Claude Code through `CLAUDE.md` and by other assistants directly), `cad/` (fits, DFM, bought parts, design template with its decisions section), build log and its style, `ai-log.md`, kits, CI, pre-commit hook; the private folder (plan, tracking, interventions) with `--private` | [configuration](docs/configuration.md) |
 | **Example** | [`examples/boxed-block`](examples/boxed-block): a complete project the tests run end to end | [getting-started](docs/getting-started.md#4-try-the-worked-example) |
 
 ## How it works

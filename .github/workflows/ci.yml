@@ -2,6 +2,7 @@ name: ci
 
 on:
   push:
+    branches: [main]          # a branch is checked by its pull request, once
   pull_request:
   workflow_dispatch:
 
@@ -25,4 +26,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --locked --all-extras
+      - name: Lint (undefined names, unused code)
+        run: uvx ruff check --select F --exclude src/robotics_harness/templates,examples src tests
       - run: uv run --no-sync python -m pytest -q

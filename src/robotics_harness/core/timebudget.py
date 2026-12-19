@@ -1,4 +1,4 @@
-"""Time budget of a build: any build command over CAD_BUDGET seconds (env; else harness.toml [compute] budget_s, default
+"""Time budget of a build: any build command over CAD_BUDGET seconds (env; else harness.local.toml [compute] budget_s, default
 60; 0 = off) is a bug.
 
     timebudget.start()                     # once per process (common.part_args does it): the watchdog thread

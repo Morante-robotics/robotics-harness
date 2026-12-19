@@ -834,7 +834,7 @@ def cmd_score(a):
           else "improvement list: empty")
     for x in res["improvement"]:
         print(f"  - {x}")
-    print(f"  images: " + ", ".join(p for _, p in rnd.get("images", [])))
+    print("  images: " + ", ".join(p for _, p in rnd.get("images", [])))
     return 0 if res["passed"] else 1
 
 
@@ -925,8 +925,8 @@ def spec_names(path):
 
 
 def _missing(kit_html):
-    """Lines the workshop kit could not fill: «MISSING:» (English kit) or «FALTA:» (Spanish)."""
-    return kit_html.count("MISSING:") + kit_html.count("FALTA:")
+    """Lines the workshop kit could not fill («MISSING:»)."""
+    return kit_html.count("MISSING:")
 
 
 def ready_items(plan, rs, verify_txt, names, unlabelled, fit_status, kit_html, coupons, owner_looks=None):
@@ -962,8 +962,8 @@ def ready_items(plan, rs, verify_txt, names, unlabelled, fit_status, kit_html, c
         out.append(("FAIL" if v is None or (empty and not may_be_empty) else "PASS",
                     f"{k} " + ("missing" if v is None else "empty" if empty else "declared") + f" ({need})"))
     lab = names.get("LABELS")
-    es = isinstance(lab, ast.Dict) and any(isinstance(k, ast.Constant) and k.value == "es" for k in lab.keys)
-    out.append(("PASS" if es else "FAIL", 'LABELS["es"] ' + ("declared" if es else "missing")))
+    en = isinstance(lab, ast.Dict) and any(isinstance(k, ast.Constant) and k.value == "en" for k in lab.keys)
+    out.append(("PASS" if en else "FAIL", 'LABELS["en"] ' + ("declared" if en else "missing") + " (the kit's part names)"))
     out.append(("FAIL" if unlabelled else "PASS", f"hardware parts without a label: {unlabelled}"))
     used = sorted({j["fit"].split(".")[-1] for j in plan.get("joints", []) if j.get("fit")})
     assumed = [f for f in used if fit_status.get(f) == "assumed"]
@@ -972,7 +972,7 @@ def ready_items(plan, rs, verify_txt, names, unlabelled, fit_status, kit_html, c
                 (" (this print is their coupon)" if assumed and coupons else
                  " (print their coupons first, or pass --coupons)" if assumed else "")))
     out.append(("FAIL", "kit: not given or not found (--kit kits/<NN-step>/kit.html)") if kit_html is None
-               else ("FAIL" if _missing(kit_html) else "PASS", f"kit MISSING/FALTA: {_missing(kit_html)}"))
+               else ("FAIL" if _missing(kit_html) else "PASS", f"kit MISSING: {_missing(kit_html)}"))
     out.append(("HAND", "design-reviewer APPROVE at the pre-print gate; every WARN explained in design-review.md"))
     out.append(("HAND", "print-plater PASS, grams and hours known"))
     return out

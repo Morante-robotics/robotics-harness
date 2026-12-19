@@ -36,13 +36,13 @@ uv run rh rounds ready cad/<design> --kit kits/<NN-step>/kit.html   # N2: the re
 ```
 
 Reference images are private (a product photo): `spec.json` names them as `{refs}/<file>`, and `{refs}` is
-`harness.toml` `[private] refs` (or `$CAD_REFS` for one run), outside the repo.
+`harness.local.toml` `[private] refs` (or `$CAD_REFS` for one run), outside the repo.
 
 ## Shared numbers, light geometry
 
 Designs that use another design's parameters import its `build.py` as a module (one source per number), never
 copy a value: with the repo root on `sys.path`, `from cad import design` and `C = design("crankshafts")`
-([`__init__.py`](__init__.py)); a design loads its own `build.py` the same way. What several designs share is in one
+(the project's `cad/__init__.py`, [template](../../src/robotics_harness/templates/project/cad/__init__.py)); a design loads its own `build.py` the same way. What several designs share is in one
 module of the project's `cad/` (e.g. `cad/common.py`); the harness's build123d helpers are
 `robotics_harness.cad.build`. The interfaces between designs live in the whole robot's design folder (e.g. `cad/robot/`): every other
 file takes these numbers from there, never a copy.
@@ -95,7 +95,7 @@ tables for drilled metal.
 ## DFM: `cad/dfm.py`
 
 What the project's printer prints, by feature type: the minimums (gear module, loaded wall, journal Ø with `TURN`,
-M3 with `STEEL`, mark size; the measured ones imported from `fits.py`), `SUPPORT_MAX` (0.30 of a part's volume) and
+M3 with `STEEL`, mark size; the measured ones imported from `fits.py`), `SUPPORT_MAX` (0.30 of a part's weight, the plater's ceiling) and
 `ORIENT_RULE`, and the bed chamfer: `dfm.bed_chamfer(part, bed_normal, size=dfm.BED_CHAMFER)` chamfers 0.4 mm every
 edge of the face printed on the bed (`dfm.bed_normal(PRINT_ORIENT[part])` gives that face's normal), against the
 first layer's flare that jams gears and journals. Check 19 «bed chamfer» fails every `GEARS` part (or the spec's
@@ -170,7 +170,7 @@ stands at for that step (turned by hand before it).
 
 ## Time budget
 
-Any build or check over `harness.toml` `[compute] budget_s` (60 s) is a bug (aim for 10 s). `build.py` starts a
+Any build or check over `harness.local.toml` `[compute] budget_s` (60 s) is a bug (aim for 10 s). `build.py` starts a
 watchdog (`robotics_harness.core.timebudget`): past the budget (env `CAD_BUDGET` wins; 0 = off) it names the stage
 and exits with code 3. What keeps it fast:
 - **Clearances are designed, not computed.** A cut that clears a moving part is one few-sided prism whose outline is

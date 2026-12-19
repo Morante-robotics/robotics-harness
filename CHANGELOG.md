@@ -4,6 +4,27 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 
 ## Unreleased
 
+### Changed
+- Everything in this repo is English: kits and the assembly manual are generated in English only (`rh kit` and
+  `rh figures` lose `--lang`, `[owner] kit_language` goes, notes use the English keys, the spec's part names are
+  `LABELS["en"]`). `rh rounds ready` asks for `LABELS["en"]`; it asked for Spanish ones.
+- Every prompt and doc names `harness.local.toml` for the local keys (`[private]`, `[harness]`, `[compute]`,
+  `[slicer] app`); `harness-lesson` writes the clone path there, not where `rh doctor` refuses it.
+- `print-plater` and `design-reviewer` name `rh plate`, `rh print-report` and `verify.py` (they named scripts of the
+  pre-harness layout).
+- `step-close` updates the harness by moving the pin's tag; `uv lock --upgrade-package` does not move a git tag.
+- CI runs once per pull request (push on `main` only) and lints for undefined names and unused code.
+- `checks.md` documents `GROUPS`, `SECTIONS` and `CHORD_DEV`; README and `AGENTS.md` list the local profile, the
+  private-folder template and `tests/`.
+- The template's `hardware.md` says its M3 row is assumed owned; `SUPPORT_MAX` is a fraction of the part's weight, as
+  the print-plater measures it.
+
+### Fixed
+- An STL older than the project's shared CAD modules (`cad/fits.py`, `cad/cots/*.py`) was not caught: they were
+  looked up inside the installed package. A new fit now fails the run until the parts are rebuilt.
+- `[material] density` was documented but never read: the MuJoCo model used a fixed PLA density.
+- A broken link in `docs/method/cad.md`; dead variables and unused imports.
+
 ## 0.2.0 · 2026-12-19
 
 ### Moving a project from 0.1.0

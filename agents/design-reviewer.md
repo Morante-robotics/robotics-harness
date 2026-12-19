@@ -23,7 +23,7 @@ checks and return objections. Work files (extra renders) go to the scratchpad on
 - **PLAN gate:** `spec.json` (the request), `design-plan.md` (generated from `plan.json` by `rh rounds
   validate`, which already passed: the schema, «gravity», unknown fits, unassembled parts and missing acceptance
   items are checked in code; spend your review on what code cannot judge). An objection is a change to `plan.json`.
-- **Pre-print gate:** also `build.py`, the `verify_*.py` spec, `verify-result.txt`, `design-review.md`, the images in
+- **Pre-print gate:** also `build.py`, the `verify.py` spec, `verify-result.txt`, `design-review.md`, the images in
   `images/verify/`, the round being printed (`rounds/rNN/score.json`: its acceptance table and caps), the
   print-plater's report, and the workshop kit if it exists. Looks are the blind judge's and the owner's, not yours:
   you review fit, strength, retention, assembly, print.
@@ -41,7 +41,7 @@ earlier designs of the same function (what worked there must still be there).
    yourself every step: what each hand holds, what is seen, what is pushed and with what, how one knows it is right,
    and how it comes apart. Any step you cannot tell clearly is an objection.
 3. **Look at every picture** (Read the PNGs). Where a question needs a view nobody made, make it:
-   `uv run rh figures <spec> <scratchpad dir> --lang es` or a section with `rh verify
+   `uv run rh figures <spec> <scratchpad dir>` or a section with `rh verify
    --render`. Never conclude «looks fine» from text alone.
 4. **Check against the numbers.** Clearances against `fits.py` (and that `build.py` imports them instead of typing
    them), `JOINTS` and `MARKS` present in the spec, the verifier's warnings (assumed fits, support over the part

@@ -33,7 +33,6 @@ not measured on the real robot is marked «estimated» in the masses table and t
 """
 import hashlib
 import os
-import sys
 
 import numpy as np
 import trimesh
@@ -44,8 +43,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = config.project_root()
 from robotics_harness.cad.strength import Value  # noqa: E402
 
-RHO_PLA = Value(1.24e-3, "datasheet", "g/mm³, Bambu PLA Basic TDS 1.24 g/cm³ (print_report.py uses it too); solid: "
-                                      "the slicer's infill makes the printed part lighter, so this is an upper bound")
+_MAT = config.get("material")
+RHO_PLA = Value(float(_MAT.get("density", 1.24)) * 1e-3, "datasheet",
+                f"g/mm³, {_MAT.get('name', 'PLA')} solid density (harness.toml [material] density); solid: the "
+                "slicer's infill makes the printed part lighter, so this is an upper bound")
 MU_TABLE = Value(0.35, "assumed", "PLA foot on a wooden or laminate table, dry (literature 0.3-0.5); not measured")
 HULL_RATIO = 1.3          # one hull is enough while its volume is at most this x the part's
 SMALL = 300.0             # mm³: parts under this volume always get one hull (screws, LEDs, the shaft)
@@ -131,7 +132,8 @@ def part_mass(name, mesh, spec):
         near = min(sl, key=lambda n: abs(np.log(sl[n][1] / vol)))
         rho = sl[near][0]
         return vol * rho, rho, f"not sliced yet: {near}'s printed density {rho * 1e3:.2f} g/cm³ (nearest in volume)"
-    return vol * RHO_PLA.value, RHO_PLA.value, "estimated: volume x PLA 1.24 g/cm³ (solid)"
+    return (vol * RHO_PLA.value, RHO_PLA.value,
+            f"estimated: volume x {_MAT.get('name', 'PLA')} {RHO_PLA.value * 1e3:.2f} g/cm³ (solid)")
 
 
 def mass_props(mesh, grams):
@@ -196,7 +198,7 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None):
     mv = set(w["cranks"]) | set(w["gears"]) | set(w["legs"]) | {p for g in w["gears"].values() for p in g.get("with", [])}
     fixed = [n for n in spec.PARTS if n not in mv]
     md = Model()
-    lines_asset, ix = [], [0]
+    lines_asset = []
 
     def posed(n):
         P = md.pose0.get(n, np.eye(4))

@@ -1787,7 +1787,7 @@ def check_minimums(spec, meshes, rep, only=None):
         if not len(tk):
             rep.warn(f"{n}: every wall sample is excepted: no wall minimum checked")
             continue
-        # The meshes checked are the coarse STLs (cad/common.STL_TOL: chord deviation 0.05; the fine ones 0.02): a round wall of exactly w_min
+        # The meshes checked are the coarse STLs (robotics_harness.cad.build.STL_TOL: chord deviation 0.05; fine 0.02): a round wall of exactly w_min
         # reads up to that much thinner from its facets. Samples thinner than w_min by no more than the deviation are a coarse WARN, not counted in wall_frac.
         dev = min(0.05, float(getattr(spec, "CHORD_DEV", 0.05)))
         thin = tk < w_min - dev
@@ -2052,7 +2052,6 @@ def bed_inset(m, size=BED_CHAMFER_SIZE, z_low=BED_CHAMFER_Z, holes=True, step=0.
     size + z_low (above a chamfer of `size`): samples every `step` mm along the low outline (its holes too, unless
     holes=False), each one's distance to the upper outline, + inside it, - outside. Returns (insets, ring length)
     or None when a section is empty. A chamfered bed edge reads size - z_low; a square one reads about 0."""
-    from shapely.geometry import Point
     z0 = float(m.bounds[0][2])
     lo, hi = _section_poly(m, z0 + z_low), _section_poly(m, z0 + size + z_low)
     if lo is None or hi is None or lo.is_empty or hi.is_empty:
@@ -2177,20 +2176,24 @@ def render(spec, meshes, outdir):
 
 # ---------------------------------------------------------------- main
 
-CAD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cad")
-SHARED = [os.path.join(CAD, f) for f in ("common.py", "fits.py", "motion.py")]   # imported by every build.py
+def shared(design_dir):
+    """The project's shared CAD modules a design's build.py may import: cad/*.py (fits, dfm, a motion module…) and
+    cad/cots/*.py, cad/ being the design folder's parent (the same files `rh fresh` hashes)."""
+    import glob
+    cad = os.path.dirname(os.path.abspath(design_dir))
+    return sorted(glob.glob(os.path.join(cad, "*.py")) + glob.glob(os.path.join(cad, "cots", "*.py")))
 
 
 def stale(stl):
-    """The sources an exported STL is older than: its design's build.py (the folder that holds its out/) and the shared
-    modules every build imports. Checks measure the parametric model through its export, so an export older than its
+    """The sources an exported STL is older than: its design's build.py (the folder that holds its out/) and the
+    project's shared CAD modules. Checks measure the parametric model through its export, so an export older than its
     model would measure a design that no longer exists (2026-11-20)."""
     d = os.path.dirname(os.path.dirname(os.path.abspath(stl)))
     build = os.path.join(d, "build.py")
     if not os.path.exists(build):
         return []
     t = os.path.getmtime(stl)
-    return [os.path.relpath(f, d) for f in [build] + SHARED if os.path.exists(f) and os.path.getmtime(f) > t]
+    return [os.path.relpath(f, d) for f in [build] + shared(d) if os.path.getmtime(f) > t]
 
 
 def load_meshes(spec, path):
@@ -2256,7 +2259,6 @@ def main():
     meshes = load_meshes(spec, args.spec)
     cache_file = None if args.no_cache else load_cache(args.spec, meshes)
     rep = Report()
-    timing = []
     groups = getattr(spec, "GROUPS", {})     # {"i7": ["drive-module", "chassis", ...]}: one interface's parts
     if only:
         only = set().union(*({*groups[o]} if o in groups else {o} for o in only))

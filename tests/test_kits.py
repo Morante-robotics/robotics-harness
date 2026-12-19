@@ -17,19 +17,18 @@ def test_the_repo_manual_is_stamped_and_then_current(tmp_path):
     """Built from the tools/ layout, the manual's folder was looked up inside the package: never stamped, so every
     milestone commit of a project with a manual was refused as STALE."""
     manual = _project(tmp_path)
-    assert kits.repo_manual_root(str(manual), "en") == str(tmp_path)
+    assert kits.repo_manual_root(str(manual)) == str(tmp_path)
     assert fresh.stale("manual", str(tmp_path)) == ["(never stamped)"]
-    fresh.stamp("manual", root=kits.repo_manual_root(str(manual), "en"))
+    fresh.stamp("manual", root=kits.repo_manual_root(str(manual)))
     assert fresh.stale("manual", str(tmp_path)) == []
 
 
 def test_a_copy_is_never_stamped(tmp_path):
-    manual = _project(tmp_path, '[owner]\ndocs_language = "es"\n')
+    manual = _project(tmp_path)
     other = tmp_path / "private-copy"
     other.mkdir()
-    assert kits.repo_manual_root(str(other), "es") is None        # another folder
-    assert kits.repo_manual_root(str(manual), "en") is None       # not the repo's language
-    assert kits.repo_manual_root(str(manual), "es") == str(tmp_path)
+    assert kits.repo_manual_root(str(other)) is None
+    assert kits.repo_manual_root(str(manual)) == str(tmp_path)
 
 
 def test_plates_follow_the_robot_key(tmp_path):

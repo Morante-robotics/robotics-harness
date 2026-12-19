@@ -17,7 +17,7 @@ agents follow: `uv run rh rules cad-rules`.
 ## Start of a session
 
 Before planning or asking anything, read the build log's **Open items**, the design's `datasheet.md` §0 («Decided,
-not planned yet» first), the private inbox (`harness.toml` `[private] inbox`) and the previous session's stopped
+not planned yet» first), the private inbox (`harness.local.toml` `[private] inbox`) and the previous session's stopped
 agents (a usage limit kills them silently; relaunch from the files). Never ask the owner what these answer.
 `uv run rh fresh check` names a kit without its entry and old inbox files: document them first. `uv run rh doctor`
 when anything about the environment is in doubt.
@@ -137,7 +137,7 @@ and hours).
 ## What the owner gets unasked
 
 - Before printing: the assembly manual, or the step kit for a coupon or test (a link; a self-contained `--embed`
-  copy, one file, when the owner wants one); a copy in `[owner] kit_language` when it differs from the repo's.
+  copy, one file, when the owner wants one), in English.
 - After a result or when the inbox has files: the build-log entry (ENTRY mode).
 - Diagrams (`rh figures`, labels in the owner's language), renders and kits once, at the end of a step.
 - Anything new they can look at (a model, a simulation, a viewer, a clip) with the one command or link that opens it,

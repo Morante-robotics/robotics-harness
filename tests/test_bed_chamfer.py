@@ -5,12 +5,10 @@ flare). A gear printed with square bed edges must FAIL; the same gear through df
 package is the example project's (tests/conftest.py).
 """
 import os
-import sys
 import tempfile
 from types import SimpleNamespace
 
 import numpy as np
-import pytest
 import trimesh
 
 import robotics_harness.cad.verify as cv  # noqa: E402

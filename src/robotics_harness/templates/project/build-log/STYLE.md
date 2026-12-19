@@ -137,7 +137,7 @@ photo. A diagram is drawn to explain one thing, with labels and arrows; a plain 
 How:
 - Make them with `rh figures` (the harness's `core/figures.py`), the house style: `draw()` renders meshes with correct depth and outlines,
   `assembly_steps()`, `exploded()` and `measure_sheet()` make the standard figures from a design's `cad_verify`
-  spec (`uv run rh figures <spec> <dir> [--lang es]`), `callout()`, `side_labels()` and `move_arrow()` add
+  spec (`uv run rh figures <spec> <dir>`), `callout()`, `side_labels()` and `move_arrow()` add
   labels and arrows. Never matplotlib's 3D axes (`Poly3DCollection`): they sort whole parts, so a part behind another
   is drawn on top. A schematic can be a hand-drawn SVG.
 - The script goes next to the CAD code, so the figure can be made again when the design changes.

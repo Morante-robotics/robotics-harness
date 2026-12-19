@@ -1,6 +1,4 @@
 """figures.py: titles are wrapped to the picture and a title that cannot fit fails the build; step words are plain."""
-import os
-import sys
 
 import matplotlib.pyplot as plt
 import numpy as np

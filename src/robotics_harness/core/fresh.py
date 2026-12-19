@@ -15,7 +15,7 @@ pre-commit hook (.githooks/pre-commit) and CI run `gate` with the commit's files
     rh fresh stamp manual     # written by `rh kit --manual` (the repo's copy, in [owner] docs_language)
 
 `check` also names what is printed but not told: a step kit (kits/<NN-step>/) whose last commit is over
-DOC_DAYS old and that no build-log entry (build-log/*.md) links to, and, when harness.toml [private].inbox (or
+DOC_DAYS old and that no build-log entry (build-log/*.md) links to, and, when harness.local.toml [private].inbox (or
 $HARNESS_INBOX) names the private inbox folder, the files left in it over DOC_DAYS (a step is not finished until its entry exists). `gate` does not:
 a kit is committed before its print, and its entry comes after the result.
 

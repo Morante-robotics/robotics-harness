@@ -32,7 +32,7 @@ Your caller is another Claude session, not the owner. You cannot ask the owner a
 You need, for each part: the STL path, how many, and the designer's print notes: the orientation the designer
 proposed, faces that must not carry support (bores, shafts, teeth, sliding and mating faces), axes that must print
 vertical (round bores, gears), the load direction (layer lines across it), and orientations that are forbidden. If
-the notes are missing, read the design folder's `verify_*.py` (`PRINT_ORIENT`) and README; whatever is still unknown
+the notes are missing, read the design folder's `verify.py` (`PRINT_ORIENT`) and README; whatever is still unknown
 is a `NEEDS_INFO` question with your proposed default. Also ask whether everything must go on one plate or several
 are fine (default: as few plates as fit, parts that belong together on the same one).
 
@@ -46,8 +46,8 @@ are fine (default: as few plates as fit, parts that belong together on the same 
 3. **Rank cheaply.** For each survivor, the overhang area below 45° that is not on the bed (faces whose normal points
    down more than 45°, above the first layer), weighted by height above the bed, and the contact area on the bed
    (too little contact means it can come off: under ~150 mm² for a tall part, use a brim).
-4. **Slice the best 2** of each part on its own (`bambu_plate.py --standard`, the README's standard settings) and measure
-   with `print_report.py`. Slicing is the truth: tree supports and bridges behave differently from the overhang area.
+4. **Slice the best 2** of each part on its own (`rh plate --standard`, the README's standard settings) and measure
+   with `rh print-report`. Slicing is the truth: tree supports and bridges behave differently from the overhang area.
    A slice takes 1.5–3 min and the owner is waiting: launch all candidate slices at once (in parallel, `&` + `wait` in
    one command), a third only when the first two are within ~1 g.
 5. **Choose** the orientation with the least support grams that obeys the hard rules. Between candidates within ~1 g,
@@ -88,11 +88,11 @@ Return exactly one of:
 - Plate file(s), print time, total grams, support grams and % of the parts' weight; preview image path. (The
   assembly manual lists each plate with its grams and hours: give them per plate. A new or renamed plate makes the
   manual stale: say which `notes.json` «print» rows change, for the documenter.)
-- Table per part: part × quantity → orientation (rotations about X, Y, Z for `bambu_plate.py`) → part g → support g
+- Table per part: part × quantity → orientation (rotations about X, Y, Z for `rh plate`) → part g → support g
   (%) → why this orientation (and the runner-up with its grams).
 - Settings changed from the presets, with the reason.
-- Comparison with the previous plate of the same parts, if there is one in `print/<group>/` (run `print_report.py` on it).
-- The exact `bambu_plate.py` command, so the plate can be remade.
+- Comparison with the previous plate of the same parts, if there is one in `print/<group>/` (run `rh print-report` on it).
+- The exact `rh plate` command, so the plate can be remade.
 - Risks the first print should check (bed adhesion of small contacts, a bridge, support scars on a face).
 
 **`NEEDS_REDESIGN`**: for each part over the threshold or with support on a no-support face: the best orientation
