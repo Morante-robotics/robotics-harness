@@ -4,6 +4,19 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 
 ## Unreleased
 
+## 0.3.0 · 2026-12-19
+
+### Moving a project from 0.2.0
+1. `/plugin marketplace update morante-robotics` and `/plugin update robotics-harness@morante-robotics`.
+2. In `pyproject.toml` pin `…robotics-harness@v0.3.0`, then `uv sync`.
+3. Delete `kit_language` from `harness.toml` `[owner]`, and drop `--lang` from any `rh kit` or `rh figures` command
+   (scripts, notes, the build log's STYLE.md). Kits and the manual are English; write `notes.json` with the English
+   keys.
+4. In every design's `verify.py`, `LABELS = {"en": {...}}` (part names in English): `rh rounds ready` FAILs without it.
+5. A copy of the manual in another language, if you kept one, is no longer generated: delete it or keep it by hand.
+6. `uv run rh doctor`: no FAIL. Rebuild the designs once (`build.py`): `rh verify` now also fails an STL older than
+   `cad/fits.py` or `cad/cots/*.py`.
+
 ### Changed
 - Everything in this repo is English: kits and the assembly manual are generated in English only (`rh kit` and
   `rh figures` lose `--lang`, `[owner] kit_language` goes, notes use the English keys, the spec's part names are
