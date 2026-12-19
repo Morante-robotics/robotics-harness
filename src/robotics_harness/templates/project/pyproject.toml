@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "{{name}}: CAD in code, checks, figures and print plates"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
+# Extras: fea (strength check 20: FEA of junctions), sim (MuJoCo: the walk gate, check 21), all = both.
+# A project with no FEA or simulation can pin plain `robotics-harness @ …`: a lighter install.
 dependencies = [
     "robotics-harness[all] @ git+https://github.com/Morante-robotics/robotics-harness@v{{version}}",
 ]

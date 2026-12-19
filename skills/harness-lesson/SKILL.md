@@ -12,8 +12,9 @@ seen twice.
 
 ## Where the harness is
 
-The harness repo is a local clone, by default `~/Repositories/robotics-harness` (ask the owner once if it is not
-there; `gh repo clone Morante-robotics/robotics-harness` makes it). Its `AGENTS.md` and `CONTRIBUTING.md` are the
+The harness repo is a local clone named in the project's `harness.toml` `[harness] clone`. When it is empty, ask the
+owner once where their clone is (or where to make one: `gh repo clone Morante-robotics/robotics-harness`) and write
+the path there. Its `AGENTS.md` and `CONTRIBUTING.md` are the
 rules for changing it: read them first.
 
 ## Steps

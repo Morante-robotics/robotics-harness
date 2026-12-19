@@ -1,0 +1,40 @@
+"""kits: the repo's assembly manual is stamped where `rh fresh` looks for it, and its plates follow [project] robot."""
+import os
+
+import robotics_harness.core.fresh as fresh
+import robotics_harness.core.kits as kits
+
+
+def _project(tmp_path, toml=""):
+    (tmp_path / "harness.toml").write_text(toml)
+    manual = tmp_path / "kits" / "assembly-manual"
+    manual.mkdir(parents=True)
+    (manual / "notes.json").write_text("{}")
+    return manual
+
+
+def test_the_repo_manual_is_stamped_and_then_current(tmp_path):
+    """Built from the tools/ layout, the manual's folder was looked up inside the package: never stamped, so every
+    milestone commit of a project with a manual was refused as STALE."""
+    manual = _project(tmp_path)
+    assert kits.repo_manual_root(str(manual), "en") == str(tmp_path)
+    assert fresh.stale("manual", str(tmp_path)) == ["(never stamped)"]
+    fresh.stamp("manual", root=kits.repo_manual_root(str(manual), "en"))
+    assert fresh.stale("manual", str(tmp_path)) == []
+
+
+def test_a_copy_is_never_stamped(tmp_path):
+    manual = _project(tmp_path, '[owner]\ndocs_language = "es"\n')
+    other = tmp_path / "private-copy"
+    other.mkdir()
+    assert kits.repo_manual_root(str(other), "es") is None        # another folder
+    assert kits.repo_manual_root(str(manual), "en") is None       # not the repo's language
+    assert kits.repo_manual_root(str(manual), "es") == str(tmp_path)
+
+
+def test_plates_follow_the_robot_key(tmp_path):
+    _project(tmp_path, '[project]\nrobot = "walker"\n')
+    spec = tmp_path / "cad" / "walker" / "verify.py"
+    spec.parent.mkdir(parents=True)
+    spec.write_text("")
+    assert kits.print_dir(str(spec)) == os.path.join(str(tmp_path), "print", "walker")

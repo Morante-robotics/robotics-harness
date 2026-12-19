@@ -1,7 +1,7 @@
 {
   "name": "morante-robotics",
   "owner": { "name": "Morante", "url": "https://github.com/Morante-robotics" },
-  "metadata": { "description": "Morante's harness for robotics" },
+  "metadata": { "description": "A harness for 3D-printed robots: agents, skills and checks" },
   "plugins": [
     {
       "name": "robotics-harness",

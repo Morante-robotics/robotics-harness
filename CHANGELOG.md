@@ -8,8 +8,30 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 - README «Built with it»: a picture of the Spider-Bot replica, the first project built with the harness.
 - README «Improving it from a project»: how a lesson reaches the harness (`harness-lesson`).
 
+- `harness.toml` keys `[project] robot` (the whole robot's design and plates, `cad/<robot>/`, `print/<robot>/`, used
+  by the assembly manual and `rh fresh`), `[harness] clone` (where `harness-lesson` puts lessons), `[slicer]
+  system_presets` and `bed_type` in the defaults.
+- Project template: `AGENTS.md` holds the project's instructions, read by Claude Code through a one-line `CLAUDE.md`
+  and by other assistants directly.
+- `rh doctor` warns when the Claude Code plugin and the Python tools are different versions, and names the slicer it
+  will actually run.
+- Test that the worked example and the template keep their shared files identical.
+
 ### Changed
-- «How it works» and the improvement cycle drawn in rows, readable at README width.
+- «How it works» and the improvement cycle drawn in rows, readable at README width; README trimmed of what the docs
+  already say.
+- Workshop kits and the assembly manual are described as one HTML page read on a computer at the bench, not as a
+  phone page (nothing in what is generated changes).
+- Kits and the manual in the repo are in `[owner] docs_language`; `kit_language` is only the owner's own copy.
+- The manual's built-in glossary keeps generic terms only; a robot's own terms go in its notes' `glossary`.
+- `rh kit` and `figures.step_pictures` default to English file names and labels.
+- `embreex` (core) and `gmsh` (`fea`) are skipped on Linux ARM, which has no wheels for them: the harness installs
+  there (without FEA).
+
+### Fixed
+- The assembly manual made in a project's `kits/assembly-manual/` was never stamped (the folder was looked up inside
+  the installed package), so `rh fresh` called it stale forever and refused every milestone commit.
+- `step-close` named two days for old inbox files; `rh fresh` uses three.
 
 ## 0.1.0 · 2026-12-19
 

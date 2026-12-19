@@ -1,8 +1,9 @@
 # robotics-harness
 
-**Morante's harness for robotics:** Claude Code agents, skills and Python checks that take a 3D-printed robot from a
+**A harness for 3D-printed robots:** Claude Code agents, skills and Python checks that take a 3D-printed robot from a
 brief to a verified, printable, documented build. The parts are designed as code, checked by 21 automatic checks,
-judged blind for looks, laid out on print plates, documented as workshop kits, and simulated. Only product decisions
+judged blind for looks, laid out on print plates, documented as workshop kits and an assembly manual, and
+simulated. Only product decisions
 reach you.
 
 [![ci](https://github.com/Morante-robotics/robotics-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/Morante-robotics/robotics-harness/actions/workflows/ci.yml)
@@ -24,7 +25,7 @@ In Claude Code:
 /plugin install robotics-harness@morante-robotics
 ```
 
-(One step on recent Claude Code: `/plugin install robotics-harness --marketplace Morante-robotics/robotics-harness`.)
+(Or from a terminal, in one step: `claude plugin install robotics-harness --marketplace Morante-robotics/robotics-harness`.)
 
 Then start a robot project:
 
@@ -46,7 +47,7 @@ what you want to build. The full walk-through: [docs/getting-started.md](docs/ge
 | **Workflow** | `design-loop`: one design worked to a stop overnight (round, blind judge, score, refine) | [agents-and-skills](docs/agents-and-skills.md#workflow) |
 | **`rh` CLI** | `rounds`, `verify`, `strength`, `mesh`, `plate`, `print-report`, `mjcf`, `walk`, `figures`, `kit`, `fresh`, `doctor`, `new-project`, `new-design` | [checks](docs/method/checks.md) |
 | **CAD rules** | the failures not to repeat and the design rules every CAD agent follows | [cad-rules](reference/cad-rules.md) |
-| **Project template** | `harness.toml`, `CLAUDE.md`, `cad/` (fits, DFM, bought parts, design template), build log and its style, kits, CI, pre-commit hook | [configuration](docs/configuration.md) |
+| **Project template** | `harness.toml`, `AGENTS.md` (read by Claude Code through `CLAUDE.md` and by other assistants directly), `cad/` (fits, DFM, bought parts, design template), build log and its style, kits, CI, pre-commit hook | [configuration](docs/configuration.md) |
 | **Example** | [`examples/boxed-block`](examples/boxed-block): a complete project the tests run end to end | [getting-started](docs/getting-started.md#4-try-the-worked-example) |
 
 ## How it works
@@ -59,7 +60,7 @@ flowchart TB
   end
   subgraph build["2 · Build: you print and assemble"]
     direction LR
-    P["Print plates<br/>least support"] --> R["Review<br/>fresh eyes"] --> K["Workshop kit<br/>for your phone"] --> Y(("Print and<br/>assemble"))
+    P["Print plates<br/>least support"] --> R["Review<br/>fresh eyes"] --> K["Workshop kit<br/>one page per step"] --> Y(("Print and<br/>assemble"))
   end
   subgraph learn["3 · Learn: every failure becomes a check"]
     direction LR
@@ -77,25 +78,9 @@ simulation [docs/method/simulation.md](docs/method/simulation.md).
 
 ## Improving it from a project
 
-The harness learns from the projects that use it, through one skill: **`harness-lesson`**. You don't have to remember
-it: `step-close` (step 4) sorts each lesson of the step into *this project* or *the harness* and hands the harness
-ones to it. Mid-step, say «this should be in the harness» (or run `/robotics-harness:harness-lesson`).
-
-```mermaid
-flowchart LR
-  S["Build step<br/>pinned vX.Y"] --> C{"step-close<br/>project or harness?"}
-  C -->|project| P["fits.py, spec,<br/>project checks"]
-  C -->|harness| H["harness-lesson<br/>branch + test"]
-  H --> R["Your go-ahead<br/>release vX.Y+1"]
-  R --> U["Next step<br/>updates the pin"]
-  P --> U
-  U --> S
-```
-
-Each lesson lands on a branch of your clone of this repo as a check, a rule or an agent line, with a test that
-reproduces the failure and a CHANGELOG line; nothing is pushed or released without your go-ahead, and the project
-moves to the new version at the start of its next step, never in the middle of one. The whole method:
-[docs/improving.md](docs/improving.md).
+Every failure in a real build becomes a check: `step-close` sorts each lesson into *this project* or *the harness*,
+and `harness-lesson` turns the harness ones into a branch of your clone with a test, released only on your
+go-ahead. Mid-step, say «this should be in the harness». The method: [docs/improving.md](docs/improving.md).
 
 ## Maturity
 
@@ -105,15 +90,10 @@ MuJoCo; locomotion, electronics, ROS 2 and physical AI arrive with the next proj
 
 ## Updating and uninstalling
 
-```
-/plugin marketplace update morante-robotics
-/plugin update robotics-harness@morante-robotics
-```
-
-and in each project bump the tag in `pyproject.toml` (`…robotics-harness@vX.Y.Z`), then `uv sync && uv run rh doctor`.
-Read the [CHANGELOG](CHANGELOG.md) first: a new check may fail a design that passed before. Uninstall with
-`/plugin uninstall robotics-harness@morante-robotics`; a project keeps working with its pinned tools.
-
+`/plugin update robotics-harness@morante-robotics`, then in each project bump the tag in `pyproject.toml` and
+`uv sync && uv run rh doctor` (read the [CHANGELOG](CHANGELOG.md) first: a new check may fail a design that passed
+before). Uninstall with `/plugin uninstall robotics-harness@morante-robotics`; a project keeps its pinned tools.
+Details: [docs/improving.md](docs/improving.md#the-cycle).
 
 ## Trouble
 

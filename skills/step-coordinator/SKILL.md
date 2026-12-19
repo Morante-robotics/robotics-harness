@@ -114,7 +114,7 @@ Return:           PASS / FAIL / NEEDS_INFO, ≤ 30 lines
 | 10 | print-plater | PASS plate (or NEEDS_REDESIGN → 9) | support rule |
 | 11 | design-reviewer | pre-print gate | APPROVE |
 | 12 | project-documenter | KIT mode: the assembly manual updated (a step kit only for coupons and tests) | 0 MISSING |
-| 13 | coordinator → owner | «print» + the kit (sent as a file) | — |
+| 13 | coordinator → owner | «print» + the kit (its link) | — |
 | 14 | owner | prints, assembles, measures, films | — |
 | 15 | project-documenter | ENTRY mode: build-log entry, then the step-close skill | their go-ahead to commit |
 
@@ -135,8 +135,8 @@ and hours).
 
 ## What the owner gets unasked
 
-- Before printing: the assembly manual, or the step kit for a coupon or test (a link, plus a self-contained `--embed`
-  copy sent as a file), in `[owner] kit_language`.
+- Before printing: the assembly manual, or the step kit for a coupon or test (a link; a self-contained `--embed`
+  copy, one file, when the owner wants one); a copy in `[owner] kit_language` when it differs from the repo's.
 - After a result or when the inbox has files: the build-log entry (ENTRY mode).
 - Diagrams (`rh figures`, labels in the owner's language), renders and kits once, at the end of a step.
 - Anything new they can look at (a model, a simulation, a viewer, a clip) with the one command or link that opens it,

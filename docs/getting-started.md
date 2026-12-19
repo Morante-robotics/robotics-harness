@@ -29,7 +29,7 @@ Ask Claude «start a new robot project with robotics-harness» (the `new-project
 uvx --from git+https://github.com/Morante-robotics/robotics-harness rh new-project my-robot
 cd my-robot
 git init && git config core.hooksPath .githooks
-uv sync                     # installs the harness version pinned in pyproject.toml
+uv sync                     # installs the harness version pinned in pyproject.toml; commit the uv.lock it writes
 ```
 
 Then fill `harness.toml` ([configuration.md](configuration.md)): your name and languages, the printer and slicer

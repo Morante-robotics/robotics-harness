@@ -28,8 +28,8 @@ from robotics_harness.core import config  # noqa: E402
 # The slicer and its presets come from harness.toml [slicer] (docs/configuration.md); the defaults are Bambu Studio's
 # macOS install and must be named for the printer the project uses.
 _S = config.get("slicer")
-BAMBU = _S.get("app") or "/Applications/BambuStudio.app/Contents/MacOS/BambuStudio"
-SYSTEM = os.path.expanduser(_S.get("system_presets") or "~/Library/Application Support/BambuStudio/system/BBL")
+BAMBU = config.slicer_app()
+SYSTEM = os.path.expanduser(_S.get("system_presets") or config.SLICER_PRESETS)
 MACHINE = _S.get("printer_profile") or "Bambu Lab X1 Carbon 0.4 nozzle"
 PROCESS = _S.get("process_profile") or "0.20mm Standard @BBL X1C"
 FILAMENT = _S.get("filament_profile") or "Bambu PLA Basic @BBL X1C"

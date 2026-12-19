@@ -933,7 +933,7 @@ source = { editable = "." }
 dependencies = [
     { name = "bd-warehouse" },
     { name = "build123d" },
-    { name = "embreex" },
+    { name = "embreex", marker = "platform_machine == 'x86_64' or sys_platform != 'linux'" },
     { name = "lxml" },
     { name = "manifold3d" },
     { name = "matplotlib" },
@@ -949,13 +949,13 @@ dependencies = [
 [package.optional-dependencies]
 all = [
     { name = "coacd" },
-    { name = "gmsh" },
+    { name = "gmsh", marker = "platform_machine == 'x86_64' or sys_platform != 'linux'" },
     { name = "meshio" },
     { name = "mujoco" },
     { name = "scikit-fem" },
 ]
 fea = [
-    { name = "gmsh" },
+    { name = "gmsh", marker = "platform_machine == 'x86_64' or sys_platform != 'linux'" },
     { name = "meshio" },
     { name = "scikit-fem" },
 ]
@@ -974,8 +974,8 @@ requires-dist = [
     { name = "bd-warehouse", specifier = ">=0.4.0" },
     { name = "build123d", specifier = ">=0.13" },
     { name = "coacd", marker = "extra == 'sim'", specifier = "==1.0.7" },
-    { name = "embreex", specifier = ">=4.4.0.post1" },
-    { name = "gmsh", marker = "extra == 'fea'", specifier = ">=5.0.0" },
+    { name = "embreex", marker = "platform_machine == 'x86_64' or sys_platform != 'linux'", specifier = ">=4.4.0.post1" },
+    { name = "gmsh", marker = "(platform_machine == 'x86_64' and extra == 'fea') or (sys_platform != 'linux' and extra == 'fea')", specifier = ">=5.0.0" },
     { name = "lxml", specifier = ">=6.1" },
     { name = "manifold3d", specifier = ">=3.5" },
     { name = "matplotlib", specifier = ">=3.11" },

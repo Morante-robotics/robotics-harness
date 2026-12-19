@@ -1,8 +1,8 @@
-"""Workshop kit: everything the owner needs at the bench for one print-and-assemble step, in one page for the phone.
+"""Workshop kit: everything the owner needs at the bench for one print-and-assemble step, in one HTML page.
 
 Made before every print that the owner will assemble or measure, from the design's cad_verify spec (parts, assembly
 order, fasteners, marks, measurements) plus a short notes file the documenter writes. Kits live in the repo, in
-English, under kits/<NN-step>/ (kit.html plus its PNGs, linked; GitHub Pages serves them). The page always has the
+harness.toml [owner] docs_language, under kits/<NN-step>/ (kit.html plus its PNGs, linked; GitHub Pages serves them). The page always has the
 same sections, so nothing has to be asked for again:
 
   1. What this tests        what this print is for, and what result means it works
@@ -35,15 +35,15 @@ Coupon kits (a spec with no ASSEMBLY): "test_steps": [{"title": "...", "image": 
 "bench": where the model axes point on the bench (up/down/toward/away/left/right; the spec's BENCH_POSE does the same
 and wins): a bench step then reads «on the bench: down» instead of «in from the +X side». MEASURE's "when" is shown
 per measurement (when_<lang>, or notes "when", or the "when" as given); none: a MISSING line.
-Manual mode (--manual, --lang en or es; --name kit-movil.html names the page): the same pictures and notes, but for the public: an assembly MANUAL of the whole robot,
+Manual mode (--manual, --lang en or es; --name other.html names the page): the same pictures and notes, but for the public: an assembly MANUAL of the whole robot,
 manual.html in the output folder. Sections: 1 What you build (one render of the whole robot, notes "what"), 2 What to
-print (every plate of print/robot/*.3mf with its plate PNG from print/robot/images/, grams and hours from notes
+print (every plate of print/<robot>/*.3mf with its plate PNG from print/<robot>/images/, grams and hours from notes
 "print"), 3 What you need (printed parts, the spec's hardware table with a link to hardware.md for where to buy,
 tools), 4 Assembly (every step: title = the part's name and its motion in plain words, the tool; the picture, the spec's
 step note or notes "steps", the alignment mark), 5 Wiring (notes "wiring": the project's figure), 6 First run (notes "first_run"),
 Glossary (built in, plus notes "glossary"). No «what this tests», «works if», «measure» or «what to film». A notes key
 the manual needs and the notes lack shows as MISSING. The tool paths (translucent pink) are left out of the pictures; the
-tool is named in the step's title (ACCESS "tool_en"). Needs: --print-dir (default <spec>/../../print/robot).
+tool is named in the step's title (ACCESS "tool_en"). Needs: --print-dir (default print/<robot>, harness.toml [project] robot).
     New notes keys (manual mode only): "what" (paragraph for section 1), "first_run" (list of strings, or one string),
     "glossary" ({"term": "meaning"}, added to the built-in ones), "title" (page title, as before), "extra" and "hardware_note"
     (as in a kit), "hardware_extra" (list of rows with no count, e.g. «hook-up wire, thin»), "check" (the ✓ line of a step);
@@ -53,7 +53,7 @@ tool is named in the step's title (ACCESS "tool_en"). Needs: --print-dir (defaul
     gives a part's rows ([] for a part of another one, like the motor's shaft); without it the part counts once under its
     label_<lang> / label. MARK_TEXT = {"en": {part: text}, "es": {...}} in the spec is the builder's text of a MARKS line
     (no axis names); without it the MARKS text is shown.
-    rh kit <spec.py> <out dir> --manual --notes notes.json [--print-dir print/robot]
+    rh kit <spec.py> <out dir> --manual --notes notes.json [--print-dir print/<robot>]
 
 Spec fields used (see cad_verify.py and figures.py): PARTS (with "label" for hardware, e.g. "M2×6 Allen", and
 "label_<lang>" when the kit's language differs),
@@ -136,18 +136,14 @@ def esc(s):
 
 
 GLOSSARY = {
-    "crank": "A shaft with an offset pin; a leg rides on the pin, so turning the crank moves the leg in a circle.",
     "idler": "A gear between two other gears, only there to pass the turning on.",
-    "double gear": "Two gears of different sizes on one axle (the «transfer»): the small one meshes the idler, the big one the motor's pinion.",
     "pinion": "The small gear pressed on the motor's shaft.",
-    "journal": "The smooth part of a shaft that turns inside a bearing seat (here a slot in the spine).",
+    "journal": "The smooth part of a shaft that turns inside a bearing seat.",
     "pilot hole": "A hole printed a little smaller than a screw; a self-tapping screw cuts its own thread in it.",
     "button head / socket head": "Two screw head shapes: low and round (button) or cylindrical with a hex socket (socket head). Both need a hex key.",
     "hex key": "The L-shaped tool for a hex socket; its size is the distance across the flats (2 mm, 2.5 mm).",
     "snap fit": "A joint with a small flexible hook or bead that clicks into a groove; push until you hear the click.",
     "support": "Thin scaffolding the printer adds under overhangs; break it off and clean the part before assembly.",
-    "AG13 (LR44)": "A 1.5 V button cell, 11.6 mm wide.",
-    "series / parallel": "Cells in series add their voltage (2 × 1.5 V = 3 V); stacks in parallel add capacity at the same voltage.",
     "multimeter": "A meter that reads voltage and continuity; use it to check polarity and wiring.",
 }
 
@@ -171,18 +167,14 @@ MT = {
            "hw_extra_head": "Además"},
 }
 GLOSSARY_ES = {
-    "cigüeñal": "Un eje con un pivote desplazado; una pata se apoya en el pivote, así que al girar el cigüeñal la pata describe un círculo.",
     "engranaje loco": "Un engranaje entre otros dos que solo sirve para pasar el giro.",
-    "engranaje doble": "Dos engranajes de distinto tamaño en un mismo eje: el pequeño engrana con el loco y el grande con el piñón del motor.",
     "piñón": "El engranaje pequeño que se encaja a presión en el eje del motor.",
-    "eje de apoyo": "La parte lisa de un eje que gira dentro de su asiento (aquí, una ranura de la columna).",
+    "eje de apoyo": "La parte lisa de un eje que gira dentro de su asiento.",
     "agujero guía": "Un agujero impreso un poco más pequeño que el tornillo; el tornillo autorroscante se hace su propia rosca en él.",
     "cabeza alomada / cabeza cilíndrica": "Dos formas de cabeza de tornillo: baja y redonda (alomada) o cilíndrica con hueco hexagonal. Las dos se aprietan con llave Allen.",
     "llave Allen": "La herramienta en L para un hueco hexagonal; su medida es la distancia entre caras (2 mm, 2,5 mm).",
     "encaje a presión": "Una unión con un pequeño gancho o resalte flexible que entra en una ranura; empuja hasta oír el clic.",
     "soporte (impresión)": "Andamio fino que la impresora añade bajo los voladizos; hay que quitarlo y limpiar la pieza antes de montar.",
-    "AG13 (LR44)": "Una pila de botón de 1,5 V y 11,6 mm de ancho.",
-    "serie / paralelo": "Las pilas en serie suman su tensión (2 × 1,5 V = 3 V); las columnas en paralelo suman capacidad con la misma tensión.",
     "polímetro": "Un medidor de tensión y continuidad; sirve para comprobar la polaridad y el cableado.",
 }
 
@@ -245,7 +237,7 @@ def manual(args, spec, meshes, notes):
     out.append(img(figures.robot_render(spec, meshes, os.path.join(out_dir, "robot.png")), M["robot"]))
 
     out.append(f"<h2>{M['s2']}</h2>")
-    pdir = args.print_dir or os.path.join(os.path.dirname(os.path.abspath(args.spec)), "..", "..", "print", "robot")
+    pdir = args.print_dir or print_dir(args.spec)
     plates = sorted(f for f in os.listdir(pdir) if f.endswith(".3mf")) if os.path.isdir(pdir) else []
     given = {os.path.basename(p.get("plate", "")): p for p in notes.get("print", [])}
     if not plates:
@@ -260,7 +252,7 @@ def manual(args, spec, meshes, notes):
             shutil.copyfile(png, dst)
             out.append(img(dst, f"{M['plate']} {stem}"))
         else:
-            out.append(falta(f"print/robot/images/{stem}.png"))
+            out.append(falta(f"{os.path.relpath(os.path.join(pdir, 'images'))}/{stem}.png"))
         out.append(f"<p>{esc(p['what_for'])}</p>" if p.get("what_for") else falta(f'notes "print": what_for, {f}'))
         out.append(f"<p>{esc(p['grams'])} g · {esc(_hours(p['hours']))}</p>" if p.get("grams") is not None and p.get("hours") is not None
                    else falta(f'notes "print": grams, hours, {f}'))
@@ -330,13 +322,29 @@ def manual(args, spec, meshes, notes):
     n_falta = sum(x.count('class="falta"') for x in out)
     print(page)
     print(f"{n_falta} {M['missing']}" if n_falta else "complete")
-    # The repo's English manual records what it was made from (`core/fresh.py`), so a stale manual cannot be committed.
-    repo_manual = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kits", "assembly-manual")
-    if (not n_falta and lang == "en" and not args.embed and not args.name
-            and os.path.realpath(out_dir) == os.path.realpath(repo_manual)):
-        import robotics_harness.core.fresh as fresh
-        fresh.stamp("manual")
+    # The repo's manual records what it was made from (`core/fresh.py`), so a stale manual cannot be committed.
+    if not n_falta and not args.embed and not args.name:
+        root = repo_manual_root(out_dir, lang)
+        if root:
+            import robotics_harness.core.fresh as fresh
+            fresh.stamp("manual", root=root)
     sys.exit(1 if n_falta else 0)
+
+
+def repo_manual_root(out_dir, lang):
+    """The project root when `out_dir` is its kits/assembly-manual/ and `lang` its [owner] docs_language (the copy
+    the repo keeps and `rh fresh` checks), else None: another folder or language is a copy, never stamped."""
+    root = config.project_root(out_dir)
+    manual_dir = os.path.join(root, "kits", "assembly-manual")
+    if os.path.realpath(out_dir) != os.path.realpath(manual_dir):
+        return None
+    return root if lang == config.get("owner", "docs_language", "en", root=root) else None
+
+
+def print_dir(spec_path):
+    """The whole robot's plates: <project>/print/<[project] robot>/ (default print/robot)."""
+    root = config.project_root(os.path.dirname(os.path.abspath(spec_path)))
+    return os.path.join(root, "print", config.get("project", "robot", "robot", root=root))
 
 
 def main():
@@ -346,7 +354,7 @@ def main():
     ap.add_argument("--notes", help="kit notes (JSON) in the kit's language")
     ap.add_argument("--lang", default="en", choices=sorted(TXT))
     ap.add_argument("--manual", action="store_true", help="the public assembly manual (manual.html), see the docstring")
-    ap.add_argument("--print-dir", help="manual: folder of the plates (.3mf) and images/ (default <spec>/../../print/robot)")
+    ap.add_argument("--print-dir", help="manual: folder of the plates (.3mf) and images/ (default print/<[project] robot>)")
     ap.add_argument("--name", help="manual: file name of the page in the output folder (default manual.html)")
     ap.add_argument("--embed", action="store_true", help="images inside the page (one file to send); default: linked")
     args = ap.parse_args()
