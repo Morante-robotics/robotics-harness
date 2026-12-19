@@ -4,6 +4,16 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 
 ## Unreleased
 
+## 0.2.0 · 2026-12-19
+
+### Moving a project from 0.1.0
+1. `/plugin marketplace update morante-robotics` and `/plugin update robotics-harness@morante-robotics`.
+2. In `pyproject.toml` pin `…robotics-harness@v0.2.0`, then `uv sync`.
+3. Move `[private]`, `[harness]`, `[compute]` and `[slicer] app`, `system_presets` from `harness.toml` to a new
+   `harness.local.toml`, and add `harness.local.toml` to `.gitignore`.
+4. `uv run rh doctor`: no FAIL. New in the template, worth copying: `ai-log.md`, section 0 of `datasheet.md`,
+   `AGENTS.md` (with a one-line `CLAUDE.md`).
+
 ### Added
 - README «Built with it»: a picture of the Spider-Bot replica, the first project built with the harness.
 - README «Improving it from a project»: how a lesson reaches the harness (`harness-lesson`).

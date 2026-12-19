@@ -30,7 +30,7 @@ In Claude Code:
 Then start a robot project:
 
 ```bash
-uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.1.0 rh new-project my-robot
+uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.2.0 rh new-project my-robot
 cd my-robot && git init && git config core.hooksPath .githooks
 uv sync && uv run rh doctor
 ```

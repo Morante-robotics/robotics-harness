@@ -26,7 +26,7 @@ def test_package_plugin_and_marketplace_agree():
 
 def test_uvx_commands_name_the_release():
     files = ["README.md", *glob.glob("docs/**/*.md", root_dir=ROOT, recursive=True),
-             *glob.glob("skills/*/SKILL.md", root_dir=ROOT)]
+             *glob.glob("skills/*/SKILL.md", root_dir=ROOT), *glob.glob("examples/*/pyproject.toml", root_dir=ROOT)]
     seen = 0
     for rel in files:
         for m in re.finditer(r"git\+https://github\.com/Morante-robotics/robotics-harness(@v[\d.]+)?\b", _read(rel)):
