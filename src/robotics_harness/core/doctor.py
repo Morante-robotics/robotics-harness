@@ -5,6 +5,7 @@
 Checks the installed harness against the version the project pins, the profile (harness.toml), the private folder,
 the slicer, the optional libraries (FEA, simulation) and the Claude Code plugin. Paste its output in a bug report.
 """
+import argparse
 import importlib.util
 import json
 import os
@@ -24,6 +25,8 @@ def _line(level, text):
 
 
 def main():
+    argparse.ArgumentParser(prog="rh doctor", description=__doc__,
+                            formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     out = []
     root = config.project_root()
     cfg = config.load(root)
@@ -37,6 +40,8 @@ def main():
         out.append(_line("ok", f"profile {os.path.relpath(cfg['_file'], root)}: project «{cfg['project']['name']}», "
                                f"owner «{cfg['owner']['name']}», chat {cfg['owner']['chat_language']}, docs "
                                f"{cfg['owner']['docs_language']}, printer {cfg['printer']['model']}"))
+        for k in config.committed_local_keys(root):
+            out.append(_line("FAIL", f"{k} is in harness.toml (committed): move it to {config.LOCAL_FILE} (git ignores it)"))
         if cfg["owner"]["name"] == "the owner":
             out.append(_line("WARN", "[owner] name is the default «the owner»"))
 

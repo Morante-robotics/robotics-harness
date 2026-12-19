@@ -39,4 +39,5 @@ claude plugin validate .
 ```
 
 and a look for personal strings (`git grep -nIE "/Users/|@gmail|iCloud"` must be empty). Versions move together:
-`pyproject.toml`, `.claude-plugin/plugin.json`, `src/robotics_harness/__init__.py` ([CONTRIBUTING.md](CONTRIBUTING.md)).
+`pyproject.toml`, `.claude-plugin/plugin.json`, `src/robotics_harness/__init__.py`, the marketplace's `ref` and the
+`uvx --from …@vX.Y.Z` commands ([CONTRIBUTING.md](CONTRIBUTING.md), `tests/test_versions.py`).

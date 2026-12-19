@@ -1,10 +1,12 @@
 # Project profile for robotics-harness: what its agents and tools need to know about this project, the person who
-# decides, the printer and the computer. Nothing here is secret: it is committed with the project.
+# decides and the printer. Committed with the project: nothing secret, no local paths (those go in
+# harness.local.toml, not committed; `rh doctor` FAILS on a local key here).
 # Reference: https://github.com/Morante-robotics/robotics-harness/blob/main/docs/configuration.md
 
 [project]
 name = "{{name}}"
 repo = ""                      # https://github.com/<you>/{{name}}: the workshop kit links its hardware.md here
+branch = "main"                # the repo's default branch, for those links
 robot = "robot"                # the whole robot: cad/robot/ and its plates print/robot/ (the assembly manual)
 
 [owner]
@@ -20,9 +22,7 @@ bed = [256, 256, 256]          # mm
 nozzle = 0.4
 layer = 0.2
 
-[slicer]
-app = "/Applications/BambuStudio.app/Contents/MacOS/BambuStudio"
-system_presets = "~/Library/Application Support/BambuStudio/system/BBL"
+[slicer]                       # where the slicer lives on this computer: harness.local.toml
 printer_profile = "Bambu Lab X1 Carbon 0.4 nozzle"
 process_profile = "0.20mm Standard @BBL X1C"
 filament_profile = "Bambu PLA Basic @BBL X1C"
@@ -32,15 +32,3 @@ bed_type = "Textured PEI Plate"
 name = "PLA"
 strength_mpa = 39.0            # along the layers (data sheet); across them half, until a coupon measures it
 density = 1.24
-
-[private]
-dir = ""                       # a folder outside the repo: plan, tracking sheet, intervention log, references/, inbox/
-                               # e.g. "~/Documents/robots/{{name}}-private"
-
-[harness]
-clone = ""                     # your local clone of robotics-harness (harness-lesson), e.g. ~/src/robotics-harness
-
-[compute]
-threads = 4
-heavy_jobs = 1                 # builds and full checks at once
-budget_s = 60                  # a build or check over this is a bug, not something to wait out

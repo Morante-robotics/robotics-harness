@@ -153,6 +153,9 @@ def check(root=ROOT, inbox=None):
 
 if __name__ == "__main__":
     cmd = sys.argv[1:2]
+    if cmd in (["-h"], ["--help"], ["help"]):
+        print(__doc__)
+        sys.exit(0)
     if cmd == ["check"]:
         sys.exit(1 if check() else 0)
     if cmd == ["gate"]:

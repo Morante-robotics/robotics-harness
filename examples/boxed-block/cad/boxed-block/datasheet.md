@@ -1,8 +1,12 @@
 # boxed-block datasheet
 
-## 0. Where it stands
+## 0. Decided, not planned yet
 
-Full check PASS (`verify-result.txt`); round r00 packed without a judge (no reference). Decided, not planned yet: none.
+None.
+
+## Status
+
+Full check PASS (`verify-result.txt`); round r00 packed without a judge (no reference).
 
 ## Numbers
 

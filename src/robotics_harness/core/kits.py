@@ -2,7 +2,7 @@
 
 Made before every print that the owner will assemble or measure, from the design's cad_verify spec (parts, assembly
 order, fasteners, marks, measurements) plus a short notes file the documenter writes. Kits live in the repo, in
-harness.toml [owner] docs_language, under kits/<NN-step>/ (kit.html plus its PNGs, linked; GitHub Pages serves them). The page always has the
+harness.toml [owner] docs_language, under kits/<NN-step>/ (kit.html plus its PNGs, linked; GitHub Pages serves them when the repo turns it on). The page always has the
 same sections, so nothing has to be asked for again:
 
   1. What this tests        what this print is for, and what result means it works
@@ -75,9 +75,20 @@ import robotics_harness.core.figures as figures  # noqa: E402
 from robotics_harness.cad.verify import load_meshes, load_spec  # noqa: E402
 from robotics_harness.core import config  # noqa: E402
 
-# The bought parts' list: [project].repo in harness.toml (its hardware.md on GitHub), else the local file
-_REPO = config.get("project", "repo", "")
-HARDWARE_URL = f"{_REPO.rstrip('/')}/blob/main/hardware.md" if _REPO else "../../hardware.md"
+def hardware_url(repo=None, branch=None):
+    """The bought parts' list, hardware.md, on GitHub: [project] repo is the repo's URL (then
+    <repo>/blob/<branch>/hardware.md) or, for a project in a subfolder, that folder's …/tree/<branch>/<folder> URL;
+    no repo: the local file, relative to a kit's folder."""
+    repo = (config.get("project", "repo", "") if repo is None else repo).rstrip("/")
+    branch = branch or config.get("project", "branch", "main") or "main"
+    if not repo:
+        return "../../hardware.md"
+    if "/tree/" in repo:
+        return repo.replace("/tree/", "/blob/", 1) + "/hardware.md"
+    return f"{repo}/blob/{branch}/hardware.md"
+
+
+HARDWARE_URL = hardware_url()
 
 CSS = """body{font:17px/1.45 -apple-system,system-ui,sans-serif;margin:0 auto;max-width:760px;padding:16px;color:#1a1a1a;
 background:#fff}h1{font-size:1.5em;margin:.2em 0}h2{font-size:1.2em;border-bottom:2px solid #1a1a1a;margin-top:1.6em}

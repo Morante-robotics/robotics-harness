@@ -4,6 +4,14 @@ The one page an agent reads first: status, where each topic lives (file and sect
 numbers in code (`../fits.py`, the build file's parameters) and never copies them. Updated by whoever
 changes the design, in the same change.
 
+## 0. Decided, not planned yet
+
+The owner's decisions on this design, written in the same turn they are made, before any agent is launched. A row
+leaves when a plan carries it; this section says only where things stand.
+
+| Date | Decided | The owner's words | What follows |
+|---|---|---|---|
+
 ## Status (<date>)
 
 | Part | Built by | Spec | Last full check |

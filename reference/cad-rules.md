@@ -1,6 +1,7 @@
 # CAD design rules (reference)
 
-Shared by `cad-designer` and `cad-fixer`. Read the section you need (`grep -n '^##' …`), not the whole file.
+Shared by `cad-designer` and `cad-fixer`. Read the section you need (`uv run rh rules cad-rules --section 3.1`), not
+the whole file. Numbered like `cad-designer`'s sections: §0, §3 and §4 are here; «cad-designer §n» is that agent's.
 
 ## 0. Failures you must not repeat
 
@@ -14,14 +15,14 @@ prevents it. New rows arrive through the `harness-lesson` skill.
 | Gear train v2 | Cap 0.25 mm off the spinning gears jammed them | Axial clearance, keep-out zones (§3.7) |
 | Base v1 | Cap did not fit (0.15–0.3 mm a side vs measured 0.5); forcing it broke its thin tongues | Measured clearances only (§3.1); size loaded features (§3.2) |
 | Base v1 | Front block only rested on the cap; carcass pegs broke their posts | One ground part, all else held (§3.3); mesh features are not joints (§3.2) |
-| Base v1 | Pins unreachable | Assembly first, `ACCESS` (§2.2, §3.4) |
+| Base v1 | Pins unreachable | Assembly first, `ACCESS` (cad-designer §2.2, §3.4) |
 | Base v1 | Big gear did not go home in its pocket | Seats (§3.5) |
 | Base v1 | Support stuck in recesses everywhere | Removable support, no useless cavities (§3.6) |
 | Base v1 | No gear marks, unlike the earlier test | Marks, carried over (§3.8) |
-| Base v1 | 140 g and 8 h lost on untested fits; checked by an ad hoc script that treated two parts as fixed | Coupons first (§4); every part in the `rh verify` spec, one fixed (§5) |
+| Base v1 | 140 g and 8 h lost on untested fits; checked by an ad hoc script that treated two parts as fixed | Coupons first (cad-designer §4); every part in the `rh verify` spec, one fixed (cad-designer §5) |
 | Chassis Part A (CAD, 2026-11-14) | Module never checked against the carcass: it stuck out at the rear and hung 10 mm under the belly; the spec dropped the pinion alone into place, which the kit would have shown | `KEEP_IN` against the shell's inside in every spec, exceptions bounded; `ASSEMBLY` follows real hands (sub-assemblies, bench steps, every jig and gauge a part) |
-| Chassis Part B PLAN (CAD, 2026-11-15) | Three review rounds (≈ 1.5 h): mass summed by hand and wrong, holder path into the body never tried, a nut wall worked out with the bare nut (0.65 mm), the module unable to pass a deck the plan kept solid | Probes before `PLAN` (§2.2) |
-| Chassis Part B1 (CAD, 2026-11-15) | Every 0.2 mm fix rebuilt the whole 100k-triangle mesh (≈ 3 min) and re-ran every check; some probes never finished | Fast iteration (§2.3) |
+| Chassis Part B PLAN (CAD, 2026-11-15) | Three review rounds (≈ 1.5 h): mass summed by hand and wrong, holder path into the body never tried, a nut wall worked out with the bare nut (0.65 mm), the module unable to pass a deck the plan kept solid | Probes before `PLAN` (cad-designer §2.2) |
+| Chassis Part B1 (CAD, 2026-11-15) | Every 0.2 mm fix rebuilt the whole 100k-triangle mesh (≈ 3 min) and re-ran every check; some probes never finished | Fast iteration (cad-designer §2.3) |
 
 `rh verify` now checks what a program can (fits via `JOINTS`, `MARKS`, support on the part, retention,
 assembly, access, `KEEP_IN`). The rest is your judgement, and the `design-reviewer` looks for it after you.
@@ -37,7 +38,7 @@ assembly, access, `KEEP_IN`). The rest is your judgement, and the `design-review
   functional faces. Screwdriver access that blocks a solution goes to the coordinator before the solution is dropped.
 - Every clearance comes from `fits.py` (`fits.TURN`, `fits.bore(d, fit)`, `fit.side`…); never type one in
   `build.py`, never go below a measured value to make it snug. A joint that fits no entry: add it as `assumed` with
-  the reason and prove it on a coupon (§4).
+  the reason and prove it on a coupon (cad-designer §4).
 - It applies to every face pair, both sides; when two fits locate one part, both hold at once at its worst position.
 - +0.2 mm (or a 0.4 mm chamfer) on fits at the first layers; 0.5–1 mm × 45° lead-ins on every hole, slot and opening.
 

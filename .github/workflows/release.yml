@@ -24,6 +24,7 @@ jobs:
           grep -q "^version = \"$v\"" pyproject.toml
           grep -q "\"version\": \"$v\"" .claude-plugin/plugin.json
           grep -q "__version__ = \"$v\"" src/robotics_harness/__init__.py
+          grep -q "\"ref\": \"v$v\"" .claude-plugin/marketplace.json
       - env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md

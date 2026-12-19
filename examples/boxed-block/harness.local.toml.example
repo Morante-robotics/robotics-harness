@@ -1,0 +1,18 @@
+# This computer's part of the profile: local paths and limits. `rh new-project` copies it to harness.local.toml,
+# which git ignores; it is read over harness.toml. Reference: docs/configuration.md.
+
+[private]
+dir = ""                       # a folder outside the repo: plan, tracking sheet, intervention log, references/, inbox/
+                               # e.g. "~/Documents/robots/<project>-private" (`rh new-project --private` makes it)
+
+[slicer]
+app = "/Applications/BambuStudio.app/Contents/MacOS/BambuStudio"
+system_presets = "~/Library/Application Support/BambuStudio/system/BBL"
+
+[harness]
+clone = ""                     # your local clone of robotics-harness (harness-lesson), e.g. "~/src/robotics-harness"
+
+[compute]
+threads = 4
+heavy_jobs = 1                 # builds and full checks at once
+budget_s = 60                  # a build or check over this is a bug, not something to wait out

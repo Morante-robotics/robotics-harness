@@ -2330,7 +2330,9 @@ def run_checks(spec, meshes, rep, args, only):
             print(f"[{lb} {time.perf_counter() - t0:.0f} s]", file=sys.stderr, flush=True)
         return out
 
-    child = [lb for lb, _ in sections if lb in CHILD_SECTIONS] if JOBS > 1 and not smoke else []
+    # No fork (Windows): every section in this process, the same report, only slower
+    child = ([lb for lb, _ in sections if lb in CHILD_SECTIONS] if JOBS > 1 and not smoke and hasattr(os, "fork")
+             else [])
     res, pid, path = {}, None, None
     if child:
         import pickle

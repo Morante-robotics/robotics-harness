@@ -1,13 +1,15 @@
-"""The project's profile: `harness.toml` at the project root.
+"""The project's profile: `harness.toml` at the project root, and over it `harness.local.toml` (not committed).
 
 Everything that belongs to one person, one machine or one printer lives here, never in the harness code or its agents:
 who owns the project and in which language they are spoken to, the printer and slicer, the material's assumed
 strength, the private folder outside the repo, and what the computer can run at once. `docs/configuration.md` is the
-reference; `rh new-project` writes a filled-in copy.
+reference; `rh new-project` writes a filled-in copy. What belongs to one computer (LOCAL: paths, the private folder,
+the slicer's install, the harness clone, compute limits) goes in harness.local.toml, which git ignores, so no local
+path reaches the public repo.
 
     from robotics_harness.core import config
     root = config.project_root()          # the folder holding harness.toml (or the git root, or the cwd)
-    cfg = config.load()                   # harness.toml merged over DEFAULTS
+    cfg = config.load()                   # harness.local.toml over harness.toml over DEFAULTS
     config.get("printer", "bed")          # [220.0, 220.0, 250.0] unless harness.toml says otherwise
 """
 import copy
@@ -16,11 +18,15 @@ import subprocess
 import tomllib
 
 FILE = "harness.toml"
+LOCAL_FILE = "harness.local.toml"
+# Keys that belong to one computer: harness.local.toml only (section: its keys, or None for every key)
+LOCAL = {"private": None, "harness": None, "compute": None, "slicer": ("app", "system_presets")}
 
 DEFAULTS = {
     "project": {
         "name": "",
         "repo": "",
+        "branch": "main",             # the repo's default branch: the kit's links to hardware.md
         "robot": "robot",             # the whole robot's design: cad/<robot>/ and its plates print/<robot>/
     },
     "owner": {
@@ -43,6 +49,7 @@ DEFAULTS = {
         "process_profile": "",
         "filament_profile": "",
         "bed_type": "",               # empty: Textured PEI Plate
+        "timeout_s": 1800,            # a slice that takes longer is stopped and reported
     },
     "material": {
         "name": "PLA",
@@ -116,9 +123,10 @@ def load(root=None):
         return _CACHE[root]
     cfg = copy.deepcopy(DEFAULTS)
     path = os.path.join(root, FILE)
-    if os.path.exists(path):
-        with open(path, "rb") as f:
-            _merge(cfg, tomllib.load(f))
+    for p in (path, os.path.join(root, LOCAL_FILE)):
+        if os.path.exists(p):
+            with open(p, "rb") as f:
+                _merge(cfg, tomllib.load(f))
     p = cfg["private"]
     for k in ("dir", "refs", "inbox"):
         if p.get(k):
@@ -131,6 +139,21 @@ def load(root=None):
     cfg["_file"] = path if os.path.exists(path) else None
     _CACHE[root] = cfg
     return cfg
+
+
+def committed_local_keys(root=None):
+    """LOCAL keys with a value in the committed harness.toml: a local path on its way to the public repo."""
+    path = os.path.join(root or project_root(), FILE)
+    if not os.path.exists(path):
+        return []
+    with open(path, "rb") as f:
+        data = tomllib.load(f)
+    out = []
+    for sec, keys in LOCAL.items():
+        for k, v in (data.get(sec) or {}).items():
+            if (keys is None or k in keys) and v not in ("", None):
+                out.append(f"[{sec}] {k}")
+    return out
 
 
 def get(section, key=None, default=None, root=None):

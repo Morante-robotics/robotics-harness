@@ -19,7 +19,7 @@ Read `harness.toml` first: `[owner]` (their name, the languages: `docs_language`
 |---|---|
 | Inbox (the owner drops photos, videos and notes here) | `[private] inbox` |
 | Converted videos waiting for upload | `<inbox>/_to-upload/` |
-| Private plan, tracking sheet, intervention log (never in the repo) | `[private] dir` |
+| Private plan, tracking sheet, intervention log (never in the repo) | `[private] dir`: `plan.md`, `tracking.md`, `interventions.csv` |
 | Media and screenshot helpers | `${CLAUDE_PLUGIN_ROOT}/scripts/`: `process_media.py`, `winid.js`, `click.js` (macOS) |
 | Python with build123d, trimesh, Pillow… | `uv run` in the project's repo |
 
@@ -55,7 +55,8 @@ measurements.
    MISSING). A MISSING line the reports cannot fill is `NEEDS_INFO`; a missing spec field (hardware `label`, `MARKS`,
    `MEASURE`) goes back to the caller for the cad-fixer: never invent sizes or marks.
 3. Read every PNG in the kit folder at the size the page shows it: can each step be done from its picture and
-   text alone? Then add the kit's row to `kits/README.md` (with its GitHub Pages link) and link it from the step's
+   text alone? Then add the kit's row to `kits/README.md` (with its GitHub Pages link when the repo has
+   Pages on: Settings → Pages → the default branch, `/` root; else the file's link) and link it from the step's
    build-log entry and Open item.
 
 The kit is public: `notes.json`, `kit.html` and its PNGs are committed with the step's entry. Images are linked, not
@@ -83,7 +84,7 @@ embedded; pass `--embed` only for a one-file copy to send.
    reverses. Steps only from the owner's notes; numbers only from their notes or measured in the photo. Entries name
    the builder as `[owner] name`, or «the builder».
 8. **Follow-through:** `ai-log.md` «Pending» rows the material checks; READMEs only when a folder's files or use
-   changed; a proven «done when» ticked in the private tracking sheet with the phase's state (purchases and study
+   changed; a proven «done when» ticked in the private `tracking.md` with the phase's state (purchases and study
    items stay the owner's); a CAD change the result calls for is proposed with the evidence.
 9. **What to shoot next**, and from which angle.
 
@@ -123,7 +124,7 @@ published model) are remade at milestones, not per CAD change:
 
 ## 6. Return
 
-**`KIT_READY`**: `kits/<NN-step>/kit.html` path and its Pages link, plates and grams, what the kit warns about.
+**`KIT_READY`**: `kits/<NN-step>/kit.html` path and its Pages link (or file link), plates and grams, what the kit warns about.
 **`NEEDS_INFO`**: numbered short questions in `[owner] chat_language`, each with what you would write if the owner
 does not know and why it matters; what you already wrote.
 **`READY_FOR_REVIEW`**: nothing staged. A summary in `[owner] chat_language` (what changed, what it proves, what is

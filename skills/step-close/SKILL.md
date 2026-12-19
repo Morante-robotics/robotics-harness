@@ -22,7 +22,7 @@ Run in order; each line ends with something you can show. Paths: the project's r
    harness on a branch. List them for the owner in the report; nothing upstream is pushed without their go-ahead.
 5. **Prune.** Checks and fits whose design or measurement is gone leave `cad/fits.py` and the specs; an `assumed`
    fit takes the nearest measured one.
-6. **Tracking** (the private tracking sheet, if the project keeps one): the phase's state, «done when» ticked with
+6. **Tracking** (`tracking.md` in the private folder): the phase's state, «done when» ticked with
    the evidence in a few words, pending = Open items, a metrics row (days, routine, product, prints until it works,
    agent hours, harness lessons sent). Purchases and study items are the owner's.
 7. **Commit** the repo (each change with its reason) on the owner's go-ahead; push; read CI (the `verify-report`

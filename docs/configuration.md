@@ -1,9 +1,15 @@
 # Configuration: `harness.toml`
 
-Every project has a `harness.toml` at its root: what the agents and tools need to know about the project, the person
-who decides, the printer and the computer. It is committed with the project (nothing in it is secret); the owner's
-personal preferences beyond it go in their own `CLAUDE.local.md` (not committed). `rh new-project` writes a filled-in
-copy; `rh doctor` checks it. Missing keys take the defaults below (`src/robotics_harness/core/config.py`).
+Every project has two profile files at its root:
+
+- `harness.toml`, committed: the project, the person who decides, the printer. Nothing secret, no local paths.
+- `harness.local.toml`, ignored by git and read over it: this computer's part, the sections `[private]`,
+  `[harness]`, `[compute]` and `[slicer]` `app` and `system_presets`. `rh doctor` FAILS when one of them has a value
+  in `harness.toml`.
+
+The owner's personal preferences beyond them go in their own `CLAUDE.local.md` (not committed). `rh new-project`
+writes both (`--private DIR` also makes the private folder); `rh doctor` checks them. Missing keys take the defaults
+below (`src/robotics_harness/core/config.py`).
 
 The project root is the nearest folder holding `harness.toml`, searched from the current folder upwards (else the git
 root, else the current folder): run `rh` from anywhere inside the project.
@@ -13,7 +19,8 @@ root, else the current folder): run `rh` from anywhere inside the project.
 | Key | Default | Used by |
 |---|---|---|
 | `name` | `""` | kits and manual titles, docs |
-| `repo` | `""` | the workshop kit's link to `hardware.md` (`<repo>/blob/main/hardware.md`) |
+| `repo` | `""` | the workshop kit's link to `hardware.md`: `<repo>/blob/<branch>/hardware.md`, or for a project in a subfolder of a repo its `…/tree/<branch>/<folder>` URL |
+| `branch` | `"main"` | the repo's default branch, for that link |
 | `robot` | `"robot"` | the whole robot's design folder `cad/<robot>/` and its plates `print/<robot>/`: the assembly manual is made from them (`rh kit --manual`, `rh fresh`) |
 
 ## `[owner]`
@@ -41,19 +48,21 @@ root, else the current folder): run `rh` from anywhere inside the project.
 
 | Key | Default | Used by |
 |---|---|---|
-| `app` | `""`: Bambu Studio's macOS install | `rh plate`, `rh doctor`; on Linux set it to the executable |
-| `system_presets` | `""`: Bambu Studio's macOS preset folder | `rh plate` (merges each preset's inheritance chain) |
+| `app` (local) | `""`: Bambu Studio's macOS install | `rh plate`, `rh doctor`; on Linux set it to the executable |
+| `system_presets` (local) | `""`: Bambu Studio's macOS preset folder | `rh plate` (merges each preset's inheritance chain) |
 | `printer_profile`, `process_profile`, `filament_profile` | `""`: Bambu Lab X1 Carbon, 0.20 mm Standard, Bambu PLA Basic | `rh plate` |
 | `bed_type` | `""`: Textured PEI Plate | `rh plate --standard` |
+| `timeout_s` | `1800` | `rh plate`: a slice that takes longer is stopped and reported, never waited out |
 
 `rh plate` drives Bambu Studio's command line only. Another slicer (OrcaSlicer, PrusaSlicer) is a harness change (a
 lesson, see [improving.md](improving.md)).
 
-## `[private]`
+## `[private]` (local)
 
-A folder **outside** the repo for what must not be published: the plan and tracking sheet, the intervention log
-(`interventions.csv`), reference images for the looks judge, the inbox of photos and videos from the bench, the
-optimizer's reports.
+A folder **outside** the repo, made by `rh new-project --private DIR` from `templates/private/`: `plan.md` (phases and
+their «done when»), `tracking.md` (phase states, purchases, a metrics row per closed step), `interventions.csv`,
+`references/` (the looks judge's reference images) and `inbox/` (photos and videos from the bench); the optimizer's
+reports land there too. Nothing in it is published.
 
 | Key | Default | Used by |
 |---|---|---|
@@ -63,13 +72,13 @@ optimizer's reports.
 
 Relative paths are from the project root; `~` is expanded.
 
-## `[harness]`
+## `[harness]` (local)
 
 | Key | Default | Used by |
 |---|---|---|
 | `clone` | `""` | the `harness-lesson` skill: the local clone of robotics-harness where lessons become branches (asked once, then written here) |
 
-## `[compute]`
+## `[compute]` (local)
 
 | Key | Default | Used by |
 |---|---|---|
