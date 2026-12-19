@@ -1,0 +1,42 @@
+name: verify
+
+# The heavy checks off the laptop: on every push that touches the CAD, a Linux runner builds the designs listed below
+# from their code and runs the full `rh verify` (strength with its FEA, the walk gate when the spec has WALK), and
+# keeps the reports as the artifact «verify-report». Read that artifact before saying a pushed design passes.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["cad/**", "print/**", "pyproject.toml", "uv.lock", ".github/workflows/verify.yml"]
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAD_BUDGET: "0"          # the time budget is for iterating on the laptop
+      MPLBACKEND: Agg
+      DESIGNS: ""              # the design folders to build and check, e.g. "robot" (cad/robot)
+    steps:
+      - uses: actions/checkout@v4
+      - name: Libraries OCP and gmsh load (GL, X)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libgl1 libglu1-mesa libxrender1 libxcursor1 libxft2 libxinerama1 libxi6
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Build and verify
+        run: |
+          mkdir -p report
+          for d in $DESIGNS; do
+            (cd cad/$d && uv run --no-sync python build.py) 2>&1 | tee report/build-$d.txt
+            uv run --no-sync rh verify cad/$d/verify.py --out report/verify-$d.txt --json report/verify-$d.json
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verify-report
+          path: report/

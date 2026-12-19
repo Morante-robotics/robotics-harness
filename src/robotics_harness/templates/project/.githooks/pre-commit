@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuses a milestone commit (a plate, a kit or the build log) while a generated document (the assembly manual, any
+# [outputs.*] of harness.toml) is older than what it shows. CAD iterations in between pass.
+# Turn it on once per clone:  git config core.hooksPath .githooks
+FILES=$(git diff --cached --name-only)
+uv run --no-sync rh fresh gate $FILES >/dev/null 2>&1 && exit 0
+uv run --no-sync rh fresh gate $FILES
+echo "Commit stopped: make the STALE outputs again (commands above) and stage them with the change."
+echo "(A commit that must go in anyway: git commit --no-verify, and say why in its message.)"
+exit 1

@@ -1,0 +1,104 @@
+"""Is this machine and this project ready for the harness? One line per item: ok, WARN or FAIL.
+
+    rh doctor            # from the project root; exit 1 on any FAIL
+
+Checks the installed harness against the version the project pins, the profile (harness.toml), the private folder,
+the slicer, the optional libraries (FEA, simulation) and the Claude Code plugin. Paste its output in a bug report.
+"""
+import importlib.util
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+
+from robotics_harness import __version__
+from robotics_harness.core import config
+
+
+def _line(level, text):
+    print(f"{level:5s} {text}")
+    return level
+
+
+def main():
+    out = []
+    root = config.project_root()
+    cfg = config.load(root)
+    out.append(_line("ok", f"robotics-harness {__version__}, Python {platform.python_version()}, {platform.system()} "
+                           f"{platform.machine()}"))
+    out.append(_line("ok", f"project root {root}"))
+
+    if not cfg["_file"]:
+        out.append(_line("FAIL", "no harness.toml here or above: run from the project root, or `rh new-project`"))
+    else:
+        out.append(_line("ok", f"profile {os.path.relpath(cfg['_file'], root)}: project «{cfg['project']['name']}», "
+                               f"owner «{cfg['owner']['name']}», chat {cfg['owner']['chat_language']}, docs "
+                               f"{cfg['owner']['docs_language']}, printer {cfg['printer']['model']}"))
+        if cfg["owner"]["name"] == "the owner":
+            out.append(_line("WARN", "[owner] name is the default «the owner»"))
+
+    pyproject = os.path.join(root, "pyproject.toml")
+    if os.path.exists(pyproject):
+        m = re.search(r"robotics-harness[^\n]*@v(\d+\.\d+\.\d+)", open(pyproject, encoding="utf-8").read())
+        if m and m.group(1) != __version__:
+            out.append(_line("WARN", f"pyproject pins v{m.group(1)}, installed {__version__}: uv sync"))
+        elif m:
+            out.append(_line("ok", f"pyproject pins v{m.group(1)}"))
+
+    priv = cfg["private"]
+    if not priv.get("dir"):
+        out.append(_line("WARN", "[private] dir not set: plan, tracking, intervention log and references have no home"))
+    elif not os.path.isdir(priv["dir"]):
+        out.append(_line("FAIL", f"[private] dir {priv['dir']} does not exist"))
+    else:
+        out.append(_line("ok", f"private folder {priv['dir']}"))
+        for k in ("refs", "inbox"):
+            if priv.get(k) and not os.path.isdir(priv[k]):
+                out.append(_line("WARN", f"[private] {k} {priv[k]} does not exist yet"))
+        if os.path.commonpath([os.path.abspath(priv["dir"]), root]) == root:
+            out.append(_line("FAIL", "[private] dir is inside the repo: it must stay out of git"))
+
+    app = cfg["slicer"].get("app")
+    if not app:
+        out.append(_line("WARN", "[slicer] app not set: the print-plater cannot slice"))
+    elif not (os.path.exists(app) or shutil.which(app)):
+        out.append(_line("WARN", f"slicer not found at {app}"))
+    else:
+        out.append(_line("ok", f"slicer {app}"))
+
+    for mod, extra in (("build123d", "core"), ("manifold3d", "core"), ("skfem", "fea"), ("gmsh", "fea"),
+                       ("mujoco", "sim"), ("coacd", "sim")):
+        if importlib.util.find_spec(mod) is None:
+            out.append(_line("FAIL" if extra == "core" else "WARN",
+                             f"{mod} missing ({'reinstall' if extra == 'core' else f'robotics-harness[{extra}]'})"))
+    if importlib.util.find_spec("mujoco") and importlib.util.find_spec("skfem"):
+        out.append(_line("ok", "FEA and simulation libraries"))
+
+    cad = os.path.join(root, "cad")
+    for f in ("__init__.py", "fits.py", "dfm.py", os.path.join("cots", "__init__.py")):
+        if not os.path.exists(os.path.join(cad, f)):
+            out.append(_line("WARN", f"cad/{f} missing (the project template has it)"))
+
+    claude = shutil.which("claude")
+    if claude:
+        try:
+            p = subprocess.run([claude, "plugin", "list"], capture_output=True, text=True, timeout=30)
+            if "robotics-harness" in p.stdout:
+                out.append(_line("ok", "Claude Code plugin robotics-harness installed"))
+            else:
+                out.append(_line("WARN", "Claude Code plugin not installed: /plugin marketplace add "
+                                         "Morante-robotics/robotics-harness, /plugin install robotics-harness@morante-robotics"))
+        except (OSError, subprocess.SubprocessError):
+            out.append(_line("WARN", "could not ask Claude Code for its plugins"))
+    else:
+        out.append(_line("WARN", "claude not on PATH: the agents and skills need Claude Code"))
+
+    fails = sum(1 for x in out if x == "FAIL")
+    print(f"{'FAIL' if fails else 'PASS'} doctor: {fails} FAIL, {sum(1 for x in out if x == 'WARN')} WARN")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

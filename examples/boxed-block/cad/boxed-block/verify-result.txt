@@ -1,0 +1,43 @@
+cad_verify: PASS (0 failures, 2 warnings)
+
+== 1 integrity (printed parts)
+  ok    frame: closed solid, 6461 mm³, 30.0 × 30.0 × 8.0 mm; walls ≥ 0.8 mm
+  ok    block: closed solid, 470 mm³, 10.0 × 10.0 × 4.7 mm; walls ≥ 0.8 mm
+  ok    cap: closed solid, 303 mm³, 16.0 × 10.0 × 2.0 mm; walls ≥ 0.8 mm
+
+== 2 motion: overlaps and gaps at every step   3 gears: backlash
+  ok    no undeclared overlaps over 1 steps
+        5 pair positions computed, 3 repeats reused
+        swept envelopes (still part × moving part): 0 pairs clear at every step in one query each, 0 closer (gaps step by step, no overlap); scanned step by step: 0 overlapping or touching, 0 close last time, 0 close at their first step; 0 never near, 0 declared contacts skipped; 0 envelope results from the cache
+        block × cap: gap 0.30 mm (closest at 0)
+        block × frame: contact allowed (rests on the pocket's ledge)
+        cap × frame: contact allowed (screwed down on the frame's top)
+        frame × screw: contact allowed (M3 thread in its pilot (cad/cots/m3.py PILOT_D))
+        cap × screw: contact allowed (head on the cap (the shank keeps fits.STEEL: JOINTS))
+
+== 4 retention: can a part fall, lift or tip out?
+  ok    block: held within 0.8 mm / 10.0° (free: )
+  ok    cap: held by frame, screw within 0.5 mm / 5.0° (free: )
+  ok    screw: held within 0.3 mm / 5.0° (free: spin slide)
+
+== 5 assembly order
+  ok    block goes in from +Z
+  ok    cap goes in from +Z
+  ok    screw goes in from +Z
+        screw: not checked against frame (M3 thread in its pilot (cad/cots/m3.py PILOT_D))
+
+== 6 print (overhangs over 45°, in print orientation)
+        frame: no overhangs
+        block: no overhangs
+        cap: no overhangs
+
+== 8 access: can a finger or tool reach each fastener when it goes in?
+  ok    screw: reachable (2.5 mm hex key from above)
+
+== 9 joints: every fit at least its measured clearance, at every step
+  ok    block × frame (block in its window): ≥ 0.50 mm a side (fit 0.50, assumed)
+  WARN  block × frame: fit not measured yet (start value from an earlier project (PLA, 0.4 nozzle, 0.20 layers); confirm on the calibration plate (there: 0.3 and 0.15 a side did not go in on a long cap)): prove it on a coupon first
+  ok    screw × cap (shank in the cap's clearance hole): ≥ 0.15 mm a side (fit 0.15, assumed)
+  WARN  screw × cap: fit not measured yet (start value from an earlier project (PLA, 0.4 nozzle, 0.20 layers); confirm on the calibration plate (there: M3 passed Ø3.3 and Ø3.5, not Ø3.1)): prove it on a coupon first
+
+== 10 marks: can each part that must be lined up be lined up?

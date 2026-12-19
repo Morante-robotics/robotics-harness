@@ -1,0 +1,35 @@
+{
+ "design": "boxed-block",
+ "level": "N2",
+ "purpose": "Worked example: a block held in a frame's window by a ledge and a screwed cap",
+ "pass_criterion": "the block drops into its window, the cap screws on, and it all comes apart by hand",
+ "must_have": [],
+ "must_not": [],
+ "dims": {
+  "block_w": {
+   "value": 10.0,
+   "unit": "mm",
+   "source": "build.py BLOCK_W (the brief)"
+  }
+ },
+ "references": [],
+ "src": [
+  "build.py",
+  "verify.py"
+ ],
+ "gates": [
+  {
+   "name": "cad_verify",
+   "kind": "cad_verify",
+   "spec": "verify.py",
+   "args": []
+  }
+ ],
+ "views": {},
+ "judge": {
+  "enabled": false,
+  "rubric": "looks"
+ },
+ "refine_rounds": 0,
+ "asked": "the owner, 2026-12-19"
+}

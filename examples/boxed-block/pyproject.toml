@@ -1,0 +1,18 @@
+[project]
+name = "boxed-block"
+version = "0.1.0"
+description = "boxed-block: CAD in code, checks, figures and print plates"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "robotics-harness[all] @ git+https://github.com/Morante-robotics/robotics-harness@v0.1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

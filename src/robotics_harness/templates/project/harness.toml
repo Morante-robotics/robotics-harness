@@ -1,0 +1,42 @@
+# Project profile for robotics-harness: what its agents and tools need to know about this project, the person who
+# decides, the printer and the computer. Nothing here is secret: it is committed with the project.
+# Reference: https://github.com/Morante-robotics/robotics-harness/blob/main/docs/configuration.md
+
+[project]
+name = "{{name}}"
+repo = ""                      # https://github.com/<you>/{{name}}: the workshop kit links its hardware.md here
+
+[owner]
+name = "the owner"             # how agents and documents name the person who decides
+chat_language = "en"           # the language the main session talks to the owner in
+docs_language = "en"           # the public repo (build log, READMEs, kits)
+kit_language = "en"            # the workshop kit read at the bench
+when_torn = "the fewest changes, prints and tests that still do the job"
+
+[printer]
+model = "Bambu Lab X1 Carbon"  # your printer
+bed = [256, 256, 256]          # mm
+nozzle = 0.4
+layer = 0.2
+
+[slicer]
+app = "/Applications/BambuStudio.app/Contents/MacOS/BambuStudio"
+system_presets = "~/Library/Application Support/BambuStudio/system/BBL"
+printer_profile = "Bambu Lab X1 Carbon 0.4 nozzle"
+process_profile = "0.20mm Standard @BBL X1C"
+filament_profile = "Bambu PLA Basic @BBL X1C"
+bed_type = "Textured PEI Plate"
+
+[material]
+name = "PLA"
+strength_mpa = 39.0            # along the layers (data sheet); across them half, until a coupon measures it
+density = 1.24
+
+[private]
+dir = ""                       # a folder outside the repo: plan, tracking sheet, intervention log, references/, inbox/
+                               # e.g. "~/Documents/robots/{{name}}-private"
+
+[compute]
+threads = 4
+heavy_jobs = 1                 # builds and full checks at once
+budget_s = 60                  # a build or check over this is a bug, not something to wait out
