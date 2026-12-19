@@ -46,3 +46,10 @@ def test_the_hardware_link_follows_repo_and_branch():
     assert (kits.hardware_url("https://github.com/o/r/tree/main/examples/x", "main")
             == "https://github.com/o/r/blob/main/examples/x/hardware.md")
     assert kits.hardware_url("", "main") == "../../hardware.md"
+
+
+def test_glossary_takes_a_dict_or_pairs():
+    """The step kit iterated the glossary as pairs and the manual as a dict: the other form crashed each one."""
+    assert kits.glossary({"glossary": {"crank": "a turning arm"}}) == {"crank": "a turning arm"}
+    assert kits.glossary({"glossary": [["crank", "a turning arm"]]}) == {"crank": "a turning arm"}
+    assert kits.glossary({}) == {}

@@ -30,7 +30,9 @@ and "steps_from" names the part whose bench steps it gathers), ACCESS[...]["tool
 step's title; the translucent tool path is drawn only outside manual mode), WIRING = {"plus": "strip"} (which end of
 the cell stack is + : "strip" or "springs"; absent: «check with a multimeter»),
 VIEW = (elev, azim), STEP_VIEW = {"part": (elev, azim)}, MEASURE = [{"what": "tongue width", "point": p, "normal": n,
-"from": p1, "to": p2, "nominal": 2.0, "tol": 0.1, "tool": "caliper"}], PARTS[...]["label"] = "M3×12 socket head".
+"from": p1, "to": p2, "nominal": 2.0, "tol": 0.1, "tool": "caliper"}] ("point", "normal", "from", "to" draw the section
+and its dimension line; without them the panel names what to measure and its value only), PARTS[...]["label"] =
+"M3×12 socket head".
 """
 import os
 import re
@@ -637,6 +639,16 @@ def measure_sheet(spec, meshes, out, lang="en", cols=2):
     tools = {}
     for k, mz in enumerate(items):
         ax = axes[k // cols][k % cols]
+        tool = tools.get(mz.get("tool", "caliper"), mz.get("tool", "caliper"))
+        title = f"{k + 1}. {mz.get('what_' + lang, mz['what'])}\n{txt[0]} {mz['nominal']:g} mm, {txt[1]} {tool}"
+        if not all(q in mz for q in ("point", "normal", "from", "to")):
+            # no geometry given: the value alone, so the sheet still lists every measurement
+            ax.text(0.5, 0.5, f"{mz['nominal']:g} ± {mz.get('tol', 0.1):g} mm", transform=ax.transAxes,
+                    color="#c0392b", fontsize=FONT + 6, fontweight="bold", ha="center", va="center",
+                    bbox=dict(boxstyle="round,pad=0.4", fc="white", ec="#c0392b", lw=1))
+            ax.set_title(title, fontsize=FONT + 1)
+            ax.set_axis_off()
+            continue
         o, nrm = np.asarray(mz["point"], float), np.asarray(mz["normal"], float)
         nrm /= np.linalg.norm(nrm)
         to2d = trimesh.geometry.plane_transform(origin=o, normal=nrm)
@@ -663,12 +675,10 @@ def measure_sheet(spec, meshes, out, lang="en", cols=2):
         ax.plot(*np.array([b, b + off * 1.1]).T, color="#c0392b", lw=0.8)
         ax.annotate("", xy=b + off, xytext=a + off,
                     arrowprops=dict(arrowstyle="<|-|>", color="#c0392b", lw=2, mutation_scale=18, shrinkA=0, shrinkB=0))
-        tool = tools.get(mz.get("tool", "caliper"), mz.get("tool", "caliper"))
         ax.annotate(f"{mz['nominal']:g} ± {mz.get('tol', 0.1):g} mm", xy=mid + off, xytext=mid + off * 1.6,
                     color="#c0392b", fontsize=FONT + 4, fontweight="bold", ha="center", va="center",
                     bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="#c0392b", lw=1))
-        ax.set_title(f"{k + 1}. {mz.get('what_' + lang, mz['what'])}\n{txt[0]} {mz['nominal']:g} mm, {txt[1]} {tool}",
-                     fontsize=FONT + 1)
+        ax.set_title(title, fontsize=FONT + 1)
         ax.set_aspect("equal")
         ax.set_axis_off()
     for k in range(len(items), rows * cols):

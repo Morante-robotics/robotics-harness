@@ -29,7 +29,8 @@ Notes file (JSON, English), all keys optional:
      "when": {"<MEASURE what>": "when it is measured"}}
 Optional extras (not MISSING when absent): "decisions": ["..."] under section 1; "extra": [{"title": "...",
 "items": ["..."]}] after section 2 (cleaning, what not to do); "hardware_note": ["..."] under the hardware table
-(stand-ins, what is not needed yet); "glossary": [["term", "meaning"]] at the end.
+(stand-ins, what is not needed yet); "glossary": {"term": "meaning"} at the end (a list of [term, meaning] pairs
+works too).
 Coupon kits (a spec with no ASSEMBLY): "test_steps": [{"title": "...", "image": "file in the kit's folder", "do": "...",
 "pass": "...", "n": "optional circle label"}] fill section 4 instead of the spec's steps, and "measure": ["..."] section 5 instead of MEASURE.
 "bench": where the model axes point on the bench (up/down/toward/away/left/right; the spec's BENCH_POSE does the same
@@ -115,6 +116,12 @@ TXT = {"title": "Workshop kit", "missing": "MISSING", "s1": "1 · What this test
            "m_when": "when it is measured", "s6": "6 · What to film",
            "m_record": "which photos and videos to take, and from which angle",
            "files": ("exploded.png", "measure.png", "step"), "decisions": "Decisions", "glossary": "Glossary"}
+
+
+def glossary(notes):
+    """notes "glossary" as {term: meaning}, given as a dict or as [term, meaning] pairs."""
+    g = notes.get("glossary") or {}
+    return dict(g) if isinstance(g, dict) else {k: v for k, v in g}
 
 
 def read_notes(path):
@@ -285,7 +292,7 @@ def manual(args, spec, meshes, notes):
     else:
         out.append(missing('notes "first_run"'))
 
-    gl = {**GLOSSARY, **notes.get("glossary", {})}
+    gl = {**GLOSSARY, **glossary(notes)}
     out.append(f"<h2>{M['glossary']}</h2><table>" + "".join(f"<tr><td><b>{esc(k)}</b></td><td>{esc(v)}</td></tr>"
                                                            for k, v in gl.items()) + "</table>")
     page = os.path.join(out_dir, args.name or "manual.html")
@@ -452,7 +459,7 @@ def main():
 
     if notes.get("glossary"):
         out.append(f"<h2>{T['glossary']}</h2><table>" + "".join(
-            f"<tr><td><b>{esc(k)}</b></td><td>{esc(v)}</td></tr>" for k, v in notes["glossary"]) + "</table>")
+            f"<tr><td><b>{esc(k)}</b></td><td>{esc(v)}</td></tr>" for k, v in glossary(notes).items()) + "</table>")
 
     page = os.path.join(args.outdir, "kit.html")
     with open(page, "w") as f:

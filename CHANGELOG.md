@@ -4,6 +4,13 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 
 ## Unreleased
 
+### Fixed
+- `rh figures` and `rh kit` crashed (`KeyError: 'point'`) on a `MEASURE` entry without section geometry, as the
+  worked example's: such an entry is now a panel with what to measure and its value. Found by a real install.
+- Notes `"glossary"`: the step kit read it as pairs and the manual as a dict, and each crashed on the other form; both
+  forms work in both.
+- The example's end-to-end test now makes its figures and kit too.
+
 ## 0.3.0 · 2026-12-19
 
 ### Moving a project from 0.2.0
