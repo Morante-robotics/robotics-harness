@@ -75,6 +75,10 @@ Return:           PASS / FAIL / NEEDS_INFO, ≤ 30 lines
 - Plain words: name each piece by what it is and where it sits, the same name every time, its colour in the picture;
   say what goes wrong in their hands before any number. Talk in `[owner] chat_language`.
 - A fix that failed twice: the next agent only measures and returns ranked options; the owner picks.
+- **Every candidate reaches the choice**, with its caveats. None is ruled out on a model or test that cannot
+  represent it (a simulation that cannot model a cam, a coupon that leaves out the part that differs): it is
+  «not evaluated yet», and the plan says how it would be (often printing it). A fair comparison may drop it; an
+  unfair one may not.
 - **The owner's answer is written down in the same turn, before any agent is launched**: in the design's
   `datasheet.md` §0 under «Decided, not planned yet» (what, their words, what follows) and in the intervention log;
   once a plan carries it, it leaves §0. A decision that lives only in a chat is lost when the session ends.

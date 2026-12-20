@@ -2,6 +2,13 @@
 
 All notable changes, newest first. Versions follow [semantic versioning](docs/improving.md#versions).
 
+## Unreleased
+
+### Changed
+- step-coordinator «Asking the owner»: every candidate reaches the owner's choice, and none is ruled out on a
+  model or test that cannot represent it (it is «not evaluated yet», with how it would be). From Spider-Bot: the
+  cam leg could only be judged by printing a pair, and a simulation that could not model it nearly dropped it.
+
 ## 0.4.0 · 2026-12-20
 
 ### Added
