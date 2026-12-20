@@ -17,6 +17,7 @@ the leg slides through a pivot on the body. `rh mjcf` builds its MuJoCo model fr
 | `motor` | `{"part", "stall", "free_rpm", "rotor", "gearbox"}`: a geared DC motor as its torque-speed line; `"volt"` (optional) its supply voltage, for the viewer's slider |
 | `mass` | bought parts' grams with their source |
 | `sliced` | the sliced plates: printed parts weigh what the slicer lays down |
+| `measured` | optional, after the robot is built: `{key: (value, source)}` read on it ([Calibrating](#calibrating-optional)) |
 | `forward`, `scale`, `friction`, `train_efficiency`, `reference_stride`, `name` | the walk's direction, scale, table friction, the printed train's efficiency, a reference stride to compare with, the model's name |
 
 It FAILS when the robot does not walk forward, tips over, asks the motor for more than its stall torque, or two parts
@@ -28,6 +29,29 @@ and marked «estimated» until the real robot is weighed and its motor measured.
 Worked example: [spider-bot-replica](https://github.com/Morante-robotics/spider-bot-replica) (`cad/robot/verify.py`
 `WALK`, `sim/`), the project this gate was built for. The harness has no crank-walker example of its own yet: the
 walk gate's tests live in that repo (see [roadmap](../roadmap.md)).
+
+## Calibrating (optional)
+
+DeepMind's robots calibrate the simulation on the hardware. Here it is optional and comes once, after the first walk
+(`step-coordinator`, pipeline step 14): before printing every input is computed and nothing is asked of the owner;
+after it, about ten minutes of measuring is offered, and may be declined (the simulation then stays «estimated»).
+
+| `WALK["measured"]` key | Read how | What it does |
+|---|---|---|
+| `mass_g` | the assembled robot on a kitchen scale | every computed mass is scaled so the robot weighs this; the computed total is kept for the comparison |
+| `friction` | optional: the tilt at which a foot starts to slide (tan of the angle) | replaces the literature value in the model |
+| `speed_mm_s` | the time to walk 50 cm on the table the model assumes | compared with the simulated speed |
+| `stride_mm_per_turn` | crank turns counted in the video over a measured distance | compared with the simulated stride |
+
+```python
+WALK["measured"] = {"mass_g": (312, "kitchen scale, 2026-12-22"),
+                    "speed_mm_s": (8.5, "50 cm in 59 s on the desk, video 2026-12-22")}
+```
+
+Each reading also gets its row in `measurements.csv`. `rh walk <spec> --compare` prints the model next to the robot
+and exits 1 when a value is more than 25 % off (`walk.TOL`); check 21 WARNs the same. A gap is a lesson for
+step-close: which estimate was wrong (the slicer's grams, the motor's datasheet, the friction, the train's
+efficiency), and whether it is this robot's number or a rule any project wants.
 
 ## Seeing it: `rh viewer`
 

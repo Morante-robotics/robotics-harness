@@ -4,6 +4,18 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 
 ## Unreleased
 
+### Added
+- **Testing on the real robot** (pipeline step 14 of `step-coordinator`): the tests after assembly go in stages,
+  each with its «stop if» (unpowered, first power off the table, first walk), carried by the kit or the manual's
+  «First run» (`project-documenter`). Then **calibrating, optional**: offered once after the first walk.
+- `WALK["measured"]` (`{key: (value, source)}`): what was read on the real robot. The weighed mass (`mass_g`) scales
+  every computed mass to it and a measured `friction` replaces the literature value in the model; a measured
+  `speed_mm_s` and `stride_mm_per_turn` are set next to the simulation's. Check 21 WARNs when one is more than 25 %
+  off the model (a lesson for step-close) and says which inputs are measured.
+- `rh walk <spec> --compare`: only the simulation next to `WALK["measured"]`; exit 1 when a value is off.
+- Both from the third stage of DeepMind's physics-verified robots (a simulation calibrated on the hardware) and
+  their hardware-design plugin's staged checks, which the harness lacked.
+
 ### Fixed
 - An STL is stale when its sources' contents changed, not their dates: `B.export` writes
   `out/<part>.sources.json` (sha256 of the STL, its `build.py` and the shared CAD modules) and `rh verify` compares
@@ -11,6 +23,10 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
   STL counted as stale, forcing a full rebuild of identical parts.
 
 ### Changed
+- Simulation inputs are «never asked of the owner before printing» (was: never asked): after the first walk,
+  calibrating is offered once and may be declined.
+- Roadmap: what DeepMind's robotics plugins offer each domain to come (electronics, locomotion, servo safety), and
+  the ideas studied and left out until a real failure asks for them.
 - step-coordinator «Asking the owner»: every candidate reaches the owner's choice, and none is ruled out on a
   model or test that cannot represent it (it is «not evaluated yet», with how it would be). From Spider-Bot: the
   cam leg could only be judged by printing a pair, and a simulation that could not model it nearly dropped it.

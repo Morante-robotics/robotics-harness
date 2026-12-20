@@ -1,6 +1,7 @@
 """Check 21 «walk»: the robot walks a few seconds on a table in MuJoCo (model: `sim/mjcf.py`).
 
     rh walk cad/robot/verify.py [--seconds 4] [--json walk.json] [--reverse]
+    rh walk cad/robot/verify.py --compare      # after the robot is built: the simulation next to the real robot
 
 What it answers, which the 24-pose kinematic sweep (check 2) cannot:
   * does it walk forward, how fast (mm/s) and how far per crank turn, against the quasi-static stride of the same
@@ -18,6 +19,11 @@ here are the sweep's question asked at every degree. The inputs are computed, no
 printed parts weigh what the slicer lays down for them (the plates in print/robot/), the bought parts their makers'
 datasheets, the motor's line its sellers' figures; the foot friction and the printed train's efficiency are literature
 values. The report says so («computed»); the real robot walking is the comparison.
+
+Calibrating, optional (docs/method/simulation.md «Calibrating»): once the robot walks, what was read on it goes in
+WALK["measured"]. The weighed mass and a measured friction replace their estimates in the model (`sim/mjcf.py`);
+the measured speed and stride are compared with the simulation's, within TOL. A larger gap is a WARN here and a
+lesson for step-close (which estimate was wrong?); `--compare` prints the table and exits 1 on it.
 
 The mechanism class is a crank walker: one motor, a gear train, cranks, and legs whose pin rides on a crank (see
 `sim/mjcf.py`). Other mechanisms (servo legs, wheels, arms) add their own model and gate: docs/method/simulation.md.
@@ -41,6 +47,7 @@ MARGIN_FAIL = 1.0       # FAIL under it: the motor stalls in the walk
 MARGIN_WARN = 1.5       # WARN under it: an estimate this close is no margin
 FOOT_R = 10.0           # mm: a leg's floor contact within this of its foot point is the foot
 SCREEN_DEG = 1.0        # part-part screening: one state per degree of crank over one turn
+TOL = 0.25              # sim vs real: a measured value further than this (relative) from the model is a lesson
 BIN_DEG = 3.0           # hull hits are confirmed on the real meshes once per pair per BIN_DEG of crank
 
 
@@ -249,7 +256,9 @@ def run(spec, meshes, seconds=None, cache=None, reverse=False, screen=True):
         rpm_min=float(abs(rec["rpm"][on]).min()) if on.any() else 0.0, free_rpm=float(w["motor"]["free_rpm"]),
         pin_err_max_mm=float(rec["pin_err"][on].max()) if on.any() else 0.0,
         floor={k: {"share": v[0] / max(1, len(t)), "depth_mm": v[1]} for k, v in rec["floor"].items()},
-        efficiency=eff, friction=float(w.get("friction", MX.MU_TABLE.value)),
+        efficiency=eff, friction=MX.friction(w)[0], friction_source=MX.friction(w)[1],
+        mass_computed_g=round(md.mass_computed_g, 1) if md.mass_computed_g else None,
+        measured={k: list(v) for k, v in MX.measured(w).items()},
         masses=[(n, round(g, 2), s) for n, g, s in md.masses])
     res["quasi_static_mm_per_turn"] = quasi_static(model, spec, md)
     res["toy_leg_mm_per_turn"] = reference_stride(w)
@@ -263,13 +272,42 @@ def run(spec, meshes, seconds=None, cache=None, reverse=False, screen=True):
     return res
 
 
+def compare(res):
+    """Rows (what, sim, real, source, relative gap, within TOL) for every WALK["measured"] value that can be set next
+    to the model: the weighed mass against the computed one, the measured speed and stride against the simulation's."""
+    m = res.get("measured") or {}
+    rows = []
+    sims = {"mass_g": ("mass (g)", res.get("mass_computed_g")),
+            "speed_mm_s": ("speed forward (mm/s)", res["speed_mm_s"]),
+            "stride_mm_per_turn": ("stride (mm per crank turn)", res["stride_mm_per_turn"])}
+    for k, (what, sim) in sims.items():
+        if k in m and sim is not None:
+            real, src = m[k]
+            gap = (sim - real) / abs(real) if real else float("inf")
+            rows.append(dict(key=k, what=what, sim=float(sim), real=float(real), source=src, gap=gap,
+                             ok=abs(gap) <= TOL))
+    return rows
+
+
+def compare_lines(rows):
+    out = [f"  sim vs real (within {TOL:.0%}):"]
+    for r in rows:
+        out.append(f"    {r['what']:28s} sim {r['sim']:8.1f}  real {r['real']:8.1f}  {r['gap']:+5.0%}  "
+                   f"{'ok' if r['ok'] else 'OFF'}  ({r['source']})")
+    return out
+
+
 def report(res, rep):
     """Check 21 lines into a cad_verify Report."""
     est = "computed"
     q, toy = res["quasi_static_mm_per_turn"], res.get("toy_leg_mm_per_turn")
-    rep.lines.append(f"  inputs (computed from the sliced plates and datasheets, not measured on the robot): robot "
-                     f"{res['mass_g']:.0f} g, foot friction {res['friction']:.2f} (literature), motor stall {res['stall_Nmm']:.0f} N mm and {res['free_rpm']:.0f} rpm free, "
-                     f"printed train {res['efficiency']:.0%} efficient (literature)")
+    m = res.get("measured") or {}
+    mass = (f"robot {res['mass_g']:.0f} g (weighed: {m['mass_g'][1]})" if "mass_g" in m else
+            f"robot {res['mass_g']:.0f} g (computed from the sliced plates and datasheets, not measured)")
+    rep.lines.append(f"  inputs: {mass}, foot friction {res['friction']:.2f} "
+                     f"({res.get('friction_source', 'literature, not measured')}), motor stall {res['stall_Nmm']:.0f} N mm "
+                     f"and {res['free_rpm']:.0f} rpm free (its sellers' figures), printed train {res['efficiency']:.0%} "
+                     f"efficient (literature)")
     walk = (f"{res['speed_mm_s']:.1f} mm/s forward ({est}), {res['stride_mm_per_turn']:.1f} mm per crank turn at "
             f"{res['crank_rpm']:.0f} rpm; the legs' quasi-static stride {q:.1f} mm/turn"
             + (f", reference {toy:.1f} mm/turn" if toy else "")
@@ -314,6 +352,16 @@ def report(res, rep):
                          f"sweep's poses; {how})")
         else:
             rep.ok(f"walk: no part touches another between the sweep's poses ({how})")
+    rows = compare(res)
+    if rows:
+        rep.lines.extend(compare_lines(rows))
+        off = [r for r in rows if not r["ok"]]
+        if off:
+            rep.warn("walk: the model does not match the robot: " + "; ".join(
+                f"{r['what']} sim {r['sim']:.1f}, real {r['real']:.1f} ({r['gap']:+.0%})" for r in off)
+                + ": a lesson for step-close (which estimate was wrong?)")
+        else:
+            rep.ok(f"walk: the model matches the robot within {TOL:.0%} ({', '.join(r['key'] for r in rows)})")
     rep.lines.append(f"  sim {res['seconds']:.1f} s simulated in {res['sim_wall_s']:.0f} s; pin-to-leg error "
                      f"{res['pin_err_max_mm']:.3f} mm (the joints' softness)")
 
@@ -346,10 +394,21 @@ def main():
     ap.add_argument("--json", default=None)
     ap.add_argument("--reverse", action="store_true", help="motor wired the other way (the check must FAIL)")
     ap.add_argument("--no-screen", action="store_true", help="skip the part-part screening")
+    ap.add_argument("--compare", action="store_true",
+                    help='only the simulation next to WALK["measured"]: exit 1 when a value is off by more than TOL')
     a = ap.parse_args()
     spec, meshes = MX.load(a.spec)
     d = os.path.dirname(os.path.abspath(a.spec))
-    res = run(spec, meshes, a.seconds, os.path.join(d, "out", "mjcf", "hulls"), a.reverse, not a.no_screen)
+    if a.compare and not set(MX.measured(spec.WALK)) & {"mass_g", *MX.MEASURED_OBSERVED}:
+        print('nothing to compare: WALK["measured"] has no mass_g, speed_mm_s or stride_mm_per_turn '
+              "(docs/method/simulation.md «Calibrating»)")
+        sys.exit(2)
+    res = run(spec, meshes, a.seconds, os.path.join(d, "out", "mjcf", "hulls"), a.reverse,
+              not (a.no_screen or a.compare))
+    if a.compare:
+        rows = compare(res)
+        print("\n".join(compare_lines(rows)))
+        sys.exit(0 if all(r["ok"] for r in rows) else 1)
     rep = CV.Report()
     rep.head("21 walk")
     report(res, rep)

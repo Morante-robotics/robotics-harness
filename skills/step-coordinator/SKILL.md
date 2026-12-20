@@ -120,8 +120,21 @@ Return:           PASS / FAIL / NEEDS_INFO, ≤ 30 lines
 | 11 | design-reviewer | pre-print gate | APPROVE |
 | 12 | project-documenter | KIT mode: the assembly manual updated (a step kit only for coupons and tests) | 0 MISSING |
 | 13 | coordinator → owner | «print» + the kit (its link) | — |
-| 14 | owner | prints, assembles, measures, films | — |
+| 14 | owner, with the kit | prints, assembles, then the staged tests below; calibrating only if they say yes | each stage's «stop if» |
 | 15 | project-documenter | ENTRY mode: build-log entry, then the step-close skill | their go-ahead to commit |
+
+**Testing on the real robot (step 14).** The kit (or the manual's «First run») carries the tests in stages, each
+with what to look at and its «stop if»; a stop goes back with photos and measurements («Checking and learning»).
+1. **Unpowered**: every part goes in as the kit says; the mechanism turns by hand through a whole cycle (a gear
+   train only before its geared motor goes in). Stop if anything binds or must be forced.
+2. **First power, off the table** (legs or wheels in the air): it turns the walking way, nothing scrapes, the motor
+   and the battery are not warm after a minute. Stop if it turns backwards, stalls, smells or heats.
+3. **First walk** on the table, filmed. Stop if it tips, a part comes off or it does not go forward.
+4. **Calibrating, optional**, after the first walk: offered once, in one line, with its cost (weigh the robot, time
+   50 cm, count crank turns in the video: about 10 min). A no is written in the entry and not asked again in the
+   step; the simulation stays «estimated». A yes: readings to `measurements.csv` and the spec's `WALK["measured"]`,
+   then `rh walk <spec> --compare`; a value off the model is a lesson for step-close (which estimate was wrong?).
+Stages that do not apply are skipped (no power in the robot: no stage 2; a coupon has its own test steps).
 
 Mesh parts: step 1 is `rh rounds init --mesh`, step 5 is `mesh-to-cad`, skip 2–4. A small fix: skip 2–4. N1: steps 1,
 2, 5–8. **Whatever is printed passes step 11**, however small the round.
@@ -154,7 +167,9 @@ and hours).
 - Full check once, at the end; while working `--smoke` (`--quick` when a moving part changed). A build or check over
   `[compute] budget_s` is a bug to fix, never to wait out.
 - Strength (check 20) and walking (check 21) are gates; their inputs are computed from the sliced plates and
-  datasheets, never asked of the owner. The owner's tests on the robot are the comparison.
+  datasheets, never asked of the owner before printing. After the first walk, calibrating is offered once (step 14,
+  optional): measured values replace the estimates (`WALK["measured"]`) and `rh walk --compare` sets the model
+  next to the robot.
 - When something fails in the owner's hands: photos and measurements first; a measured value goes to `cad/fits.py`;
   a failure code could catch becomes an `rh verify` check (a judgement: a row in `cad-rules.md` §0); re-enter at
   step 5.

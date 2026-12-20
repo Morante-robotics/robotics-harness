@@ -17,8 +17,11 @@ flowchart LR
   H --> I[Plate<br/>rh plate]
   I --> J[Pre-print review]
   J --> K[Workshop kit]
-  K --> L((Owner prints,<br/>assembles, measures))
-  L --> M[Build-log entry]
+  K --> L((Owner prints,<br/>assembles))
+  L --> T[Tests in stages<br/>each with its stop-if]
+  T -.->|optional| Q[Calibrate<br/>rh walk --compare]
+  T --> M[Build-log entry]
+  Q --> M
   M --> N[Step close<br/>lessons → checks]
   N -.->|harness lessons| O[(robotics-harness)]
 ```
@@ -34,7 +37,7 @@ flowchart LR
 | Plater | `print-plater`: orientation, least support, grams and hours | changes geometry |
 | Documenter | `project-documenter`: kits before a print, the build log after | invents a number |
 | Optimizer | `optimizer`: once per closed step, measured savings only | applies what the owner did not pick |
-| Owner | looks, scale, money, features, print order, closing phases | is asked what a check can answer |
+| Owner | looks, scale, money, features, print order, closing phases; prints, assembles, tests | is asked what a check can answer, or to measure before printing |
 
 ## The rules that make it work
 
@@ -44,6 +47,9 @@ flowchart LR
   written down in the same turn (`datasheet.md` §0, the intervention log).
 - **Top-down**: size from measured minimums, then motion, then simplify; looks first (N1 form before N2 print);
   the whole robot before any part is printed.
+- **Test in stages, calibrate if wanted.** After assembly the robot is tested unpowered, then powered off the table,
+  then walking, each stage with its «stop if». Calibrating the simulation on the real robot (weigh it, time it) is
+  offered once and may be declined; measured values replace the estimates.
 - **Fast loops**: any build or check over the time budget is a bug; `--smoke` after every fix, the full check once.
 - **Every failure becomes a check.** A print that fails in the owner's hands is measured, the value goes to
   `fits.py`, and what code could have caught becomes a check. At step close, the lessons any project would want go

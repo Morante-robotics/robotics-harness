@@ -61,7 +61,7 @@ flowchart TB
   end
   subgraph build["2 · Build: you print and assemble"]
     direction LR
-    P["Print plates<br/>least support"] --> R["Review<br/>fresh eyes"] --> K["Workshop kit<br/>one page per step"] --> Y(("Print and<br/>assemble"))
+    P["Print plates<br/>least support"] --> R["Review<br/>fresh eyes"] --> K["Workshop kit<br/>one page per step"] --> Y(("Print and<br/>assemble")) --> T["Test in stages<br/>calibrate: optional"]
   end
   subgraph learn["3 · Learn: every failure becomes a check"]
     direction LR
@@ -72,6 +72,8 @@ flowchart TB
 
 - **Gates are code**: plans are validated, designs are checked, rounds are scored with explicit caps.
 - **Only product questions reach you** (looks, scale, money, features, print order), all at once, with pictures.
+- **Tested in stages on the real robot**, each stage with its «stop if»; calibrating the simulation on it is offered,
+  never required.
 - **Every failure becomes a check**, in the project or, when any project would want it, in the harness.
 
 More: [docs/workflow.md](docs/workflow.md) · the design method [docs/method/cad.md](docs/method/cad.md) ·

@@ -50,6 +50,12 @@ cover: coupons, tests, measurements.
    kit, the plate picture and the slicer agree. A gear train is turned by hand only before its geared motor goes in,
    and after that only under power: turning it through the motor's gearbox feels like a jam even when the train is
    fine.
+   **Tests in stages** (step-coordinator «Testing on the real robot»): when the print ends in a robot or mechanism
+   that moves, the kit carries them — in the manual as `first_run`, in a step kit as an `extra` block «Tests, in
+   order» — each stage with what to look at and its «stop if»: unpowered (goes in, turns by hand), first power off
+   the table, first walk filmed; the stages that do not apply are left out. Last, an `extra` block «Calibrating
+   (optional)»: weigh the robot, time 50 cm, count crank turns in the video, and where each reading goes
+   (`measurements.csv`).
 2. Run `uv run rh kit <spec> kits/<NN-step> --notes kits/<NN-step>/notes.json` until it prints `complete` (0
    MISSING). A MISSING line the reports cannot fill is `NEEDS_INFO`; a missing spec field (hardware `label`, `MARKS`,
    `MEASURE`) goes back to the caller for the cad-fixer: never invent sizes or marks.
@@ -120,6 +126,9 @@ the robot move.
 
 - A caliper reading or fit trial → a row in `measurements.csv`; a result that changes a fit → propose the
   `cad/fits.py` change, never edit it.
+- A calibrating reading (the robot weighed, its speed, its stride per crank turn) → a row in `measurements.csv`
+  and, in the return, the `WALK["measured"]` entry to add, `(value, source)`; the coordinator adds it and runs
+  `rh walk --compare`. The owner declined calibrating → one line in the entry: the simulation stays «estimated».
 - Hardware the owner has or bought → its **Have** count in `hardware.md`.
 - A print plate is committed once, for the version printed.
 
