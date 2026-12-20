@@ -14,7 +14,7 @@ the leg slides through a pivot on the body. `rh mjcf` builds its MuJoCo model fr
 | `cranks` | `{part: {"centre": (y, z), "axis": [-1, 0, 0]}}`: a hinge each |
 | `gears` | `{part: {"centre", "ratio", "with"}}`: hinges tied to the first crank by the real tooth ratio (one degree of freedom) |
 | `legs` | `{part: {"pivot", "pin", "crank", "pose0"}}`: gimbal at the pivot, slide along the leg, pin held on the crank pin |
-| `motor` | `{"part", "stall", "free_rpm", "rotor", "gearbox"}`: a geared DC motor as its torque-speed line |
+| `motor` | `{"part", "stall", "free_rpm", "rotor", "gearbox"}`: a geared DC motor as its torque-speed line; `"volt"` (optional) its supply voltage, for the viewer's slider |
 | `mass` | bought parts' grams with their source |
 | `sliced` | the sliced plates: printed parts weigh what the slicer lays down |
 | `forward`, `scale`, `friction`, `train_efficiency`, `reference_stride`, `name` | the walk's direction, scale, table friction, the printed train's efficiency, a reference stride to compare with, the model's name |
@@ -28,6 +28,21 @@ and marked «estimated» until the real robot is weighed and its motor measured.
 Worked example: [spider-bot-replica](https://github.com/Morante-robotics/spider-bot-replica) (`cad/robot/verify.py`
 `WALK`, `sim/`), the project this gate was built for. The harness has no crank-walker example of its own yet: the
 walk gate's tests live in that repo (see [roadmap](../roadmap.md)).
+
+## Seeing it: `rh viewer`
+
+`rh viewer cad/robot/verify.py` writes a web page that runs the same MuJoCo model in the browser (MuJoCo's official
+WebAssembly build, the Python pin's version): the robot walks, can be pushed with the mouse or a finger, slowed down,
+run on another floor (wood, the model's friction; glass and carpet, estimated) or motor voltage, and stopped at any of
+the 24 crank poses. Every part is its real STL; the FAIL rows of the design's `rh verify` report, and its fit
+warnings (checks 2 and 9), are numbered markers that follow their part as it walks.
+
+Nothing in the page belongs to one robot: the parts' names are `LABELS["en"]`, their colours `PRINT_COLOUR`, the
+shells «See inside» hides are the printed parts of `OPENINGS["parts"]`, the moving parts are `WALK`'s, the voltage is
+`WALK["motor"]["volt"]` (else a percentage of the rated one), the title `[project] name`. The page needs http
+(`python3 -m http.server --directory <out>`); the template's CI builds it on every push to main and `viewer.yml`
+serves it on GitHub Pages with the kits. `rh viewer --smoke` checks in node that the browser's engine walks the robot
+as Python's MuJoCo does, and that the crank table's poses hold the model's constraints.
 
 ## How a new mechanism joins
 

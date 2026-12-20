@@ -3,7 +3,8 @@
     rh mjcf cad/robot/verify.py [--out cad/robot/out/mjcf]
     rh mjcf cad/robot/verify.py --publish sim/mujoco     # the shared model, locally
 
-Writes robot.xml (and nothing else: the collision hulls are inline) and prints the masses. --publish writes the model
+Writes robot.xml (and nothing else: the collision hulls are inline) and prints the masses. Parts are coloured by
+PRINT_COLOUR (bought parts grey). --publish writes the model
 that is shared (sim/mujoco/robot.xml): the same physics, the real parts shown (meshes/<part>.stl) and the
 collision hulls hidden (group 3) and masses.json. A project's CI can make it on every push and publish it
 as a release; it is not kept in git. The mechanism comes from
@@ -17,7 +18,8 @@ the spec's WALK dict (the project's verify.py builds it from its own layout and 
             a gimbal at the pivot P (yaw about z, pitch about the level sideways axis), a slide along the leg, and its
             pin point held on the crank pin (MuJoCo «connect»): the leg's line always passes through P and A
   motor     {"part": "pinion", "stall": N mm, "free_rpm": rpm, "rotor": kg m², "gearbox": N}: a geared DC motor as its
-            torque-speed line, torque = stall * (1 - speed / free speed), on the pinion's joint
+            torque-speed line, torque = stall * (1 - speed / free speed), on the pinion's joint; "volt" (optional):
+            its supply voltage, for `rh viewer`'s slider
   mass      {part: (grams, source)} for bought parts (cad/cots/, their makers' datasheets); screws are their volume x
             steel density (cots/m3.py DENSITY)
   sliced    the sliced plates (e.g. print/robot/*.3mf): each printed part weighs its volume x the density the slicer gives
@@ -222,14 +224,14 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None):
                 nm = f"{n}~{k}"
                 lines_asset.append(f'<mesh name="{nm}" vertex="{fmt((V - origin) * MM)}" face="{fmt(F)}" '
                                    f'inertia="shell"/>')
-                out.append(f'<geom name="{nm}" type="mesh" mesh="{nm}" rgba="{rgba(n)}"{hidden}/>')
+                out.append(f'<geom name="{nm}" type="mesh" mesh="{nm}" rgba="{rgba(n, spec)}"{hidden}/>')
                 md.geom_part.append(n)
             if visual is not None:
                 v = m.copy()
                 v.apply_translation(-np.asarray(origin, float))
                 visual[n] = v
                 lines_asset.append(f'<mesh name="{n}" file="meshes/{n}.stl" scale="{MM} {MM} {MM}" inertia="shell"/>')
-                out.append(f'<geom name="{n}" type="mesh" mesh="{n}" rgba="{rgba(n)}" contype="0" conaffinity="0" '
+                out.append(f'<geom name="{n}" type="mesh" mesh="{n}" rgba="{rgba(n, spec)}" contype="0" conaffinity="0" '
                            f'group="1"/>')
                 md.geom_part.append(n)
         return out
@@ -403,13 +405,16 @@ def part_poses(model, data, md, parts):
     return out
 
 
-def rgba(n):
-    if n.startswith("leg-") and not n.startswith("leg-post"):
-        return "0.8 0.2 0.2 1"
-    if n in ("body",):
-        return "0.85 0.25 0.25 0.6"
-    if n == "base":
-        return "0.2 0.3 0.8 1"
+def rgba(n, spec):
+    """A part's colour in the model: its filament (PRINT_COLOUR, as the figures draw it), a bought part grey, any other
+    printed part a neutral yellow."""
+    from robotics_harness.core.figures import PRINT_HEX
+    c = getattr(spec, "PRINT_COLOUR", {}).get(n)
+    if c:
+        h = PRINT_HEX.get(c, c).lstrip("#")
+        return " ".join(f"{int(h[i:i + 2], 16) / 255:.3g}" for i in (0, 2, 4)) + " 1"
+    if spec.PARTS.get(n, {}).get("hardware"):
+        return "0.6 0.6 0.6 1"
     return "0.9 0.8 0.2 1"
 
 
@@ -418,6 +423,25 @@ def load(spec_path):
     import robotics_harness.cad.verify as CV
     spec = CV.load_spec(spec_path)
     return spec, CV.load_meshes(spec, spec_path)
+
+
+def write_model(md, out, visual=None):
+    """Write build()'s model into folder `out` and return the XML's path, robot.xml. With `visual` (the --publish model,
+    from build(..., visual=...)) the real parts go to meshes/<part>.stl and stale ones are removed. `rh viewer` writes
+    its model through this too."""
+    os.makedirs(out, exist_ok=True)
+    xml = os.path.join(out, "robot.xml")
+    if visual is not None:
+        mdir = os.path.join(out, "meshes")
+        os.makedirs(mdir, exist_ok=True)
+        for f in os.listdir(mdir):
+            if f.endswith(".stl") and f[:-4] not in visual:
+                os.remove(os.path.join(mdir, f))
+        for n, v in visual.items():
+            v.export(os.path.join(mdir, f"{n}.stl"))
+    with open(xml, "w") as f:
+        f.write(md.xml)
+    return xml
 
 
 def main():
@@ -433,18 +457,7 @@ def main():
     spec, meshes = load(a.spec)
     visual = {} if a.publish else None
     md = build(spec, meshes, cache=os.path.join(a.out or spec_out, "hulls"), visual=visual)
-    os.makedirs(out, exist_ok=True)
-    xml = os.path.join(out, "robot.xml")
-    if a.publish:
-        mdir = os.path.join(out, "meshes")
-        os.makedirs(mdir, exist_ok=True)
-        for f in os.listdir(mdir):
-            if f.endswith(".stl") and f[:-4] not in visual:
-                os.remove(os.path.join(mdir, f))
-        for n, v in visual.items():
-            v.export(os.path.join(mdir, f"{n}.stl"))
-    with open(xml, "w") as f:
-        f.write(md.xml)
+    xml = write_model(md, out, visual)
     import mujoco
     m = mujoco.MjModel.from_xml_path(xml)
     print(f"robot.xml: {m.nbody} bodies, {m.ngeom} geoms, {m.njnt} joints, {m.neq} equalities")

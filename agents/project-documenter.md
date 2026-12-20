@@ -102,15 +102,17 @@ embedded; pass `--embed` only for a one-file copy to send.
 
 ## 4b. ENTRY mode: generated outputs
 
-The assembly manual and every output the project declares in `harness.toml` `[outputs.<name>]` (a 3D viewer, a
-published model) are remade at milestones, not per CAD change:
+The assembly manual and every output the project declares in `harness.toml` `[outputs.<name>]` are remade at
+milestones, not per CAD change. The MuJoCo model and the live viewer (`rh viewer`) are not: CI builds and publishes
+them from every push to main, never regenerate or commit them; link the Pages viewer where a reader would want to see
+the robot move.
 
 1. **When:** `uv run rh fresh check` says `STALE <name>` (the CAD, `fits.py`, a verify result, the plates or the
    notes changed) or `UNTOLD` (a kit or inbox files with no entry). They are made again in every ENTRY and KIT that
    leaves them stale, and committed with it: CI and the pre-commit hook refuse a milestone commit with a stale one.
 2. **Run** each output's `make` command from `rh fresh check` until it succeeds; an error is reported in your
    return, not fixed in CAD.
-3. **Edit** only an output's sources (e.g. a viewer's page template), never its generated files.
+3. **Edit** only an output's sources, never its generated files.
 4. **Stage** the regenerated files with the entry's; `rh fresh check` must say `ok`. Say in the return what was
    regenerated, or why not.
 

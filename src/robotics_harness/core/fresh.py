@@ -37,12 +37,12 @@ ROOT = config.project_root()
 CAD = ["cad/*.py", "cad/*/*.py", "cad/*/spec.json", "cad/cots/*.py"]
 
 # Generated documents kept current per milestone. The assembly manual is the harness's own; a project adds more
-# (a 3D viewer, a published model) in harness.toml, each with the file that stamps it, the command that makes it and
+# (a bill of materials, a poster) in harness.toml, each with the file that stamps it, the command that makes it and
 # the inputs it is made from:
-#   [outputs.viewer]
-#   stamp = "viewer/sources.json"
-#   make = "uv run python viewer/src/export.py"
-#   inputs = ["cad/robot/verify-result.txt", "viewer/src/*"]     # CAD is always added
+#   [outputs.bom]
+#   stamp = "docs/bom-sources.json"
+#   make = "uv run python docs/src/bom.py"
+#   inputs = ["hardware.md", "docs/src/*"]     # CAD is always added
 # The manual is made from the whole robot's design, cad/<[project] robot>/ (default «robot»), and its plates.
 ROBOT = config.get("project", "robot", "robot") or "robot"
 TARGETS = {
