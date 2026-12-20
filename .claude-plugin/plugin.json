@@ -1,7 +1,7 @@
 {
   "name": "robotics-harness",
   "displayName": "Robotics Harness",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Agents, skills and a workflow that take a 3D-printed robot from a brief to a verified, printable, documented build: CAD in code, gates, blind looks judge, print plates, strength and MuJoCo checks.",
   "author": { "name": "Morante", "url": "https://github.com/Morante-robotics" },
   "homepage": "https://github.com/Morante-robotics/robotics-harness",

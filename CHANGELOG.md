@@ -2,7 +2,7 @@
 
 All notable changes, newest first. Versions follow [semantic versioning](docs/improving.md#versions).
 
-## Unreleased
+## 0.4.0 · 2026-12-20
 
 ### Added
 - `rh viewer`: the robot's MuJoCo model (the one `rh walk` checks) running live in the browser, from a spec with
