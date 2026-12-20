@@ -4,6 +4,12 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 
 ## Unreleased
 
+### Fixed
+- An STL is stale when its sources' contents changed, not their dates: `B.export` writes
+  `out/<part>.sources.json` (sha256 of the STL, its `build.py` and the shared CAD modules) and `rh verify` compares
+  through it; without a stamp it falls back to dates. From Spider-Bot: a merge rewrote the files unchanged and every
+  STL counted as stale, forcing a full rebuild of identical parts.
+
 ### Changed
 - step-coordinator «Asking the owner»: every candidate reaches the owner's choice, and none is ruled out on a
   model or test that cannot represent it (it is «not evaluated yet», with how it would be). From Spider-Bot: the

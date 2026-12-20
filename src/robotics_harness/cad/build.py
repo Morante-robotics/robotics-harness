@@ -115,6 +115,55 @@ FINE = os.environ.get("CAD_FINE") == "1"
 STL_TOL = {True: (0.02, 0.15), False: (0.05, 0.3)}
 
 
+# --- what an export was made from --------------------------------------------------------------------------------
+# Next to each STL, export() writes <name>.sources.json: the sha256 of the STL and of the files it was built from (the
+# design's build.py and the project's shared CAD modules). verify.stale() compares contents through it, so a checkout,
+# a merge or a copy that rewrites a file without changing it does not make every STL stale.
+def shared(design_dir):
+    """The project's shared CAD modules a design's build.py may import: cad/*.py (fits, dfm, a motion module…) and
+    cad/cots/*.py, cad/ being the design folder's parent (the same files `rh fresh` hashes)."""
+    import glob
+    cad = os.path.dirname(os.path.abspath(design_dir))
+    return sorted(glob.glob(os.path.join(cad, "*.py")) + glob.glob(os.path.join(cad, "cots", "*.py")))
+
+
+def _sha(path):
+    import hashlib
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def sources(design_dir):
+    """{path relative to the design folder: sha256} of its build.py and the shared modules, as they stand now."""
+    d = os.path.abspath(design_dir)
+    build = os.path.join(d, "build.py")
+    files = ([build] if os.path.exists(build) else []) + shared(d)
+    return {os.path.relpath(f, d): _sha(f) for f in files}
+
+
+def stamp_path(stl):
+    return os.path.splitext(stl)[0] + ".sources.json"
+
+
+def stamp(stl):
+    """Record what the STL (in <design>/out/) was made from."""
+    import json
+    d = os.path.dirname(os.path.dirname(os.path.abspath(stl)))
+    with open(stamp_path(stl), "w") as f:
+        json.dump({"stl": _sha(stl), "sources": sources(d)}, f, indent=1, sort_keys=True)
+
+
+def stamped_sources(stl):
+    """The sources recorded for this very STL, or None (no stamp, or the stamp belongs to another STL file)."""
+    import json
+    try:
+        with open(stamp_path(stl)) as f:
+            rec = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return rec.get("sources") if rec.get("stl") == _sha(stl) else None
+
+
 def export(name, p, out, fine=None):
     """STEP (Onshape) and STL (printing) of part p into folder out, and its size."""
     from build123d import export_step, export_stl
@@ -125,6 +174,7 @@ def export(name, p, out, fine=None):
     tol, ang = STL_TOL[fine]
     export_stl(p, stl, tolerance=tol, angular_tolerance=ang)
     watertight(stl)
+    stamp(stl)
     bb = p.bounding_box()
     print(f"{name:22s} {bb.size.X:6.1f} × {bb.size.Y:6.1f} × {bb.size.Z:6.1f} mm  volume {p.volume / 1000:5.2f} cm³  {'fine' if fine else 'coarse'}")
 

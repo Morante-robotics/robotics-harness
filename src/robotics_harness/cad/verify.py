@@ -2177,21 +2177,26 @@ def render(spec, meshes, outdir):
 # ---------------------------------------------------------------- main
 
 def shared(design_dir):
-    """The project's shared CAD modules a design's build.py may import: cad/*.py (fits, dfm, a motion module…) and
-    cad/cots/*.py, cad/ being the design folder's parent (the same files `rh fresh` hashes)."""
-    import glob
-    cad = os.path.dirname(os.path.abspath(design_dir))
-    return sorted(glob.glob(os.path.join(cad, "*.py")) + glob.glob(os.path.join(cad, "cots", "*.py")))
+    """The project's shared CAD modules (cad/build.py `shared`)."""
+    from robotics_harness.cad import build as B
+    return B.shared(design_dir)
 
 
 def stale(stl):
-    """The sources an exported STL is older than: its design's build.py (the folder that holds its out/) and the
+    """The sources an exported STL is out of date with: its design's build.py (the folder that holds its out/) and the
     project's shared CAD modules. Checks measure the parametric model through its export, so an export older than its
-    model would measure a design that no longer exists (2026-11-20)."""
+    model would measure a design that no longer exists (2026-11-20). With the export's stamp (<name>.sources.json,
+    B.export) the contents are compared: a file rewritten unchanged (a checkout, a merge) is not a change (Spider-Bot,
+    2026-12-20: a merge made all 59 STLs «older» and forced an 8-minute rebuild of identical parts). Without one, dates."""
+    from robotics_harness.cad import build as B
     d = os.path.dirname(os.path.dirname(os.path.abspath(stl)))
     build = os.path.join(d, "build.py")
     if not os.path.exists(build):
         return []
+    rec = B.stamped_sources(stl)
+    if rec is not None:
+        now = B.sources(d)
+        return sorted([f for f, h in now.items() if rec.get(f) != h] + [f for f in rec if f not in now])
     t = os.path.getmtime(stl)
     return [os.path.relpath(f, d) for f in [build] + shared(d) if os.path.getmtime(f) > t]
 

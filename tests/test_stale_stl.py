@@ -42,3 +42,36 @@ def test_no_build(tmp_path):
     stl = tmp_path / "out" / "a.stl"
     stl.write_text("solid a\nendsolid a\n")
     assert cad_verify.stale(str(stl)) == []
+
+
+def test_rewritten_unchanged_is_not_stale(tmp_path):
+    """Spider-Bot, 2026-12-20: a merge rewrote build.py and the shared modules with the same contents but a new date, and
+    every STL counted as stale (an 8-minute rebuild of identical parts). With the export's stamp the contents decide."""
+    from robotics_harness.cad import build as B
+    stl, build = _design(tmp_path)
+    B.stamp(str(stl))
+    os.utime(build, (200, 200))
+    os.utime(tmp_path / "cad" / "fits.py", (200, 200))
+    assert cad_verify.stale(str(stl)) == []
+
+
+def test_changed_with_a_stamp_is_stale(tmp_path):
+    from robotics_harness.cad import build as B
+    stl, build = _design(tmp_path)
+    B.stamp(str(stl))
+    build.write_text("# model, changed\n")
+    os.utime(build, (10, 10))                       # even dated before the STL: the contents changed
+    assert cad_verify.stale(str(stl)) == ["build.py"]
+    (tmp_path / "cad" / "dfm.py").write_text("Y = 2\n")   # a new shared module
+    assert os.path.join("..", "dfm.py") in cad_verify.stale(str(stl))
+
+
+def test_stamp_of_another_stl_falls_back_to_dates(tmp_path):
+    """A stamp written for a different STL (the file replaced since) proves nothing: dates decide again."""
+    from robotics_harness.cad import build as B
+    stl, build = _design(tmp_path)
+    B.stamp(str(stl))
+    stl.write_text("solid b\nendsolid b\n")
+    os.utime(stl, (100, 100))
+    os.utime(build, (200, 200))
+    assert cad_verify.stale(str(stl)) == ["build.py"]
