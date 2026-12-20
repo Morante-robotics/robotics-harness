@@ -117,7 +117,8 @@ declares it in `STRENGTH = {"snaps", "gears", "hand", "orient", "fea"}`.
 
 Whether the whole robot walks, checked before printing (check 21 «walk», full check only; `rh walk <spec>` alone):
 MuJoCo walks the model of `rh mjcf` for a few seconds on a table. Today it covers one mechanism class, the **crank
-walker** (one motor, a gear train, cranks, legs on crank pins); the spec declares it in `WALK`. More in
+walker** (one motor, a gear train, cranks, legs on crank pins); the spec declares it in `WALK`. `rh viewer` runs
+the same model live in the browser, the check's warnings marked on their parts. More in
 [simulation.md](simulation.md).
 
 ## From a mesh

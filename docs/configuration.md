@@ -87,13 +87,16 @@ Relative paths are from the project root; `~` is expanded.
 
 ## `[outputs.<name>]`
 
-Generated documents kept current at milestones besides the assembly manual (a 3D viewer, a published model). `rh
+Generated documents kept current at milestones besides the assembly manual (a bill of materials, a poster). `rh
 fresh check` hashes their inputs and names the stale ones; the pre-commit hook and CI refuse a milestone commit (a
 plate, a kit, the build log) while one is stale.
 
 ```toml
-[outputs.viewer]
-stamp = "viewer/sources.json"              # written by the make command when it finishes
-make = "uv run python viewer/src/export.py"
-inputs = ["cad/robot/verify-result.txt", "viewer/src/*"]   # the project's CAD files are always added
+[outputs.bom]
+stamp = "docs/bom-sources.json"            # written by the make command when it finishes
+make = "uv run python docs/src/bom.py"
+inputs = ["hardware.md", "docs/src/*"]     # the project's CAD files are always added
 ```
+
+The MuJoCo model and the live viewer are not outputs: CI builds them on every push to main and publishes them
+(`rh mjcf --publish`, `rh viewer`, the template's `verify.yml` and `viewer.yml`); nothing to commit.

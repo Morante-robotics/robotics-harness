@@ -8,6 +8,13 @@ harness of [3dcodeverse](https://github.com/gaoypeng/3dcodeverse/tree/main/harne
 Version 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>). Changes: rewritten for build123d designs, mechanical gates
 (`rh verify`), product-only questions and exceptions recorded with the owner's reason.
 
+## The live viewer's engines (downloaded, not shipped)
+
+`rh viewer` downloads into the user's cache, each file checked by its sha256, and copies into the page it writes:
+[three.js](https://github.com/mrdoob/three.js) r147 (`three.min.js`, `OrbitControls`, `RoomEnvironment`,
+`BufferGeometryUtils`; MIT License) and [MuJoCo](https://github.com/google-deepmind/mujoco)'s WebAssembly build,
+npm `@mujoco/mujoco` 3.10.0 (Apache License 2.0). Neither is part of this repository or its wheel.
+
 ## text-to-cad (MIT)
 
 General FDM printing rules in `reference/cad-rules.md` §3.6 are taken from the printing reference of

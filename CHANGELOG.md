@@ -4,6 +4,30 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 
 ## Unreleased
 
+### Added
+- `rh viewer`: the robot's MuJoCo model (the one `rh walk` checks) running live in the browser, from a spec with
+  `WALK`. It walks, can be pushed, slowed down, run on another floor or motor voltage and stopped at any crank pose;
+  every part is its real STL, and the report's FAILs and fit warnings are markers that follow their part. Everything
+  it shows comes from the spec (`LABELS["en"]`, `PRINT_COLOUR`, `OPENINGS`, `WALK`, optional `WALK["motor"]["volt"]`)
+  and `[project] name`. `--smoke` checks in node that the browser's engine walks the robot as Python's MuJoCo does.
+  From the Spider-Bot replica, where a project-only version had been built.
+- `sim.mjcf.write_model()`: writes a built model (and, for the published one, its part meshes) into a folder.
+- Template CI: `verify.yml` keeps the collision hulls between runs and, on main, publishes the robot's MuJoCo model
+  and its viewer in the release `mujoco-latest` when `cad/<robot>/verify.py` has `WALK`; the new `viewer.yml` serves
+  the viewer and `kits/` on GitHub Pages.
+
+### Changed
+- The MuJoCo model colours each part by `PRINT_COLOUR` (bought parts grey); it coloured parts by one robot's part
+  names.
+- `[outputs.<name>]` examples no longer show a viewer: the viewer is built by CI, not committed.
+
+### Moving a project from 0.3.1
+1. `/plugin marketplace update morante-robotics`, `/plugin update robotics-harness@morante-robotics`.
+2. In `pyproject.toml` pin `…robotics-harness@v0.4.0`, then `uv sync`.
+3. Copy `.github/workflows/verify.yml` (set `DESIGNS` and `ROBOT` again) and the new `viewer.yml` from the template;
+   turn on GitHub Pages (Settings → Pages → Source «GitHub Actions») to serve the viewer and the kits.
+4. A project that kept its own viewer drops it for `rh viewer`; its model is now `robot.xml`.
+
 ### Fixed
 - The `install` workflow's tag run compared the installed plugin with the checkout, which also holds setup-uv's
   `.venv`: it failed on v0.3.1 though the plugin installed right. It now compares with `git archive` of the tag.
