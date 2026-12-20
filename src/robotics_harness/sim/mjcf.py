@@ -24,6 +24,10 @@ the spec's WALK dict (the project's verify.py builds it from its own layout and 
             steel density (cots/m3.py DENSITY)
   sliced    the sliced plates (e.g. print/robot/*.3mf): each printed part weighs its volume x the density the slicer gives
             it (grams of walls and infill over the volume sliced; print_report.object_masses)
+  measured  optional, after the robot is built (docs/method/simulation.md «Calibrating»): {key: (value, source)},
+            each read on the real robot. Inputs: "mass_g" (the robot weighed: every part's computed mass is scaled
+            so the total is this), "friction" (foot on the table). Observations `sim/walk.py` compares with the
+            simulation: "speed_mm_s", "stride_mm_per_turn"
 
 Collision: each part's convex hull, or its CoACD decomposition where one hull is too coarse (hull volume over
 HULL_RATIO x the part's); decompositions are cached in <out>/hulls by the mesh's hash. In the walking simulation only
@@ -31,7 +35,8 @@ the floor collides with the robot (the joints hold the mechanism); `sim/walk.py`
 for touching parts in motion.
 
 Units in the file are SI (m, kg, s); the robot frame (mm, z up, forward = -Y) scaled by 1e-3. Every number that is
-not measured on the real robot is marked «estimated» in the masses table and the report (`sim/walk.py`).
+not measured on the real robot is marked «estimated» in the masses table and the report (`sim/walk.py`); a
+WALK["measured"] value replaces its estimate and carries its own source.
 """
 import hashlib
 import os
@@ -54,6 +59,8 @@ HULL_RATIO = 1.3          # one hull is enough while its volume is at most this 
 SMALL = 300.0             # mm³: parts under this volume always get one hull (screws, LEDs, the shaft)
 COACD = dict(threshold=0.1, max_convex_hull=16, preprocess_resolution=30, mcts_iterations=60, mcts_nodes=12,
              mcts_max_depth=2, resolution=500)      # ~4 s a leg, ~30 s the body on the Mac (2026-12-18)
+MEASURED_INPUTS = ("mass_g", "friction")                  # WALK["measured"] keys that change the model
+MEASURED_OBSERVED = ("speed_mm_s", "stride_mm_per_turn")   # keys compared with the simulation (sim/walk.py)
 TINY = 1e-5               # kg: the gimbal's two massless links (MuJoCo needs a mass on a moving body)
 MM = 1e-3
 
@@ -109,6 +116,28 @@ def sliced(plates, parts):
                     out[nm] = (o["part_g"] / o["volume"], o["volume"], os.path.basename(pl))
         _SLICED[key] = out
     return _SLICED[key]
+
+
+def measured(w):
+    """WALK["measured"] as {key: (value, source)}, checked: known keys, a number and a source each."""
+    out = {}
+    for k, v in (w.get("measured") or {}).items():
+        if k not in MEASURED_INPUTS + MEASURED_OBSERVED:
+            raise ValueError(f'WALK["measured"]: unknown key {k!r} (known: {", ".join(MEASURED_INPUTS + MEASURED_OBSERVED)})')
+        if not (isinstance(v, (tuple, list)) and len(v) == 2 and str(v[1]).strip()):
+            raise ValueError(f'WALK["measured"]["{k}"]: (value, source), e.g. (312, "kitchen scale, 2026-12-22")')
+        out[k] = (float(v[0]), str(v[1]))
+    return out
+
+
+def friction(w):
+    """(foot friction, source): measured on the robot, else the spec's, else the literature value."""
+    m = measured(w)
+    if "friction" in m:
+        return m["friction"][0], f"measured: {m['friction'][1]}"
+    if "friction" in w:
+        return float(w["friction"]), "spec WALK[\"friction\"], not measured"
+    return MU_TABLE.value, "literature, not measured"
 
 
 def part_mass(name, mesh, spec):
@@ -189,6 +218,7 @@ class Model:
         self.masses = []         # (part, grams, source)
         self.feet = {}           # leg -> foot point in the leg body's frame (mm)
         self.z0 = 0.0            # chassis drop height (mm): the lowest foot 0.5 mm over the floor at pose 0
+        self.mass_computed_g = None  # the computed total, when WALK["measured"] gives the weighed one
 
 
 def build(spec, meshes=None, cache=None, geoms=True, visual=None):
@@ -236,6 +266,15 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None):
                 md.geom_part.append(n)
         return out
 
+    # ---- the robot weighed (WALK["measured"]["mass_g"]): every computed mass scaled to the weighed total
+    weighed = measured(w).get("mass_g")
+    scale, scale_src = 1.0, ""
+    if weighed and meshes is not None:
+        md.mass_computed_g = (sum(part_mass(n, meshes[n], spec)[0] for n in spec.PARTS)
+                              + sum(float(g) for g, _ in w.get("extra_mass", {}).values()))
+        scale = weighed[0] / md.mass_computed_g
+        scale_src = f" x {scale:.3f} (robot weighed {weighed[0]:.0f} g: {weighed[1]})"
+
     def props(parts):
         ps = []
         for n in parts:
@@ -243,19 +282,21 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None):
                 ps.append((1.0, md.origin.get(md.body_of.get(n), np.zeros(3)), np.eye(3) * 10.0))
                 continue
             g, _, src = part_mass(n, meshes[n], spec)
+            g, src = g * scale, src + scale_src
             md.masses.append((n, g, src))
             ps.append(mass_props(posed(n), g))
         return combine(ps)
 
     for extra, (g, src) in w.get("extra_mass", {}).items():
-        md.masses.append((extra, float(g), src))
+        md.masses.append((extra, float(g) * scale, src + scale_src))
 
     # ---- chassis
     md.geom_part.append("")                           # the floor is geom 0
     for n in fixed:
         md.body_of[n] = "chassis"
     ch = props(fixed)
-    ex = [(float(g), np.asarray(w["extra_at"], float), np.eye(3) * 1e-3) for g, _ in w.get("extra_mass", {}).values()]
+    ex = [(float(g) * scale, np.asarray(w["extra_at"], float), np.eye(3) * 1e-3)
+          for g, _ in w.get("extra_mass", {}).values()]
     ch = combine([ch] + ex) if ex else ch
     feet_z = [-100.0]
     for n, lg in w["legs"].items():
@@ -318,7 +359,7 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None):
     wfree = mo["free_rpm"] * 2 * np.pi / 60            # rad/s at the pinion
     act.append(f'<general name="motor" joint="{mo["part"]}" gainprm="{stall:.6g}" biastype="affine" '
                f'biasprm="0 0 {-stall / wfree:.6g}" ctrlrange="0 1"/>')
-    mu = w.get("friction", MU_TABLE.value)
+    mu = friction(w)[0]
     dt = w.get("timestep", 2.5e-4)
     md.xml = "\n".join([
         f'<mujoco model="{w.get("name", "robot")}">',
@@ -462,7 +503,8 @@ def main():
     m = mujoco.MjModel.from_xml_path(xml)
     print(f"robot.xml: {m.nbody} bodies, {m.ngeom} geoms, {m.njnt} joints, {m.neq} equalities")
     tot = sum(g for _, g, _ in md.masses)
-    print(f"mass {tot:.1f} g (computed: sliced plates and datasheets; nothing weighed)")
+    print(f"mass {tot:.1f} g " + (f"(weighed; computed {md.mass_computed_g:.1f} g, every part scaled)"
+                                   if md.mass_computed_g else "(computed: sliced plates and datasheets; nothing weighed)"))
     for n, g, src in sorted(md.masses, key=lambda r: -r[1]):
         print(f"  {n:16s} {g:7.2f} g  {src}")
     if a.publish:

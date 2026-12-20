@@ -55,3 +55,63 @@ def test_mass_properties_of_a_box_and_their_sum():
     M, C, II = mjcf.combine([(m, np.array([-5.0, 0, 0]), inertia), (m, np.array([5.0, 0, 0]), inertia)])
     assert M == 12 and np.allclose(C, 0)
     assert II[0, 0] == pytest.approx(2 * inertia[0, 0]) and II[1, 1] == pytest.approx(2 * (inertia[1, 1] + 6 * 25))
+
+
+# ---- calibrating (WALK["measured"]): optional, after the robot is built
+
+def test_without_measurements_the_inputs_say_not_measured():
+    _, _, text = verdict()
+    assert "not measured" in text and "sim vs real" not in text
+
+
+def test_a_weighed_robot_says_so():
+    _, _, text = verdict(measured={"mass_g": [130.0, "kitchen scale"]}, mass_g=130.0, mass_computed_g=120.0)
+    assert "weighed: kitchen scale" in text and "computed from the sliced plates" not in text
+
+
+def test_a_robot_that_walks_as_simulated_matches():
+    fails, warns, text = verdict(measured={"speed_mm_s": [9.0, "50 cm in 56 s"], "stride_mm_per_turn": [16.0, "video"]})
+    assert (fails, warns) == (0, 0) and "matches the robot" in text
+
+
+@pytest.mark.parametrize("measured, what", [
+    ({"speed_mm_s": [5.0, "50 cm in 100 s"]}, "speed forward"),           # half the simulated speed
+    ({"stride_mm_per_turn": [30.0, "video"]}, "stride"),
+])
+def test_a_robot_far_from_its_model_warns_and_is_a_lesson(measured, what):
+    fails, warns, text = verdict(measured=measured)
+    assert fails == 0 and warns == 1 and "does not match the robot" in text and what in text
+    assert not all(r["ok"] for r in walk.compare({**GOOD, "measured": measured}))
+
+
+def test_a_weighed_mass_far_from_the_computed_one_warns():
+    _, warns, text = verdict(measured={"mass_g": [180.0, "kitchen scale"]}, mass_g=180.0, mass_computed_g=120.0)
+    assert warns == 1 and "mass (g)" in text
+
+
+@pytest.mark.parametrize("bad", [{"weight": (100, "scale")}, {"mass_g": 100}, {"mass_g": (100, "")}])
+def test_measured_needs_known_keys_and_a_source(bad):
+    with pytest.raises(ValueError):
+        mjcf.measured({"measured": bad})
+
+
+def test_measured_friction_replaces_the_estimate():
+    assert mjcf.friction({}) == (mjcf.MU_TABLE.value, "literature, not measured")
+    mu, src = mjcf.friction({"friction": 0.5, "measured": {"friction": (0.42, "tilt test")}})
+    assert mu == 0.42 and "measured: tilt test" in src
+
+
+def test_the_weighed_mass_scales_every_part():
+    from types import SimpleNamespace
+    spec = SimpleNamespace(PARTS=["base", "crank"], WALK={
+        "axis": [-1, 0, 0], "cranks": {"crank": {"centre": (0.0, 10.0)}}, "gears": {}, "legs": {},
+        "motor": {"part": "crank", "stall": 30.0, "free_rpm": 100.0, "rotor": 1e-7, "gearbox": 100},
+        "mass": {"base": (80.0, "datasheet"), "crank": (20.0, "datasheet")}})
+    meshes = {"base": trimesh.creation.box((40, 40, 10)), "crank": trimesh.creation.box((5, 20, 20))}
+    md = mjcf.build(spec, meshes, geoms=False)
+    assert sum(g for _, g, _ in md.masses) == pytest.approx(100.0) and md.mass_computed_g is None
+    spec.WALK["measured"] = {"mass_g": (150.0, "kitchen scale")}
+    md = mjcf.build(spec, meshes, geoms=False)
+    assert md.mass_computed_g == pytest.approx(100.0)
+    assert sum(g for _, g, _ in md.masses) == pytest.approx(150.0)
+    assert all("robot weighed 150 g: kitchen scale" in src for _, _, src in md.masses)
