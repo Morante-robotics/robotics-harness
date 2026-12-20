@@ -2,7 +2,7 @@
 
 All notable changes, newest first. Versions follow [semantic versioning](docs/improving.md#versions).
 
-## Unreleased
+## 0.5.0 · 2026-12-20
 
 ### Added
 - **Testing on the real robot** (pipeline step 14 of `step-coordinator`): the tests after assembly go in stages,
@@ -30,6 +30,13 @@ All notable changes, newest first. Versions follow [semantic versioning](docs/im
 - step-coordinator «Asking the owner»: every candidate reaches the owner's choice, and none is ruled out on a
   model or test that cannot represent it (it is «not evaluated yet», with how it would be). From Spider-Bot: the
   cam leg could only be judged by printing a pair, and a simulation that could not model it nearly dropped it.
+
+### Moving a project from 0.4.0
+1. `/plugin marketplace update morante-robotics`, `/plugin update robotics-harness@morante-robotics`.
+2. In `pyproject.toml` pin `…robotics-harness@v0.5.0`, then `uv sync`.
+3. Rebuild the STLs once (`build.py` of each design) so they carry their `.sources.json` stamp; until then
+   `rh verify` judges them by dates, as before.
+4. Nothing else changes: `WALK["measured"]` is optional, and a spec without it reports as before.
 
 ## 0.4.0 · 2026-12-20
 
