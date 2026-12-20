@@ -58,3 +58,9 @@ PRINT_ORIENT = {"frame": np.eye(4), "block": np.eye(4), "cap": np.eye(4)}   # fl
 SECTIONS = [([0, 0, 0], [0, 1, 0])]
 LABELS = {"en": {"frame": "frame", "block": "block", "cap": "cap", "screw": "M3 screw"}}
 MEASURE = [{"part": "block", "what": "block in its window: side gap", "nominal": fits.WINDOW.side, "tol": 0.1}]
+# Behaviour in use (check 22, `rh sim`): what a coupon would otherwise be printed for. The block rattles in its
+# window (WINDOW 0.5 a side, RETAIN's play) and the cap keeps it in when the box is turned over and shaken
+SIM = {"scenarios": [{"name": "upside down and shaken", "why": "the cap holds the block in",
+                      "free": ["block"], "ground": ["frame", "cap", "screw"], "gravity": [0, 0, 1],
+                      "shake": {"axis": [1, 0, 0], "hz": 10, "mm": 2.0}, "seconds": 0.8,
+                      "limit": {"move_mm": 1.2, "turn_deg": 10}}]}

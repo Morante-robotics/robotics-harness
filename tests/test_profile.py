@@ -48,3 +48,22 @@ def test_local_file_wins_and_a_committed_local_path_fails_doctor(tmp_path):
 def test_doctor_help_does_not_run_doctor(tmp_path):
     p = rh("doctor", "--help", cwd=tmp_path)
     assert p.returncode == 0 and "usage: rh doctor" in p.stdout
+
+
+def test_an_empty_brief_warns_and_a_filled_one_does_not(tmp_path):
+    """2026-12-20: with no product brief, every design asked the owner again what only the brief could settle."""
+    (tmp_path / "harness.toml").write_text('[project]\nname = "x"\n')
+    assert "goal" in config.brief_gaps(config.load(str(tmp_path)))
+    p = rh("doctor", cwd=tmp_path, path="/usr/bin:/bin")
+    assert "WARN  [product] brief has gaps (goal, scale" in p.stdout
+    filled = "".join(f'{k} = "a value"\n' for k in config.BRIEF_KEYS)
+    (tmp_path / "harness.toml").write_text(f'[project]\nname = "y"\n[product]\n{filled}')
+    config._CACHE.clear()
+    assert config.brief_gaps(config.load(str(tmp_path))) == []
+    p = rh("doctor", cwd=tmp_path, path="/usr/bin:/bin")
+    assert "[product] brief has gaps" not in p.stdout
+
+
+def test_the_example_has_a_full_brief():
+    ex = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "boxed-block")
+    assert config.brief_gaps(config.load(os.path.abspath(ex))) == []

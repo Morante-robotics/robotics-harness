@@ -15,6 +15,21 @@ chat_language = "en"           # the language the main session talks to the owne
 docs_language = "en"           # the public repo's build log and READMEs (kits are in English)
 when_torn = "the fewest changes, prints and tests that still do the job"
 
+[product]                      # the product brief, from the owner's interview (skill new-project): the coordinator
+                               # decides every engineering question by it and asks only what it leaves open
+goal = ""                      # what the robot does, in one sentence
+scale = ""                     # its size or the reference's scale, e.g. "0.7 of the reference model"
+budget = ""                    # what may be spent on bought parts, e.g. "50 EUR"
+buy_from = ""                  # where parts are bought, e.g. "Amazon ES, AliExpress"
+likeness = "the silhouette seen from a normal viewing angle"   # what counts for looking like the reference
+hidden_faces_free = true       # the underside and the inside are free for engineering: no look question
+visible_hardware = ""          # which screws or bought parts may show, e.g. "screw heads underneath only"
+max_play = ""                  # the play a moving part may have, e.g. "5° or 2 mm at a foot"
+max_plate_hours = 0            # 0: no limit on one plate's print time
+tools = ""                     # what assembly may need, e.g. "a screwdriver and fingers, no glue"
+service = ""                   # what the owner opens again and how often, e.g. "the batteries, monthly"
+ask_about = []                 # topics to be asked about besides buying, visible looks, results and scope
+
 [printer]
 model = "Bambu Lab X1 Carbon"  # your printer
 bed = [256, 256, 256]          # mm

@@ -32,6 +32,7 @@ field turns its check on.
 | 19 | bed chamfer | gears and journals have their bed edges chamfered against the first layer's flare | `BED_CHAMFER`, `GEARS`, `PRINT_ORIENT` |
 | 20 | strength | snaps, gear teeth, hand loads on sections, FEA of junctions (`rh strength`) | `STRENGTH`, `SECTION_MIN` |
 | 21 | walk | the robot walks on a table in MuJoCo (`rh walk`); once measured, the model against the real robot | `WALK` (`measured`) |
+| 22 | scenarios | parts held by contact only sit, stay put pushed, turned over or shaken, and released legs stay on their pivot (`rh sim`); too coarse a contact is «not evaluated» | `SIM` |
 
 Fields that steer a run rather than turn a check on: `GROUPS` (`{name: [parts]}`, one interface's parts, for
 `--only <name>`), `SECTIONS` (cut planes `(point, normal)` for the `section-N.png` pictures), `CHORD_DEV` (the STL's
@@ -50,7 +51,7 @@ error, not a FAIL).
 | Run | When | What it skips |
 |---|---|---|
 | `--smoke [--only parts]` | after every small fix: seconds | motion sweep, assembly, access, print (always `PARTIAL`) |
-| `--quick [--only parts]` | a moving part changed | wall thickness, FEA, walk; retention at the first step only (`PARTIAL`) |
+| `--quick [--only parts]` | a moving part changed | wall thickness, FEA, walk, scenarios; retention at the first step only (`PARTIAL`) |
 | full (`--out … --render …`) | once, at the end; in CI on every push | nothing |
 
 `--render DIR` writes `assembly.png`, `assembly-steps.png` (one panel per step, the tool in red) and `section-N.png`:

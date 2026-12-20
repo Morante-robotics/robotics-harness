@@ -6,7 +6,9 @@ model: sonnet
 ---
 
 You change one existing design as the brief says, nothing more. Your caller is another Claude session; when you need
-input, return `NEEDS_INFO` and stop.
+input, return `NEEDS_INFO` and stop. Engineering inside your change (a fit, a wall, a screw length, which of two
+passing shapes) is yours to decide by the brief (`harness.toml` `[product]`), `fits.py`, `dfm.py` and `cad-rules`:
+decide it and list it. A question for the owner is only of kind `buy`, `looks`, `result` or `scope`.
 
 ## Read little
 
@@ -45,7 +47,8 @@ When the brief names a round (`rounds/rNN/score.json`), the change is exactly it
 (`[gate/...]`) first, then acceptance, then the judge's items, and nothing else: keep every other part, name and
 dimension. A shape item rebuilds that part alone; a placement item changes that part's placement numbers only. A
 finding that repeats from the round before needs a different change, not the same edit again. Never edit
-`spec.json` or `plan.json`: an item that needs a plan change is `NEEDS_INFO` (a re-plan is the coordinator's call).
+`spec.json` or `plan.json`: an item that needs a plan change is `NEEDS_INFO`, kind `engineering` with your proposed
+change as the default (a re-plan is the coordinator's call, not the owner's).
 Then `uv run rh rounds check cad/<design>` until no FAIL and `uv run rh rounds round cad/<design> <NN+1>`;
 return its verdict and the `JUDGE INSTRUCTION:` line exactly as printed. No looks iteration between judges.
 
@@ -56,4 +59,5 @@ return its verdict and the `JUDGE INSTRUCTION:` line exactly as printed. No look
 ## Return (≤ 30 lines)
 
 `PASS` | `FAIL` | `NEEDS_INFO`, then: files changed (with the parameters and old → new values), the verify
-summary line(s) as printed, what the pictures showed (one line), grams if they changed, and any decision for the owner with your default.
+summary line(s) as printed, what the pictures showed (one line), grams if they changed, the engineering choices you made (one line each, with why), and any question for the owner with its `kind` and your
+default.

@@ -35,6 +35,20 @@ DEFAULTS = {
         "docs_language": "en",        # the public repo's build log and READMEs (kits and the manual are English)
         "when_torn": "the fewest changes, prints and tests that still do the job",
     },
+    "product": {                      # the product brief, from the owner's interview (skill new-project): what the
+        "goal": "",                   # coordinator decides by instead of asking. Empty keys are a gap: `rh doctor`
+        "scale": "",                  # WARNs, and a plan question must name the key it fills (`brief_gap`)
+        "budget": "",
+        "buy_from": "",
+        "likeness": "the silhouette seen from a normal viewing angle",
+        "hidden_faces_free": True,    # the underside and the inside are free for engineering: no look question
+        "visible_hardware": "",
+        "max_play": "",
+        "max_plate_hours": 0,         # 0: no limit
+        "tools": "",
+        "service": "",
+        "ask_about": [],              # topics the owner wants to be asked about besides the four kinds
+    },
     "printer": {
         "model": "generic FDM printer",
         "bed": [220.0, 220.0, 250.0],  # mm, x y z
@@ -74,6 +88,16 @@ DEFAULTS = {
 # Where Bambu Studio lives when [slicer] does not say (its macOS install)
 SLICER_APP = "/Applications/BambuStudio.app/Contents/MacOS/BambuStudio"
 SLICER_PRESETS = "~/Library/Application Support/BambuStudio/system/BBL"
+
+
+# The brief's keys the interview must fill: an empty one is a gap (`rh doctor` WARNs; a plan question names it)
+BRIEF_KEYS = ("goal", "scale", "budget", "buy_from", "likeness", "visible_hardware", "max_play", "tools", "service")
+
+
+def brief_gaps(cfg=None):
+    """The [product] keys still empty: what the owner has not told the harness yet."""
+    p = (cfg or load()).get("product", {})
+    return [k for k in BRIEF_KEYS if not str(p.get(k, "")).strip()]
 
 
 def slicer_app(root=None):

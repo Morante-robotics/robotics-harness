@@ -6,11 +6,11 @@ project, narrow · ⬜ not started.
 | Domain | State | What exists | Next |
 |---|---|---|---|
 | CAD in code (build123d) | ✅ | design template, rounds with a blind judge, mesh-to-CAD conversion, build helpers, time budget | a second project's designs |
-| Verification | ✅ | `rh verify`: 21 checks (fits, motion, retention, assembly, access, printability…) | checks from new lessons |
+| Verification | ✅ | `rh verify`: 22 checks (fits, motion, retention, assembly, access, printability, walk, behaviour scenarios…) | checks from new lessons |
 | Strength | ✅ | snaps calibrated on coupons, Lewis gear teeth, hand loads, linear FEA | material other than PLA calibrated |
 | Printing | 🟡 | Bambu Studio plates, support report, plate rules | OrcaSlicer / PrusaSlicer; other materials |
 | Documentation | ✅ | workshop kits and assembly manual (English), build-log style, figures house style | a kit in another language, when a project needs one |
-| Simulation | 🟡 | MuJoCo model, walk gate, live browser viewer and optional calibration on the real robot, for crank walkers | a crank-walker example and its tests in this repo; servo-driven legs |
+| Simulation | 🟡 | MuJoCo model, walk gate, live browser viewer and optional calibration on the real robot, for crank walkers; behaviour scenarios for any parts held by contact (check 22), instead of coupons for what is not print-dependent | a crank-walker example and its tests in this repo; servo-driven legs; snaps that flex in the scenarios (today rigid, their hold from `SNAP_CAL`) |
 | Locomotion | ⬜ | — | gaits for servo legs, stability margins, a gate per gait |
 | Electronics | ⬜ | bought parts in `cad/cots/`, wiring figure per project | wiring diagram from a spec, power budget, BOM from `cots` |
 | ROS 2 | ⬜ | — | URDF/SDF export from the verify spec, `ros2_control`, Gazebo |
@@ -29,7 +29,7 @@ their physics-verified robots became the harness's test stages and optional cali
 |---|---|
 | Electronics | an electrical contract per bought part in `cad/cots/` (voltage per variant, stall current × motors against the board's limit, logic level, back-feed protection) and a power budget; «do not power» stops: a photo of every actuator's label, V+–GND continuity, servos centred before their horns are screwed, first power in the air with five minutes of temperature (`hardware-skill-codesign` §6) |
 | Servo safety | speed caps, park before torque off, thermal holds (`physical_robot_safety` rule) |
-| Locomotion | a servo-leg MJCF with a range-of-motion sweep at every joint limit; the simulation's joint and contact loads into `rh strength` (today: hand loads and the motor's stall); gaits compared on the same scenarios (paired random seeds); light system identification of the servos (`sysid-excitation`) |
+| Locomotion | a servo-leg MJCF with a range-of-motion sweep at every joint limit; the simulation's joint loads into `rh strength` (contact loads of the behaviour scenarios already reach `SECTION_MIN`); gaits compared on the same scenarios (paired random seeds); light system identification of the servos (`sysid-excitation`) |
 | Physical AI | RL in MuJoCo Playground / reaf-sim, with their task checks (`mujoco-playground-rl`) |
 
 Studied and left out until a real failure asks for them:

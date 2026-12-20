@@ -19,6 +19,9 @@ agents follow: `uv run rh rules cad-rules`.
 Before planning or asking anything, read the build log's **Open items**, the design's `datasheet.md` §0 («Decided,
 not planned yet» first), the private inbox (`harness.local.toml` `[private] inbox`) and the previous session's stopped
 agents (a usage limit kills them silently; relaunch from the files). Never ask the owner what these answer.
+**No brief yet** (`uv run rh doctor` WARNs «[product] brief has gaps»): before this step's plan, interview the owner
+once as the `new-project` skill's step 1b says, asking only the gaps that §0, the private `plan.md` and the
+intervention log do not already answer; write the answers to `harness.toml` `[product]` the same turn.
 `uv run rh fresh check` names a kit without its entry and old inbox files: document them first. `uv run rh doctor`
 when anything about the environment is in doubt.
 
@@ -35,8 +38,10 @@ when anything about the environment is in doubt.
 | Plate, kit, build-log entry | print-plater, project-documenter | Sonnet | — |
 | Once per closed step, after its commit | optimizer (background) | Sonnet | ≈ 12 min |
 
-- Before launching, tell the owner in one line: agent, model, estimate; over ~150k, wait for their yes. One fresh
-  agent per task, in the background; over ~30 min means the task was too big: split it.
+- The step's plan carries its budget (agents, models, tokens, minutes, from the table above); approving the plan
+  approves every agent in it. Launching one, tell the owner in one line (agent, model, estimate) and go on; ask again
+  only when the step is heading past its budget by more than half. One fresh agent per task, in the background; over
+  ~30 min means the task was too big: split it.
 - **Steps 5–7 run unattended** after the owner's go-ahead on the plan: the plugin's workflow `design-loop`, args
   `{repo, ws, brief, maxRounds, fromRound}` (`fromRound` resumes, from the previous round's score); it stops on
   STOP, the cap or a product question. Tell the owner the cap and the
@@ -63,25 +68,42 @@ Return:           PASS / FAIL / NEEDS_INFO, ≤ 30 lines
 
 ## Asking the owner
 
-- **Only product decisions reach the owner** (DeepMind's physics-verified robot: 43 of its 65 human interventions
-  were routine engineering a check could have made). Product: looks and likeness, scale, money and what to buy, a
-  feature added or dropped, the order to print, closing each design phase. Everything else (a fit, a wall, a
-  collision, which of two passing layouts) the gates decide; the owner gets it as a line in the report.
-- One question round per step, all open decisions at once, each with a 3D render of the real parts.
-- Don't ask what their rules settle: filter agents' questions against the spec's `must_have` and earlier decisions.
-  «More or less» like the reference is enough: sub-mm look gains are not decisions.
-- The owner's default when torn is `harness.toml` `[owner] when_torn` (by default: the fewest changes, prints and
-  tests that still do the job). Apply it, report it.
+The owner settles the product once, in the brief (`harness.toml` `[product]`), and approves twice per step: the
+**plan** (pipeline step 4, in plan mode) and the **final shape** before it is printed (step 8). Everything between is
+decided here (DeepMind's physics-verified robot: 43 of its 65 human interventions were routine engineering a check
+could have made).
+
+- **Only four kinds of question reach the owner**, and only when the brief and earlier decisions leave them open:
+  1. `buy`: money, or a part that is not in `hardware.md` (`budget`, `buy_from`);
+  2. `looks`: something visible from a normal viewing angle (`likeness`; with `hidden_faces_free` the underside and
+     the inside are never a question) that the brief does not settle or that breaks it (`visible_hardware`);
+  3. `result`: what only the owner saw or measured, asked only after reading the build log, the Inbox and its videos;
+  4. `scope`: something the robot does added or dropped, a new scale, a new phase of the project.
+  Plus any topic in `ask_about`. Anything else is engineering: a fit, a wall, a screw length, a collision, a split,
+  which of two passing layouts, closing a design phase, the order to print, reprint or reuse, a document's layout.
+- **Engineering is decided here, never asked.** By the brief, `when_torn` (by default: the fewest changes, prints and
+  tests that still do the job) and the agents' defaults. An agent's `NEEDS_INFO` or `open_questions` item of kind
+  `engineering` is answered with its default (or a better-founded choice) without asking; only the four kinds go on.
+  `rh rounds validate` refuses a plan question of kind `engineering`.
+- **Every candidate is evaluated, the coordinator chooses, the owner sees.** No candidate is ruled out on a model or
+  test that cannot represent it (a simulation that cannot model a cam, a coupon that leaves out the part that
+  differs): it is «not evaluated yet» and the plan says how it would be. The choice goes in `plan.json`
+  `alternatives` (options, choice, why) and in the step report's **Decided** list: every candidate with its caveats
+  and why one won. The owner overrules any of them by saying so; a candidate is put to them only when it is one of
+  the four kinds.
+- One question round per approval, all open questions at once, each with a 3D render of the real parts and the
+  default first. Don't ask what their rules settle: «more or less» like the reference is enough, sub-mm look gains
+  are not decisions.
 - Plain words: name each piece by what it is and where it sits, the same name every time, its colour in the picture;
   say what goes wrong in their hands before any number. Talk in `[owner] chat_language`.
-- A fix that failed twice: the next agent only measures and returns ranked options; the owner picks.
-- **Every candidate reaches the choice**, with its caveats. None is ruled out on a model or test that cannot
-  represent it (a simulation that cannot model a cam, a coupon that leaves out the part that differs): it is
-  «not evaluated yet», and the plan says how it would be (often printing it). A fair comparison may drop it; an
-  unfair one may not.
-- **The owner's answer is written down in the same turn, before any agent is launched**: in the design's
-  `datasheet.md` §0 under «Decided, not planned yet» (what, their words, what follows) and in the intervention log;
-  once a plan carries it, it leaves §0. A decision that lives only in a chat is lost when the session ends.
+- A fix that failed twice: the next agent only measures and returns ranked options; the coordinator picks by the
+  brief and says so.
+- **Every question asked is logged** in the intervention log the same turn, kind `asked-product` (one of the four) or
+  `asked-routine` (engineering that slipped through: a lesson for step-close).
+- **The owner's answer is written down in the same turn, before any agent is launched**: a product rule that will
+  hold beyond this design goes to `[product]`; one about this design to its `datasheet.md` §0 under «Decided, not
+  planned yet» (what, their words, what follows) and in the intervention log; once a plan carries it, it leaves §0.
+  A decision that lives only in a chat is lost when the session ends.
 
 ## How a design is worked
 
@@ -90,9 +112,10 @@ Return:           PASS / FAIL / NEEDS_INFO, ≤ 30 lines
   at the lowest level that answers; nothing goes to N2 before the owner approves its shape.
 - **A new project starts with a calibration plate** (every feature type) that fills `cad/fits.py` and `cad/dfm.py`
   before any scale is chosen.
-- **Top-down, in three phases**: (1) size from the measured minimums, closed by the owner's call on a picture;
+- **Top-down, in three phases**: (1) size from the measured minimums;
   (2) motion: the whole mechanism moves with no collision, by large layout moves; (3) simplify, then local problems.
-  Name the phase in every brief.
+  Name the phase in every brief. The coordinator closes phases 1–3 by their gates and reports each; the owner's call
+  is the plan before and the shape at step 8.
 - **Buy before designing around it**: a bought part enters a plan only with a live shop listing or `owned:`
   (`rh rounds validate` refuses it otherwise); its body and keep-out come from `cad/cots/`.
 - **A local problem is solved whole**: one probe maps every neighbour at every pose; the fix clears all at once.
@@ -107,14 +130,14 @@ Return:           PASS / FAIL / NEEDS_INFO, ≤ 30 lines
 
 | # | Who | Gives | Gate |
 |---|---|---|---|
-| 1 | coordinator + owner | `spec.json` (`rh rounds init`), refine rounds included | every field filled or in the question round |
+| 1 | coordinator | `spec.json` (`rh rounds init`) from the brief, refine rounds included | every field filled; only the four kinds left for step 4 |
 | 2 | cad-designer | `plan.json` → `validate` PASS → `PLAN` | `validate` PASS |
-| 3 | design-reviewer | PLAN gate (N2, new mechanisms) | objections fixed or put to the owner |
-| 4 | coordinator → owner | diagram, acceptance table, product questions | their go-ahead; skipped (reported) without product questions |
+| 3 | design-reviewer | PLAN gate (N2, new mechanisms) | objections fixed; the coordinator decides engineering ones, product ones go to step 4 |
+| 4 | coordinator → owner, **in plan mode** | the step's plan: diagram, acceptance, scenarios and coupons, budget, Decided list, the four kinds' questions | ExitPlanMode approved: the go-ahead for steps 5–13 |
 | 5 | cad-designer | r00: `rh rounds check` with no FAIL, `round WS 0` | gates PASS |
 | 6 | looks-judge → coordinator | `judgment.json`, then `rh rounds score WS 0` | — |
 | 7 | cad-fixer | refine rounds | `rh rounds status` says STOP |
-| 8 | coordinator → owner | best round next to the reference, score, acceptance table | their yes or a re-plan |
+| 8 | coordinator → owner | the final shape: best round next to the reference, score, acceptance table | their yes (the second) or a re-plan |
 | 9 | cad-designer / fixer | full `rh verify` PASS, coupons, print notes | `verify-result.txt` |
 | 10 | print-plater | PASS plate (or NEEDS_REDESIGN → 9) | support rule |
 | 11 | design-reviewer | pre-print gate | APPROVE |
@@ -140,7 +163,9 @@ Mesh parts: step 1 is `rh rounds init --mesh`, step 5 is `mesh-to-cad`, skip 2�
 2, 5–8. **Whatever is printed passes step 11**, however small the round.
 
 **Whole robot first.** Every design is checked inside the whole robot. Nothing is printed or bought until the whole
-robot passes; coupons only for the unmeasured fits. Bought parts: one order once the robot is final, measured on
+robot passes. **Simulation before coupons**: whatever a behaviour scenario can show (held, guided, does not
+tip, does not collide, the torque suffices) is proved in MuJoCo (`rh sim`, check 22); a coupon only for what depends
+on the print itself (cad-designer §4 lists the reasons; `rh rounds validate` refuses a coupon without one). Bought parts: one order once the robot is final, measured on
 arrival. Any print proposal must test the plan's next «done when».
 
 **Milestone outputs**: a commit touching a plate, a kit or the build log carries the assembly manual and any
@@ -156,6 +181,8 @@ and hours).
 - Before printing: the assembly manual, or the step kit for a coupon or test (a link; a self-contained `--embed`
   copy, one file, when the owner wants one), in English.
 - After a result or when the inbox has files: the build-log entry (ENTRY mode).
+- With every report that closes an approval (steps 4, 8, 13): the **Decided** list, every engineering choice made
+  since the last one in a line («X, because Y; also considered Z»), so they can overrule any.
 - Diagrams (`rh figures`, labels in the owner's language), renders and kits once, at the end of a step.
 - Anything new they can look at (a model, a simulation, a viewer, a clip) with the one command or link that opens it,
   in the same message.
@@ -174,7 +201,8 @@ and hours).
   a failure code could catch becomes an `rh verify` check (a judgement: a row in `cad-rules.md` §0); re-enter at
   step 5.
 - **Intervention log** (`[private] dir`/`interventions.csv`: `date,step,what was corrected,kind,covered by`): every
-  time the owner corrects or redirects the work, a row the same turn, kind `product` or `routine`. The step-close
+  time the owner corrects or redirects the work, a row the same turn, kind `product` or `routine`; every question
+  asked, kind `asked-product` or `asked-routine`. The step-close
   skill turns the `routine` rows into checks and counts them, and sends the ones any project would want to the
   harness (`harness-lesson`).
 - One session per step; past ~60 % context, write the state to Open items and §0 and ask for a new session.

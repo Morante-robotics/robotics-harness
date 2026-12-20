@@ -26,7 +26,7 @@ and the `design-loop` workflow.
 Ask Claude «start a new robot project with robotics-harness» (the `new-project` skill asks what it needs), or by hand:
 
 ```bash
-uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.5.0 rh new-project my-robot \
+uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.6.0 rh new-project my-robot \
     --private ~/robots/my-robot-private      # the private folder, outside the repo
 cd my-robot
 git init && git config core.hooksPath .githooks
@@ -56,7 +56,9 @@ uv run --project ../.. rh rounds validate cad/boxed-block
 ## 5. Your first build step
 
 In your project, open Claude Code and say what you want to build. The session loads the `step-coordinator` skill,
-plans the step, and asks only product questions. The first step of a new project is always the **calibration
+interviews you once for the product brief (`harness.toml` `[product]`), plans the step in plan mode for your approval,
+and from then on asks only what the brief leaves open (buying, visible looks, results only you have, scope). The first
+step of a new project is always the **calibration
 plate** ([method/cad.md](method/cad.md#calibration-plate)): it measures what your printer does before any size is
 chosen.
 

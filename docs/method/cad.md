@@ -78,6 +78,11 @@ a small coupon with steps of its clearance or size, on one plate.
 | Loaded wall | 1.2 / 1.6 / 2.0 mm | `fits.WALL_MIN` |
 | Engraved marks and digits | 0.4 / 0.6 mm deep, 2 / 3 mm high | `dfm.MARK_MIN` |
 
+The calibration plate measures what only a print can tell (fits, snaps, layers, marks). Everything else a coupon
+could test (whether a part sits, stays put, is guided) is a behaviour scenario in MuJoCo instead (`rh sim`,
+[simulation.md](simulation.md) «Behaviour scenarios»); the reasons a coupon may still be printed are cad-designer §4's
+`why_print`, and `rh rounds validate` refuses a coupon test without one.
+
 Each reading goes to `measurements.csv`; each fit in `cad/fits.py` changes from `assumed` (the template's start
 values, from an earlier project) to `measured` with its source. A fit still `assumed` makes `rh verify` WARN «prove
 it on a coupon first».

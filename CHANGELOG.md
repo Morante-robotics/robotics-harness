@@ -2,6 +2,43 @@
 
 All notable changes, newest first. Versions follow [semantic versioning](docs/improving.md#versions).
 
+## 0.6.0 · 2026-12-20
+
+From Spider-Bot: about 44 questions in ten sessions, half of them engineering the coordinator could have decided, and
+three coupon plates (c14, c15, g5) that tested behaviour a simulation can show.
+
+### Added
+- **The product brief**, `harness.toml` `[product]` (goal, scale, budget, where to buy, what counts for likeness,
+  whether the underside and inside are free, visible hardware, play, tools, service, extra topics). `rh doctor` WARNs
+  on its gaps. The `new-project` skill interviews the owner for it (step 1b, at most three rounds of four questions)
+  and plans the first step in plan mode; a project without one is interviewed once at its next step.
+- **Behaviour scenarios**, check 22 and `rh sim` (`sim/scenarios.py`): free parts held by contact only, under
+  gravity in any direction, a push, shaking, or the walk itself with legs released from their ideal pivot. FAIL when
+  a part does not sit, moves past its limit, comes off, or a leg leaves its pivot; «not evaluated» (WARN) when the
+  contact model is too coarse after refining, and then a coupon is due. Contact is modelled in **patches**: each
+  part cut to where its neighbour meets it (over a released leg's whole crank turn), decomposed finer where needed
+  (`mjcf.REFINE`, then 6 mm cells near the contact only), with only the hull pairs that can meet as contact pairs.
+  A scenario stops at its time budget (600 s) as «not evaluated (too slow)». A part the owner accepts past its
+  limit (`accepted`, with their reason) WARNs. Contact forces above the assembly hand re-check `SECTION_MIN`
+  planes. Worked into `examples/boxed-block`; on Spider-Bot it found leg 3 leaving its pivot by 10.2° walking.
+- `mjcf.build(release=..., hull_params=...)`: legs held by a hinge on their crank pin and contact with their guides;
+  an «in the air» walk (the chassis welded, test stage 2). `mjcf.hulls` splits separate bodies and takes a finer
+  CoACD setting.
+- `rh rounds validate`: a plan question needs a `kind` of the owner's four (`buy`, `looks`, `result`, `scope`) and
+  the `brief_gap` it fills; an `engineering` one is refused (it goes to `alternatives`). A coupon test (`how: print`)
+  needs its `why_print` (`fit`, `snap`, `layers`, `surface`, `thread`, `first_layer`, `friction`, `cycles`,
+  `not_evaluated`); `rh rounds ready --coupons` fails one without it.
+
+### Changed
+- `step-coordinator` «Asking the owner»: only four kinds of question reach the owner; engineering is decided, never
+  asked, and reported in a **Decided** list with every candidate and why one won (was: every candidate reached the
+  owner's choice). Two approvals per step: the plan, in plan mode, and the final shape before printing; design
+  phases close by their gates. The step's plan carries its token budget (was: a yes for every agent over ~150k).
+  Every question is logged (`asked-product`, `asked-routine`) and `step-close` counts them; a routine one is a lesson.
+- Agents (`cad-designer`, `cad-fixer`, `print-plater`, `mesh-to-cad`, `design-reviewer`) and the `design-loop`
+  workflow decide engineering by the brief and tag every question with its kind.
+- `cad-designer` §4 «Simulation first, coupons only for the print».
+
 ## 0.5.0 · 2026-12-20
 
 ### Added

@@ -61,30 +61,44 @@ COACD = dict(threshold=0.1, max_convex_hull=16, preprocess_resolution=30, mcts_i
              mcts_max_depth=2, resolution=500)      # ~4 s a leg, ~30 s the body on the Mac (2026-12-18)
 MEASURED_INPUTS = ("mass_g", "friction")                  # WALK["measured"] keys that change the model
 MEASURED_OBSERVED = ("speed_mm_s", "stride_mm_per_turn")   # keys compared with the simulation (sim/walk.py)
+AIR_MM = 50.0             # a scenario «in the air» holds the chassis this high: no foot reaches the table
 TINY = 1e-5               # kg: the gimbal's two massless links (MuJoCo needs a mass on a moving body)
 MM = 1e-3
 
 
-def mesh_key(m):
+# Finer decompositions, tried in order where a behaviour scenario needs the contact closer than COACD gives it
+# (sim/scenarios.py: the hull's error near a contact over half the allowed play)
+REFINE = (dict(COACD, threshold=0.05, max_convex_hull=32), dict(COACD, threshold=0.025, max_convex_hull=64))
+
+
+def mesh_key(m, params=None):
     h = hashlib.sha1(np.ascontiguousarray(m.vertices, np.float64).tobytes())
     h.update(np.ascontiguousarray(m.faces, np.int64).tobytes())
-    h.update(repr(sorted(COACD.items())).encode())
+    h.update(repr(sorted((params or COACD).items())).encode())
     return h.hexdigest()[:16]
 
 
-def hulls(name, mesh, cache=None):
-    """Convex pieces [(V, F)] of a part (mm, its own frame): one hull, or CoACD where one is too coarse."""
+def hulls(name, mesh, cache=None, params=None):
+    """Convex pieces [(V, F)] of a part (mm, its own frame): one hull, or CoACD where one is too coarse. params: a
+    finer CoACD setting (REFINE), which always decomposes. A mesh of separate bodies (a test's boxes, a cut patch) is
+    split first, each body decomposed on its own."""
+    bodies = mesh.split(only_watertight=False) if mesh.body_count > 1 else [mesh]
+    if len(bodies) > 1:
+        out = []
+        for k, b in enumerate(bodies):
+            out += hulls(f"{name}.{k}", b, cache, params)
+        return out
     h = mesh.convex_hull
     vol = abs(mesh.volume) if mesh.is_volume else h.volume
-    if vol < SMALL or h.volume <= HULL_RATIO * vol:
+    if params is None and (vol < SMALL or h.volume <= HULL_RATIO * vol):
         return [(np.asarray(h.vertices), np.asarray(h.faces))]
-    f = os.path.join(cache, f"{name}-{mesh_key(mesh)}.npz") if cache else None
+    f = os.path.join(cache, f"{name}-{mesh_key(mesh, params)}.npz") if cache else None
     if f and os.path.exists(f):
         z = np.load(f)
         return [(z[f"v{i}"], z[f"f{i}"]) for i in range(int(z["n"]))]
     import coacd
     coacd.set_log_level("error")
-    parts = coacd.run_coacd(coacd.Mesh(np.asarray(mesh.vertices), np.asarray(mesh.faces)), **COACD)
+    parts = coacd.run_coacd(coacd.Mesh(np.asarray(mesh.vertices), np.asarray(mesh.faces)), **(params or COACD))
     out = []
     for v, fc in parts:
         t = trimesh.Trimesh(v, fc).convex_hull
@@ -221,11 +235,29 @@ class Model:
         self.mass_computed_g = None  # the computed total, when WALK["measured"] gives the weighed one
 
 
-def build(spec, meshes=None, cache=None, geoms=True, visual=None):
+def build(spec, meshes=None, cache=None, geoms=True, visual=None, release=None, hull_params=None, patches=None):
     """MJCF for the spec's WALK. meshes: {part: trimesh} (cad_verify.load_meshes); geoms=False gives the joints and
     masses only (no collision hulls: for the kinematics tests, which need no CoACD). visual: a dict that gets {part:
     its mesh in its body's frame, mm}, and the model shows those real parts (meshes/<part>.stl, no contacts, group 1)
-    with the collision hulls hidden in group 3: the published model (--publish)."""
+    with the collision hulls hidden in group 3: the published model (--publish).
+
+    release: {"release": [legs], "guides": [parts] or {leg: [parts]}, "pin_mm": 3, "in_air": False} (a walk
+    scenario's "walk") (sim/scenarios.py): those legs lose their ideal
+    gimbal and slide and keep only what the print gives them, a hinge on their crank pin (two `connect`s on the crank's
+    axis) and contact with the guide parts (explicit contact pairs): whether the guide holds the leg's line through its
+    pivot is then the simulation's answer, not the model's assumption. hull_params: {part: CoACD setting} for parts
+    whose contact must be finer (mjcf.REFINE). patches: {"hulls": {(part, tag): [(V, F)] in the posed robot frame},
+    "pairs": [((part, tag), (part, tag), [(i, j)] optional)]}: contact patches (sim/scenarios.py), fine hulls of the region where two
+    parts meet, added to their bodies and touching only their pair; with them a released leg's guides get no
+    whole-part pairs."""
+    release = release or {}
+    coarse_guides = patches is None      # no patches given: a released leg touches its guides' whole-part hulls
+    patches = patches or {"hulls": {}, "pairs": []}
+    patch_geoms = {}
+    for (n, tag), hl in patches["hulls"].items():
+        patch_geoms.setdefault(n, []).append((tag, hl))
+    loose = set(release.get("release", []))
+    hull_params = hull_params or {}
     w = spec.WALK
     mv = set(w["cranks"]) | set(w["gears"]) | set(w["legs"]) | {p for g in w["gears"].values() for p in g.get("with", [])}
     fixed = [n for n in spec.PARTS if n not in mv]
@@ -250,7 +282,7 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None):
         for n in parts:
             m = posed(n)
             hidden = ' group="3"' if visual is not None else ""
-            for k, (V, F) in enumerate(hulls(n, m, cache)):
+            for k, (V, F) in enumerate(hulls(n, m, cache, hull_params.get(n))):
                 nm = f"{n}~{k}"
                 lines_asset.append(f'<mesh name="{nm}" vertex="{fmt((V - origin) * MM)}" face="{fmt(F)}" '
                                    f'inertia="shell"/>')
@@ -264,6 +296,13 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None):
                 out.append(f'<geom name="{n}" type="mesh" mesh="{n}" rgba="{rgba(n, spec)}" contype="0" conaffinity="0" '
                            f'group="1"/>')
                 md.geom_part.append(n)
+            for tag, hl in patch_geoms.get(n, []):    # contact patches: their own pairs only, hidden
+                for k, (V, F) in enumerate(hl):
+                    nm = f"{n}@{tag}~{k}"
+                    lines_asset.append(f'<mesh name="{nm}" vertex="{fmt((V - origin) * MM)}" face="{fmt(F)}" '
+                                       f'inertia="shell"/>')
+                    out.append(f'<geom name="{nm}" type="mesh" mesh="{nm}" contype="0" conaffinity="0" group="3"/>')
+                    md.geom_part.append(n)
         return out
 
     # ---- the robot weighed (WALK["measured"]["mass_g"]): every computed mass scaled to the weighed total
@@ -307,7 +346,7 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None):
         i = int(np.argmin(m.vertices[:, 2]))
         feet_z.append(m.vertices[i, 2])
         md.feet[n] = m.vertices[i] - np.asarray(lg["pivot"], float)
-    md.z0 = -min(feet_z) + 0.5
+    md.z0 = -min(feet_z) + 0.5 + (AIR_MM if release.get("in_air") else 0.0)
     o0 = np.zeros(3)
     md.origin["chassis"] = o0
     body = [f'<body name="chassis" pos="0 0 {md.z0 * MM:.6g}">', '<freejoint name="root"/>',
@@ -338,6 +377,8 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None):
 
     # ---- legs: gimbal at the pivot (yaw about z, pitch about the level sideways axis), slide along the leg
     for n, lg in w["legs"].items():
+        if n in loose:
+            continue
         P, A0 = np.asarray(lg["pivot"], float), np.asarray(lg["pin"], float)
         u0 = unit(P - A0)
         side = unit(np.cross([0, 0, 1.0], u0))
@@ -353,6 +394,43 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None):
                  "</body></body></body>"]
         eq.append(f'<connect body1="{n}" body2="{lg["crank"]}" anchor="{fmt((A0 - P) * MM)}"/>')
     body.append("</body>")
+    # ---- released legs (behaviour scenarios): a free body on its crank pin, held at the pivot by contact only.
+    # After the chassis, so geom_part keeps the order the geoms are written in
+    ax = unit(w["axis"])
+    for n, lg in w["legs"].items():
+        if n not in loose:
+            continue
+        P, A0 = np.asarray(lg["pivot"], float), np.asarray(lg["pin"], float)
+        md.origin[n] = P
+        md.body_of[n] = n
+        body += [f'<body name="{n}" pos="{fmt((P + [0, 0, md.z0]) * MM)}">', f'<freejoint name="{n}-free"/>',
+                 inertial(*props([n]), P), *geom_lines([n], P, n),
+                 f'<site name="leg-pin-{n}" pos="{fmt((A0 - P) * MM)}" size="0.0008"/>',
+                 f'<site name="foot-{n}" pos="{fmt(md.feet[n] * MM)}" size="0.001"/>', "</body>"]
+        half = float(release.get("pin_mm", 3.0)) / 2
+        for sg in (-1, 1):
+            eq.append(f'<connect body1="{n}" body2="{lg["crank"]}" anchor="{fmt((A0 - P + sg * half * ax) * MM)}"/>')
+    if release.get("in_air"):            # held in the air (test stage 2, «off the table»): the chassis welded in place
+        eq.append('<weld body1="chassis"/>')
+    pairs = []
+    for pr in patches["pairs"]:          # ((part, tag), (part, tag)[, [(i, j)]]): every hull pair, or only these
+        (a, ta), (b, tb) = pr[0], pr[1]
+        ij = pr[2] if len(pr) > 2 else [(i, j) for i in range(len(patches["hulls"][(a, ta)]))
+                                        for j in range(len(patches["hulls"][(b, tb)]))]
+        for i, j in ij:
+            pairs.append(f'<pair geom1="{a}@{ta}~{i}" geom2="{b}@{tb}~{j}" condim="3"/>')
+    if loose and geoms and coarse_guides:   # each released leg touches its guides (nothing else of the robot)
+        gname = {}
+        for ln in body:
+            if ln.startswith('<geom name="') and 'contype="0"' not in ln:
+                g = ln.split('name="')[1].split('"')[0]
+                gname.setdefault(g.split("~")[0], []).append(g)
+        gd = release.get("guides", [])
+        for leg in sorted(loose):
+            for g in (gd.get(leg, []) if isinstance(gd, dict) else gd):
+                for a in gname.get(leg, []):
+                    for b in gname.get(g, []):
+                        pairs.append(f'<pair geom1="{a}" geom2="{b}" condim="3"/>')
 
     mo = w["motor"]
     stall = mo["stall"] * 1e-3                         # N m
@@ -384,6 +462,7 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None):
         *body,
         '</worldbody>',
         '<equality>', *eq, '</equality>',
+        *(['<contact>', *pairs, '</contact>'] if pairs else []),
         '<actuator>', *act, '</actuator>',
         '<keyframe><key name="walk" ctrl="1"/></keyframe>',      # the viewer's «Load key»: motor on, walking turn
         '</mujoco>'])

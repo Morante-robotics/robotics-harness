@@ -30,7 +30,7 @@ In Claude Code:
 Then start a robot project:
 
 ```bash
-uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.5.0 rh new-project my-robot
+uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.6.0 rh new-project my-robot
 cd my-robot && git init && git config core.hooksPath .githooks
 uv sync && uv run rh doctor
 ```
@@ -57,7 +57,7 @@ what you want to build. The full walk-through: [docs/getting-started.md](docs/ge
 flowchart TB
   subgraph design["1 · Design: agents, unattended"]
     direction LR
-    A["Request"] --> B["Plan<br/>validated in code"] --> C["Rounds<br/>gates · blind judge · score"] --> V["Full check<br/>21 checks"]
+    A["Request"] --> B["Plan<br/>validated in code"] --> C["Rounds<br/>gates · blind judge · score"] --> V["Full check<br/>22 checks"]
   end
   subgraph build["2 · Build: you print and assemble"]
     direction LR
@@ -71,7 +71,9 @@ flowchart TB
 ```
 
 - **Gates are code**: plans are validated, designs are checked, rounds are scored with explicit caps.
-- **Only product questions reach you** (looks, scale, money, features, print order), all at once, with pictures.
+- **An interview, then a plan**: the product brief once, each step's plan in plan mode; engineering is decided and
+  reported, and only buying, visible looks, results and scope reach you, all at once, with pictures.
+- **Simulation before coupons**: what a part does in use is tested in MuJoCo; a coupon only for what the print decides.
 - **Tested in stages on the real robot**, each stage with its «stop if»; calibrating the simulation on it is offered,
   never required.
 - **Every failure becomes a check**, in the project or, when any project would want it, in the harness.

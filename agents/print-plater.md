@@ -33,8 +33,9 @@ You need, for each part: the STL path, how many, and the designer's print notes:
 proposed, faces that must not carry support (bores, shafts, teeth, sliding and mating faces), axes that must print
 vertical (round bores, gears), the load direction (layer lines across it), and orientations that are forbidden. If
 the notes are missing, read the design folder's `verify.py` (`PRINT_ORIENT`) and README; whatever is still unknown
-is a `NEEDS_INFO` question with your proposed default. Also ask whether everything must go on one plate or several
-are fine (default: as few plates as fit, parts that belong together on the same one).
+is a `NEEDS_INFO` question with your proposed default. How many plates is yours to decide, never a question: as
+few as fit, one colour per plate, parts that belong together on the same one, none over `harness.toml` `[product]
+max_plate_hours` (0: no limit).
 
 ## 2. Choose each part's orientation
 
@@ -82,7 +83,8 @@ keep support out (blocker, `bridge_no_support`, or ask for a sacrificial layer i
 
 Return exactly one of:
 
-**`NEEDS_INFO`**: numbered questions, each with your proposed default.
+**`NEEDS_INFO`**: numbered questions, each with its `kind` (`engineering` almost always: the coordinator applies
+your default without asking the owner) and your proposed default.
 
 **`PASS`**:
 - Plate file(s), print time, total grams, support grams and % of the parts' weight; preview image path. (The

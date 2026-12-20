@@ -56,7 +56,13 @@ LEVELS = ("N0", "N1", "N2")
 HOWS = ("verify", "measure", "visual", "owner", "print")
 OWNER = "owner"
 VERIFY_CHECKS = ("integrity", "motion", "gears", "retention", "assembly", "print", "keep-out", "access", "joints",
-                 "seats", "keep-in", "marks", "minimums")
+                 "seats", "keep-in", "marks", "minimums", "strength", "walk", "scenarios")
+# The four kinds of question that reach the owner (skill step-coordinator «Asking the owner»); anything else is
+# engineering, decided by the coordinator and recorded in the plan's alternatives
+ASK_KINDS = ("buy", "looks", "result", "scope")
+# What only a print can show: the one reason a coupon is printed (cad-designer §4). Behaviour (held, guided, seated,
+# no collision, tipping, torque) is a scenario of `rh sim` (check 22) instead
+WHY_PRINT = ("fit", "snap", "layers", "surface", "thread", "first_layer", "friction", "cycles", "not_evaluated")
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 BOUGHT_SOURCE = re.compile(r"^(https?://\S+|owned: *\S.*)$")   # a bought part's listing, or where it is already
 PLACEHOLDER = re.compile(r"<[A-Za-z][\w ./-]{0,40}>|\bTODO\b|\bTBD\b|\?\?\?")
@@ -403,9 +409,25 @@ def check_plan(plan, spec):
         acc.append({"id": "p1", "text": spec["pass_criterion"], "how": OWNER, "priority": "must",
                     "from": "spec.pass_criterion"})
         norm.append("acceptance: added p1, the spec's pass criterion (how: owner)")
+    for i, x in enumerate(acc):
+        if x.get("how") == "print" and x.get("why_print") not in WHY_PRINT:
+            err.append(f"plan.acceptance[{i}] ({x.get('id')}).why_print: {x.get('why_print')!r}; a coupon tests only "
+                       f"what depends on the print ({', '.join(WHY_PRINT)}); behaviour is a scenario (how: verify, "
+                       f"check: scenarios)")
+    brief_keys = set(config.DEFAULTS["product"])
     for i, q in enumerate(plan.get("open_questions") or []):
         if len(q.get("options") or []) < 2 or not q.get("default"):
             err.append(f"plan.open_questions[{i}]: every candidate as an option, and your default")
+        kind = q.get("kind")
+        if kind == "engineering":
+            err.append(f"plan.open_questions[{i}]: engineering is decided, not asked: put it in plan.alternatives "
+                       f"(options, choice, why) and report it")
+        elif kind not in ASK_KINDS:
+            err.append(f"plan.open_questions[{i}].kind: {kind!r}, one of {', '.join(ASK_KINDS)} (anything else is "
+                       f"engineering: plan.alternatives)")
+        elif kind != "result" and q.get("brief_gap") not in brief_keys:
+            err.append(f"plan.open_questions[{i}].brief_gap: {q.get('brief_gap')!r}, the harness.toml [product] key "
+                       f"the brief leaves open ({', '.join(sorted(brief_keys))})")
     for i, alt in enumerate(plan.get("alternatives") or []):
         if len(alt.get("options") or []) < 2 or not alt.get("choice") or not alt.get("why"):
             err.append(f"plan.alternatives[{i}]: two options or more, the choice and why")
@@ -450,7 +472,8 @@ def plan_md(plan, spec):
     if plan.get("open_questions"):
         out += ["", "## Open questions", ""]
         for q in plan["open_questions"]:
-            out.append(f"- {q.get('q')} Options: {' / '.join(q.get('options', []))}. Default: {q.get('default')}")
+            out.append(f"- **{q.get('kind')}** ({q.get('brief_gap') or 'no brief key'}): {q.get('q')} Options: "
+                       f"{' / '.join(q.get('options', []))}. Default: {q.get('default')}")
     if plan.get("diagram"):
         out += ["", "## Diagram", "", f"<img src=\"{plan['diagram']}\" alt=\"Plan diagram\">"]
     return "\n".join(out) + "\n"
@@ -971,6 +994,11 @@ def ready_items(plan, rs, verify_txt, names, unlabelled, fit_status, kit_html, c
                 "assumed fits: " + (", ".join(assumed) or "none") +
                 (" (this print is their coupon)" if assumed and coupons else
                  " (print their coupons first, or pass --coupons)" if assumed else "")))
+    if coupons:
+        loose = [x.get("id") for x in plan.get("acceptance", [])
+                 if x.get("how") == "print" and x.get("why_print") not in WHY_PRINT]
+        out.append(("FAIL" if loose else "PASS", "coupon tests without a print reason (why_print): " +
+                    (", ".join(map(str, loose)) or "none")))
     out.append(("FAIL", "kit: not given or not found (--kit kits/<NN-step>/kit.html)") if kit_html is None
                else ("FAIL" if _missing(kit_html) else "PASS", f"kit MISSING: {_missing(kit_html)}"))
     out.append(("HAND", "design-reviewer APPROVE at the pre-print gate; every WARN explained in design-review.md"))

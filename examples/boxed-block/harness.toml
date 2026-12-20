@@ -15,6 +15,20 @@ chat_language = "en"           # the language the main session talks to the owne
 docs_language = "en"           # the public repo's build log and READMEs (kits are in English)
 when_torn = "the fewest changes, prints and tests that still do the job"
 
+[product]                      # the brief, from the owner's interview (skill new-project)
+goal = "a block held in a frame's window under a screwed cap: the harness's worked example"
+scale = "the block is 10 mm"
+budget = "none: printed only"
+buy_from = "nothing to buy: the M3 x 6 is owned"
+likeness = "no reference model: any plain shape"
+hidden_faces_free = true
+visible_hardware = "the cap's M3 screw head on top"
+max_play = "the block may rattle 0.5 mm a side in its window"
+max_plate_hours = 2
+tools = "fingers and a 2.5 mm hex key"
+service = "none: it is assembled once"
+ask_about = []
+
 [printer]
 model = "Bambu Lab X1 Carbon"  # your printer
 bed = [256, 256, 256]          # mm
