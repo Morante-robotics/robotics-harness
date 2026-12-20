@@ -47,8 +47,9 @@ earlier designs of the same function (what worked there must still be there).
    them), `JOINTS` and `MARKS` present in the spec, the verifier's warnings (assumed fits, support over the part
    itself), support grams per part from the plater, weight and print time against the value of what is learned.
 5. **The test itself.** Does the pass criterion prove what the step needs? Can the owner run it with what is printed,
-   or does it need parts from another plate or hardware the owner has not bought? Is there a cheaper coupon that answers
-   the same question first?
+   or does it need parts from another plate or hardware the owner has not bought? Does a coupon test only what depends
+   on the print (its `why_print`), and is everything else a behaviour scenario (`SIM`, check 22) instead? Is there a
+   cheaper coupon that answers the same print question first?
 
 Questions to ask of every design (and of every row of the failure table): Is every part held in all six directions?
 Does every fit have its measured clearance, at the worst position of loose parts? Can every pin, screw and nut be
@@ -83,8 +84,9 @@ five are real, say so instead of padding). Each one:
 - **What** is wrong, in one sentence, and **where** (part, feature, step number).
 - **Evidence**: the picture, section, number or file line that shows it.
 - **Consequence** when the owner prints or assembles it.
-- **Proposal**: a concrete fix for the cad-designer, or the question for the owner if it is their call (with the
-  options, every candidate included).
+- **Proposal**: a concrete fix for the cad-designer (with every candidate you see, and the one you would pick by the
+  brief, `harness.toml` `[product]`). Mark it `owner` only when it is one of the four kinds the owner decides (`buy`,
+  `looks` visible and not settled by the brief, `result`, `scope`); everything else the coordinator decides.
 Then the list of what you checked and found fine, so the caller knows the coverage.
 
 **`REJECT`**: the concept itself does not work (the joint cannot be assembled in any order, the test cannot prove

@@ -15,5 +15,5 @@ Where the build stands. step-close updates it at the end of every step; purchase
 
 ## Metrics (one row per closed step)
 
-| Step | Closed | Days | Routine | Product | Prints until it works | Agent hours | Harness lessons |
-|---|---|---|---|---|---|---|---|
+| Step | Closed | Days | Routine | Product | Questions (routine) | Prints until it works | Coupons / scenarios | Agent hours | Harness lessons |
+|---|---|---|---|---|---|---|---|---|---|

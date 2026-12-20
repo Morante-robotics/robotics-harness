@@ -1,0 +1,218 @@
+"""Behaviour scenarios (check 22, sim/scenarios.py): a part held by contact only, loaded as use loads it. Each case is
+a question a coupon used to answer (2026-12-16 to 20: coupons c14, c15 and g5 asked whether the body stays on the
+base and whether a leg spins), with the design that fails it and the one that passes."""
+import types
+
+import numpy as np
+import pytest
+import trimesh
+
+mujoco = pytest.importorskip("mujoco")
+from robotics_harness.cad.verify import Report  # noqa: E402
+from robotics_harness.sim import scenarios as S  # noqa: E402
+
+PLAY = 0.3          # mm a side between the block and the cup's walls, and under the lid
+
+
+def box(lo, hi):
+    lo, hi = np.asarray(lo, float), np.asarray(hi, float)
+    m = trimesh.creation.box(hi - lo)
+    m.apply_translation((lo + hi) / 2)
+    return m
+
+
+def cup(walls=True, lid=False):
+    """A 10 mm block on a plate; walls around it and a lid over it, PLAY away (separate convex bodies: exact hulls)."""
+    s = 5 + PLAY
+    bits = [box((-8, -8, -2), (8, 8, 0))]
+    if walls:
+        bits += [box((-8, -8, 0), (-s, 8, 11)), box((s, -8, 0), (8, 8, 11)),
+                 box((-s, -8, 0), (s, -s, 11)), box((-s, s, 0), (s, 8, 11))]
+    parts = {"cup": {"mesh": trimesh.util.concatenate(bits)}, "block": {"mesh": box((-5, -5, 0), (5, 5, 10))}}
+    if lid:
+        parts["lid"] = {"mesh": box((-8, -8, 10 + PLAY), (8, 8, 12))}
+    return parts
+
+
+def run(parts, **sc):
+    sc = {"name": "t", "free": ["block"], "seconds": 0.6, "limit": {"move_mm": 0.5, "turn_deg": 3}, **sc}
+    spec = types.SimpleNamespace(PARTS=parts, SIM={"scenarios": [sc], "refine": 0})
+    meshes = {n: p["mesh"] for n, p in parts.items()}
+    assert S.validate(spec.SIM, spec.PARTS) == []
+    res = S.run(spec, meshes)
+    rep = Report()
+    S.report(spec, res, rep)
+    return rep.fails, rep.warns, rep.text(), res[0]
+
+
+def test_a_block_in_its_cup_stays_when_pushed():
+    fails, _, text, r = run(cup(), push=[{"part": "block", "N": [0.5, 0, 0]}])
+    assert fails == 0, text
+    assert r["loaded"]["block"][0] <= PLAY + 0.15
+
+
+def test_a_block_on_a_bare_plate_comes_off_when_pushed():
+    fails, _, text, _ = run(cup(walls=False), push=[{"part": "block", "N": [0.5, 0, 0]}])
+    assert fails >= 1 and "comes off" in text
+
+
+def test_upside_down_the_lid_holds_the_block():
+    fails, _, text, _ = run(cup(lid=True), gravity=[0, 0, 1])
+    assert fails == 0, text
+
+
+def test_upside_down_without_a_lid_the_block_falls_out():
+    fails, _, text, _ = run(cup(), gravity=[0, 0, 1])
+    assert fails >= 1 and ("comes off" in text or "does not sit" in text)
+
+
+def test_shaken_in_its_cup_it_rattles_within_its_play():
+    fails, _, text, _ = run(cup(lid=True), shake={"axis": [1, 0, 0], "hz": 6, "mm": 0.5})
+    assert fails == 0, text
+
+
+def test_a_contact_too_coarse_to_trust_is_not_evaluated():
+    """A pin in a round hole with 0.1 mm of play: one convex hull of the ring fills the hole, so the model cannot
+    answer, and says so instead of passing or failing it."""
+    ring = trimesh.creation.annulus(r_min=2.1, r_max=6, height=6, sections=48)
+    pin = trimesh.creation.cylinder(radius=2.0, height=10, sections=48)
+    parts = {"ring": {"mesh": ring}, "pin": {"mesh": pin}}
+    fails, warns, text, r = run(parts, free=["pin"], limit={"move_mm": 0.1, "turn_deg": 3})
+    assert fails == 0 and warns == 1 and "not evaluated" in text and "not_evaluated" in r
+
+
+def test_refining_the_contact_lets_the_model_answer():
+    """The same pin and ring, judged at 0.6 mm: the ring cut down to where the pin meets it, one hull of that patch
+    is 1.5 mm off, the first finer decomposition 0.1 mm, within half the limit: refined, then simulated, on its
+    side."""
+    ring = trimesh.creation.annulus(r_min=2.1, r_max=6, height=6, sections=48)
+    pin = trimesh.creation.cylinder(radius=2.0, height=10, sections=48)
+    parts = {"ring": {"mesh": ring}, "pin": {"mesh": pin}}
+    sc = {"name": "t", "free": ["pin"], "gravity": [1, 0, 0], "seconds": 0.4, "limit": {"move_mm": 0.6, "turn_deg": 3}}
+    spec = types.SimpleNamespace(PARTS=parts, SIM={"scenarios": [sc], "refine": 1})
+    r = S.run(spec, {n: p["mesh"] for n, p in parts.items()})[0]
+    rep = Report()
+    S.report(spec, [r], rep)
+    assert "not_evaluated" not in r, rep.text()
+    ring = next(c for c in r["contacts"] if c["patch"] == "ring near pin")
+    assert ring["refined"] == 1 and ring["error_mm"] <= 0.3, r["contacts"]
+    assert rep.fails == 0, rep.text()
+
+
+def test_the_spec_names_what_it_needs():
+    errs = S.validate({"scenarios": [{"name": "a", "free": ["ghost"]}, {"name": "a", "walk": {}}]}, {"x": {}})
+    assert any("limit.move_mm" in e for e in errs) and any("'ghost' is not a part" in e for e in errs)
+    assert any("unique name" in e for e in errs) and any("needs the spec's WALK" in e for e in errs)
+
+
+# ---- a walk scenario: the synthetic crank walker of test_viewer, its leg released from the ideal pivot
+A0 = np.array([12.0, 0.0, 38.0])        # the crank pin at pose 0 (crank centre y 0, z 30)
+P = np.array([12.0, -20.0, 20.0])       # the leg's pivot on the chassis
+
+
+def rod(a, b, r):
+    return trimesh.creation.cylinder(radius=r, segment=[np.asarray(a, float), np.asarray(b, float)], sections=24)
+
+
+def walker(guide):
+    """One crank, one leg on its pin; with `guide`, two posts either side of the leg at its pivot (a slot)."""
+    u = (P - A0) / np.linalg.norm(P - A0)
+    n = np.cross([1.0, 0, 0], u)
+    parts = {"chassis": box((-10, -20, 20), (10, 20, 40)), "crank": rod((8, 0, 30), (11, 0, 30), 9),
+             "leg": rod(A0, A0 + 2 * (P - A0), 1.5)}
+    if guide:
+        d = 1.5 + 1.0 + 0.3
+        parts["guide"] = trimesh.util.concatenate([rod(P + s * d * n - [3, 0, 0], P + s * d * n + [3, 0, 0], 1.0)
+                                                   for s in (-1, 1)])
+    spec = types.SimpleNamespace(
+        PARTS={k: {"mesh": m} for k, m in parts.items()},
+        WALK={"axis": [-1.0, 0.0, 0.0], "forward": [0.0, -1.0, 0.0],
+              "cranks": {"crank": {"centre": (0.0, 30.0)}}, "gears": {},
+              "legs": {"leg": {"pivot": P.tolist(), "pin": A0.tolist(), "crank": "crank", "pose0": np.eye(4)}},
+              "motor": {"part": "crank", "stall": 30.0, "free_rpm": 100.0, "rotor": 1e-7, "gearbox": 1.0},
+              "extra_mass": {"wires": (1.0, "estimated")}, "extra_at": [0.0, 0.0, 30.0]},
+        SIM={"scenarios": [{"name": "leg guided", "walk": {"release": ["leg"], "in_air": True,
+                                                            "guides": ["guide" if guide else "chassis"]},
+                            "seconds": 1.5, "limit": {"turn_deg": 10}}], "refine": 0})
+    return spec, parts
+
+
+@pytest.mark.parametrize("guide", [True, False])
+def test_a_released_leg_stays_on_its_pivot_only_with_its_guide(guide):
+    """2026-12-15, robot batch 1b: nothing guided the legs and they spun about their crank pins; every check passed,
+    because the walk model's ideal pivot held them."""
+    spec, meshes = walker(guide)
+    assert S.validate(spec.SIM, spec.PARTS, spec.WALK) == []
+    res = S.run(spec, meshes)
+    rep = Report()
+    S.report(spec, res, rep)
+    text = rep.text()
+    if guide:
+        assert rep.fails == 0 and res[0]["legs"]["leg"] < 10, text
+    else:
+        assert rep.fails >= 1 and "leaves its pivot" in text, text
+
+
+def test_a_section_pressed_harder_than_the_hand_is_checked_at_that_force():
+    """A scenario's contact force over the assembly hand's 10 N re-checks the part's SECTION_MIN planes at it."""
+    from robotics_harness.cad import strength as ST
+    parts = cup()
+    spec = types.SimpleNamespace(PARTS=parts, SECTION_MIN=[{"part": "block", "origin": [0, 0, 0], "axis": [0, 0, 1],
+                                                            "s0": 2, "s1": 8, "why": "the block's waist"}])
+    meshes = {n: p["mesh"] for n, p in parts.items()}
+    rep = Report()
+    S.section_loads(spec, meshes, [{"name": "pressed", "forces": {"block × cup": 400.0}}], rep)
+    assert "under 400.0 N from «pressed» (block × cup)" in rep.text()
+    rep = Report()
+    S.section_loads(spec, meshes, [{"name": "light", "forces": {"block × cup": ST.HAND.force / 2}}], rep)
+    assert "section block" not in rep.text()
+
+
+def test_a_large_patch_is_cut_into_closed_cells_that_fill_it():
+    ring = trimesh.creation.annulus(r_min=8, r_max=14, height=6, sections=64)
+    cells = [c for _, c in S.tiles(ring, S.TILE_MM)]
+    assert len(cells) > 8 and all(c.is_watertight for c in cells)
+    assert sum(c.volume for c in cells) == pytest.approx(ring.volume, rel=1e-3)
+    assert max(max(c.extents) for c in cells) <= S.TILE_MM + 1e-6
+
+
+def test_a_scenario_past_its_time_budget_stops_and_says_so():
+    """2026-12-20: a scenario ran 48 minutes on Spider-Bot's shells before anyone stopped it; past its budget it stops
+    and is «not evaluated (too slow)»."""
+    parts = cup(lid=True)
+    sc = {"name": "t", "free": ["block"], "seconds": 5.0, "budget_s": 0.0, "limit": {"move_mm": 0.5, "turn_deg": 3}}
+    spec = types.SimpleNamespace(PARTS=parts, SIM={"scenarios": [sc], "refine": 0})
+    r = S.run(spec, {n: p["mesh"] for n, p in parts.items()})[0]
+    rep = Report()
+    S.report(spec, [r], rep)
+    assert rep.fails == 0 and "too slow" in rep.text() and r["wall_s"] < 5
+
+
+def test_only_hulls_that_can_meet_are_contact_pairs():
+    a = [(box((0, 0, 0), (1, 1, 1)).vertices, None), (box((50, 0, 0), (51, 1, 1)).vertices, None)]
+    b = [(box((1.5, 0, 0), (2.5, 1, 1)).vertices, None)]
+    still = [(np.eye(3), np.zeros(3))]
+    assert S.close_pairs(a, b, still, still, 1.0) == [(0, 0)]
+    moved = still + [(np.eye(3), np.array([-48.0, 0, 0]))]      # the far hull passes the other on its way
+    assert S.close_pairs(a, b, moved, still, 1.0) == [(0, 0), (1, 0)]
+
+
+def test_only_the_cells_the_other_part_reaches_are_kept():
+    ring = trimesh.creation.annulus(r_min=8, r_max=14, height=6, sections=64)
+    near = np.array([[11.0, 0.0, 0.0]])                       # something touches the ring at one place only
+    kept = S.tiles(ring, S.TILE_MM, near, reach=1.0)
+    assert 0 < len(kept) < len(S.tiles(ring, S.TILE_MM)) / 4
+
+
+def test_a_part_the_owner_accepts_warns_with_their_reason():
+    """2026-12-21: leg 3 leaves its pivot by 10.2° against a 10° limit; the owner keeps the limit and judges it at the
+    first walk. Accepted, it WARNs with their reason instead of blocking the print."""
+    spec, meshes = walker(False)
+    spec.SIM["scenarios"][0]["accepted"] = {"leg": "the owner, 2026-12-21: judged at the first walk"}
+    assert S.validate(spec.SIM, spec.PARTS, spec.WALK) == []
+    rep = Report()
+    S.report(spec, S.run(spec, meshes), rep)
+    assert rep.fails == 0 and "accepted by the owner, the owner, 2026-12-21" in rep.text()
+    spec.SIM["scenarios"][0]["accepted"] = {"ghost": ""}
+    errs = S.validate(spec.SIM, spec.PARTS, spec.WALK)
+    assert any("not one of the scenario's" in e for e in errs) and any("owner's reason" in e for e in errs)

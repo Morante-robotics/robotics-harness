@@ -124,6 +124,7 @@
    "id": "a3",
    "text": "the block drops into its window and lifts out by hand",
    "how": "print",
+   "why_print": "fit",
    "priority": "must"
   },
   {
@@ -136,5 +137,5 @@
  ],
  "open_questions": [],
  "diagram": "",
- "_validated": "6f08f87b1436d4ad:7a768d050ba7"
+ "_validated": "6f08f87b1436d4ad:fa5c4ae5dd0f"
 }

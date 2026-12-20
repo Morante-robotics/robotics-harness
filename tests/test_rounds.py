@@ -300,3 +300,53 @@ def test_bought_part_needs_a_live_listing_or_owned():
     p["parts"][-1]["source"] = "AliExpress, somewhere"
     err, _, _ = r.check_plan(p, SPEC2)
     assert any(".source" in e for e in err)
+
+
+def test_an_engineering_question_is_decided_not_asked():
+    """2026-12-15: the owner was asked the screw length, the flange shape and the play limit of the leg guide, one by
+    one; engineering goes to the plan's alternatives, only the owner's four kinds stay as questions."""
+    q = {"q": "M3x20 or M3x25?", "options": ["M3x20", "M3x25"], "default": "M3x25"}
+    err, _, _ = r.check_plan(plan2(open_questions=[{**q, "kind": "engineering"}]), SPEC2)
+    assert any("engineering is decided" in e for e in err)
+    err, _, _ = r.check_plan(plan2(open_questions=[q]), SPEC2)
+    assert any("open_questions[0].kind" in e for e in err)
+
+
+def test_an_owner_question_names_the_brief_key_it_fills():
+    q = {"q": "Screw heads under the base: flush or proud?", "options": ["proud 1.2 mm", "flush"],
+         "default": "proud 1.2 mm", "kind": "looks"}
+    err, _, _ = r.check_plan(plan2(open_questions=[q]), SPEC2)
+    assert any("brief_gap" in e for e in err)
+    err, _, _ = r.check_plan(plan2(open_questions=[{**q, "brief_gap": "visible_hardware"}]), SPEC2)
+    assert not any("open_questions" in e for e in err)
+    res = {"q": "Which row did the pin go in without play?", "options": ["20", "25"], "default": "20",
+           "kind": "result"}
+    err, _, _ = r.check_plan(plan2(open_questions=[res]), SPEC2)
+    assert not any("open_questions" in e for e in err)
+
+
+def test_a_coupon_tests_only_what_depends_on_the_print():
+    """2026-12-20: coupons c14, c15 and g5 tested whether a leg spins and whether the body stays on the base under a
+    push: behaviour a simulation shows. A coupon needs the print-dependent reason it exists for."""
+    item = {"id": "c1", "text": "the leg stub stops within ±10°", "how": "print", "priority": "must"}
+    p = plan2()
+    p["acceptance"].append(item)
+    err, _, _ = r.check_plan(p, SPEC2)
+    assert any("why_print" in e and "scenarios" in e for e in err)
+    item["why_print"] = "fit"
+    err, _, _ = r.check_plan(p, SPEC2)
+    assert not any("why_print" in e for e in err)
+    p["acceptance"].append({"id": "s1", "text": "the leg turns under ±10° while walking", "how": "verify",
+                            "check": "scenarios", "priority": "must"})
+    err, _, _ = r.check_plan(p, SPEC2)
+    assert not any("acceptance" in e for e in err)
+
+
+def test_ready_for_coupons_fails_a_coupon_test_without_its_print_reason():
+    p = plan2()
+    p["acceptance"].append({"id": "c1", "text": "slides free", "how": "print", "priority": "must"})
+    items = r.ready_items(p, [], None, {}, [], {}, None, coupons=True)
+    assert ("FAIL", "coupon tests without a print reason (why_print): c1") in items
+    p["acceptance"][-1]["why_print"] = "friction"
+    items = r.ready_items(p, [], None, {}, [], {}, None, coupons=True)
+    assert ("PASS", "coupon tests without a print reason (why_print): none") in items

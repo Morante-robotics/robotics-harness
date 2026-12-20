@@ -44,6 +44,10 @@ def main():
             out.append(_line("FAIL", f"{k} is in harness.toml (committed): move it to {config.LOCAL_FILE} (git ignores it)"))
         if cfg["owner"]["name"] == "the owner":
             out.append(_line("WARN", "[owner] name is the default «the owner»"))
+        gaps = config.brief_gaps(cfg)
+        if gaps:
+            out.append(_line("WARN", f"[product] brief has gaps ({', '.join(gaps)}): the coordinator interviews the "
+                                     "owner once (skill new-project, step 1b) instead of asking design by design"))
 
     pyproject = os.path.join(root, "pyproject.toml")
     if os.path.exists(pyproject):

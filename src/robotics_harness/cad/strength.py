@@ -387,6 +387,35 @@ def fea_bend(step, origin, axis, s_load, s_fix, radius, force=HAND.force, size=0
 # ---------------------------------------------------------------- the check (`cad/verify.py`, check 20)
 
 
+def worst_sections(meshes, secs, orient, inv=lambda names: True, hand=HAND):
+    """{(part, why): (section_check result, s, cos to the print's up)}: the weakest plane of every SECTION_MIN entry
+    under `hand` (the assembly hand by default; a behaviour scenario's contact force in check 22)."""
+    from shapely.geometry import Point
+    worst = {}
+    for e in secs:
+        if not inv([e["part"]]) or e["part"] not in meshes:
+            continue
+        o, ax = np.asarray(e["origin"], float), np.asarray(e["axis"], float)
+        ax = ax / np.linalg.norm(ax)
+        c = cos_to(ax, print_up(orient.get(e["part"])))
+        for sv in np.arange(e["s0"], e["s1"] + 1e-9, e.get("step", 0.25)):
+            pt = o + sv * ax
+            sec = meshes[e["part"]].section(plane_origin=pt, plane_normal=ax)
+            if sec is None:
+                continue
+            p2, Tm = sec.to_2D()
+            q = np.linalg.solve(Tm, np.append(pt, 1.0))[:2]
+            gs = list(p2.polygons_full)
+            if not gs:
+                continue
+            poly = min(gs, key=lambda gg: gg.distance(Point(q)))
+            r = section_check(poly, c, hand)
+            k = (e["part"], e.get("why", ""))
+            if k not in worst or r["sf"] < worst[k][0]["sf"]:
+                worst[k] = (r, sv, c)
+    return worst
+
+
 def check(spec, meshes, rep, only=None, fea=True, spec_dir="."):
     """STRENGTH in a spec (all optional):
         STRENGTH = {
@@ -444,30 +473,7 @@ def check(spec, meshes, rep, only=None, fea=True, spec_dir="."):
             lv[verdict(sf)](msg + (": a stalled leg can break these teeth" if sf < 1 else
                                    ": only a stall comes near it, walking stays far below" if sf < SF_TARGET else ""))
     if secs and st.get("hand", True):
-        from shapely.geometry import Point
-        worst = {}
-        for e in secs:
-            if not inv([e["part"]]) or e["part"] not in meshes:
-                continue
-            o, ax = np.asarray(e["origin"], float), np.asarray(e["axis"], float)
-            ax = ax / np.linalg.norm(ax)
-            c = cos_to(ax, print_up(orient.get(e["part"])))
-            for sv in np.arange(e["s0"], e["s1"] + 1e-9, e.get("step", 0.25)):
-                pt = o + sv * ax
-                sec = meshes[e["part"]].section(plane_origin=pt, plane_normal=ax)
-                if sec is None:
-                    continue
-                p2, Tm = sec.to_2D()
-                q = np.linalg.solve(Tm, np.append(pt, 1.0))[:2]
-                gs = list(p2.polygons_full)
-                if not gs:
-                    continue
-                poly = min(gs, key=lambda gg: gg.distance(Point(q)))
-                r = section_check(poly, c)
-                k = (e["part"], e.get("why", ""))
-                if k not in worst or r["sf"] < worst[k][0]["sf"]:
-                    worst[k] = (r, sv, c)
-        for (part, why), (r, sv, c) in worst.items():
+        for (part, why), (r, sv, c) in worst_sections(meshes, secs, orient, inv).items():
             lv[r["level"]](f"section {part} at s {sv:.2f} ({why}): {r['area']:.1f} mm2, Z {r['z_min']:.1f} mm3, "
                            f"{r['stress']:.1f} MPa under the hand, allow {r['allow']:.0f}"
                            f"{' (across layers)' if c > 0.7 else ''}, SF {r['sf']:.1f}")

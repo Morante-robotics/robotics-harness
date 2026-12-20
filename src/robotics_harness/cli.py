@@ -25,6 +25,7 @@ COMMANDS = {
     "print-report": ("robotics_harness.fab.print_report", "grams of part and support per object of a sliced .3mf"),
     "mjcf": ("robotics_harness.sim.mjcf", "MuJoCo model of a crank walker from its verify spec (WALK)"),
     "walk": ("robotics_harness.sim.walk", "the walk gate (check 21) alone: MuJoCo on a table"),
+    "sim": ("robotics_harness.sim.scenarios", "behaviour scenarios (check 22) alone: parts held by contact only"),
     "viewer": ("robotics_harness.sim.viewer.build", "the robot's MuJoCo model live in the browser (WALK): a web page"),
 }
 

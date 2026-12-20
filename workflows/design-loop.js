@@ -13,8 +13,9 @@ export const meta = {
 //        maxRounds?: hard cap on rounds (default 6), fromRound?: first round number (default 0; a later one
 //        resumes: its improvement list is the previous round's score.json)}
 // Learned from DeepMind's physics-verified robot: the agent iterates against the checks for hours and people
-// only steer. Engineering is decided by the rules (cad/fits.py, cad/dfm.py, the coordinator's defaults); only a
-// product question or a phase close stops the loop, and it goes back to the coordinator for the owner.
+// only steer. Engineering is decided by the rules (cad/fits.py, cad/dfm.py, the brief in harness.toml [product], the
+// coordinator's defaults); only a question of the owner's four kinds stops the loop, and it goes back to the
+// coordinator, who puts it to the owner.
 const A = args || {}
 if (!A.repo || !A.ws || !A.brief) throw new Error('args: {repo, ws, brief} are required')
 const MAX = A.maxRounds || 6
@@ -25,7 +26,7 @@ const STEP = {
     verdict: { type: 'string', enum: ['PASS', 'FAIL', 'NEEDS_INFO', 'PLAN'] },
     judge_instruction: { type: 'string', description: 'the JUDGE INSTRUCTION: line exactly as rh rounds printed it, or empty' },
     product_questions: { type: 'array', items: { type: 'string' },
-      description: 'only looks, scale, money or buying, a feature added or dropped, a phase close, the order to print' },
+      description: 'only the owner\'s four kinds, each prefixed buy:, looks:, result: or scope:, and only where the brief leaves it open' },
     engineering_decided: { type: 'array', items: { type: 'string' }, description: 'each engineering choice made by the rules, one line' },
     report: { type: 'string', description: '<= 30 lines' },
   },
@@ -44,9 +45,12 @@ const SCORE = {
 }
 
 const RULES = `Work in ${A.repo} on ${A.ws}. Decide every engineering question yourself by the rules (cad/fits.py, ` +
-  `cad/dfm.py, cad/cots/, harness.toml [owner] when_torn, by default the fewest changes, prints and tests). Put in ` +
-  `product_questions only what is the owner's: looks, scale, money or buying, a feature added or dropped, closing a ` +
-  `design phase, the order to print. Never commit.`
+  `cad/dfm.py, cad/cots/, the brief in harness.toml [product], [owner] when_torn: by default the fewest changes, ` +
+  `prints and tests) and list each in engineering_decided. Closing a design phase, the order to print, a split, a ` +
+  `fit, a screw, anything on the underside or inside (hidden_faces_free) is engineering. Put in product_questions ` +
+  `only what the brief leaves open of the owner's four kinds: buy (money, a part not in hardware.md), looks (visible ` +
+  `from a normal viewing angle), result (what only the owner saw), scope (a feature added or dropped, a new scale). ` +
+  `Never commit.`
 
 const history = []
 let n = A.fromRound || 0

@@ -19,7 +19,7 @@ PAGES = {
     "cad-rules": ("reference/cad-rules.md", "failures not to repeat (section 0) and the design rules (3.x)"),
     "cad": ("docs/method/cad.md", "how a design is made and checked: rounds, calibration plate, cots, DFM, strength"),
     "checks": ("docs/method/checks.md", "the checks of rh verify, their spec fields, runs and gotchas"),
-    "simulation": ("docs/method/simulation.md", "the walk gate and how a new mechanism joins"),
+    "simulation": ("docs/method/simulation.md", "the walk gate, behaviour scenarios (rh sim) and how a new mechanism joins"),
     "configuration": ("docs/configuration.md", "harness.toml, key by key"),
 }
 

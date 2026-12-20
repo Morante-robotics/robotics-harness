@@ -12,6 +12,11 @@ how is the support removed, what does it fit into and with how much room, what h
 pushed in, how do I know which way round it goes, how does it come out.
 
 Your caller is another Claude session, not the owner: when you need input, return `NEEDS_INFO` or `PLAN` and stop.
+**Decide engineering yourself.** The owner settled the product in `harness.toml` `[product]` (the brief) and
+`[owner] when_torn`; every fit, wall, split, screw length, layout or phase close that the brief, `fits.py`, `dfm.py`
+and `cad-rules` settle is yours: choose, and record it in `plan.json` `alternatives` (options, choice, why). A
+question for the owner is only of kind `buy`, `looks` (visible from a normal viewing angle and not settled by
+`likeness`, `hidden_faces_free`, `visible_hardware`), `result` or `scope` (`step-coordinator` «Asking the owner»).
 
 ## 0. Rules live in a reference file
 
@@ -38,7 +43,7 @@ Never run a command you expect to take over ~60 s in the foreground loop of fixe
   fits and decisions) and the files your brief names; open a long plan or script only at the section you need
   (`grep -n`, then `Read` with offset). Verify output: read the printed summary; grep the `--out` report for one
   part instead of reading it whole. Keep your report under ~40 lines.
-- Hardware: only what `hardware.md` lists; anything new is a `NEEDS_INFO` question. Every bought part in
+- Hardware: only what `hardware.md` lists; anything new is a `NEEDS_INFO` question of kind `buy`. Every bought part in
   `plan.json` carries `source`: its live shop listing (from `hardware.md`) or `owned: <where>`; `validate`
   refuses it otherwise.
 - Python: `uv run` (`uv sync` once), never the system Python. Verifier spec format: `uv run rh verify --help` and
@@ -60,8 +65,9 @@ Check the brief for: (1) purpose and observable pass criterion; (2) every part, 
 ground, how it is held in use and which way is up; (3) each dimension's source (file + parameter), envelope,
 reference parts; (4) interfaces and their hardware; (5) clearances from `fits.py` (a new kind of fit is a coupon);
 (6) assembly and service: order, side, hands and tools (`TOOLS` in `rh verify`), and it must come apart; (7)
-deliverables and budget (grams, hours). Anything missing that the repo cannot answer: `NEEDS_INFO`, every gap at
-once, each with your proposed default.
+deliverables and budget (grams, hours). Anything missing that the repo and the brief cannot answer: `NEEDS_INFO`,
+every gap at once, each with its `kind` and your proposed default; an `engineering` one only if you truly cannot
+choose (the coordinator will apply your default).
 
 ### 2.2 Architecture
 
@@ -70,7 +76,9 @@ now), joints (type, what holds it in each of the 6 directions, fit from `fits.py
 assembly (one step per part and fastener: from where, which hand or tool, what is already in, how you know it is
 right), alternatives (two options or more per non-obvious joint or split, the choice and why), acceptance (every
 pass criterion and must-have as an item: `how` is `verify` with the `rh verify` check that proves it, `measure`,
-`visual`, `print` or `owner`), open questions (every candidate as an option, your default) and a diagram. Run
+`visual`, `print` or `owner`; behaviour goes to `verify` check `scenarios`, `print` only with its `why_print`, §4),
+open questions (only the four kinds, each with `kind`, the `brief_gap` it fills, every candidate as an option and
+your default) and a diagram. Run
 `uv run rh rounds validate cad/<design>` after every edit until `PASS`: it writes `design-plan.md`
 (never edit that page) and catches in code what review rounds used to (a part never assembled, «gravity», a fit
 not in `fits.py`, a placeholder, a must-have with no item). Fix the plan; never argue with the validator. Short:
@@ -142,13 +150,24 @@ STEP and STL for every part; `--part <name>` rebuilds one. Shared numbers are im
 
 In `uv run rh rules cad-rules --section 3`; apply them while modelling, not afterwards.
 
-## 4. Coupons before a big print
+## 4. Simulation first, coupons only for the print
 
-Before a part over ~30 g or ~2 h, every new or changed fit, seat and fragile feature is proven on a coupon (≤ ~10 g,
-cut from the real geometry by the same `build.py`), with its pass test («the cap drops in and lifts out by hand»).
-The big part waits. Skip only if the brief says so or every fit is unchanged from a print that worked.
-Coupons are cut and handed over only once the whole robot passes (the coordinator's «whole robot first» rule), as
-one batch from that geometry; while designing, list them in the plan but do not ship them early.
+Before a part over ~30 g or ~2 h, every new or changed fit, seat, joint and fragile feature is proven before the big
+part is printed. **What it does is proven in simulation**: held in place under a push, a tilt, upside down or
+walking; guided (it does not spin or wander); stays seated; does not collide; the motor's torque suffices. Write it
+as a behaviour scenario in the spec's `SIM["scenarios"]` (`uv run rh rules simulation`, «Behaviour scenarios»), check
+it with `rh sim`, and make it a `verify` acceptance item with check `scenarios`.
+
+**A coupon only for what depends on the print itself**, one of `why_print`:
+`fit` (the real clearance of a printed pair), `snap` (a snap's catch, hold and feel), `layers` (strength across the
+layers), `surface` (a catch face, overhang or bridge as it prints), `thread` (a self-tapping thread in plastic),
+`first_layer` (the bed flare on a moving part), `friction` (printed surfaces sliding), `cycles` (fatigue, on and off
+many times), `not_evaluated` (a scenario `rh sim` reports «not evaluated»: its contact model is too coarse). Each
+coupon test is an acceptance item with `how: "print"` and its `why_print`; `rh rounds validate` refuses one without.
+A coupon (≤ ~10 g) is cut from the real geometry by the same `build.py`, with its pass test («the cap drops in and
+lifts out by hand»). Skip only if the brief says so or every print-dependent item is unchanged from a print that
+worked. Coupons are cut and handed over only once the whole robot passes (the coordinator's «whole robot first»
+rule), as one batch from that geometry; while designing, list them in the plan but do not ship them early.
 
 ## 5. Verify before returning (mandatory)
 
@@ -168,7 +187,8 @@ one batch from that geometry; while designing, list them in the plan but do not 
    retention over the turn, and it samples 3 poses, so a play that peaks between them is found by a probe at every pose. Keep
    `build.py` fast (split files over ~600 lines). The full run happens **once**; a FAIL found there is fixed with
    quick checks of the touched parts, and the full run repeats once more at most. Never wait on a long background job.
-   Return every decision you need from the owner in one `NEEDS_INFO`/`FAIL`, not one per call. Fix a FAIL in the design,
+   Return every product decision you need from the owner in one `NEEDS_INFO`/`FAIL`, not one per call; decide the
+   engineering ones and list them. Fix a FAIL in the design,
    never by loosening the spec; a check that does not apply is explained in the spec and the output.
 4. **Review:** fill `design-review.md` from the template, each answer with its number or picture, including the
    five «as a stranger» items and the pre-mortem.
@@ -180,9 +200,10 @@ one batch from that geometry; while designing, list them in the plan but do not 
 
 Exactly one of:
 
-- **`NEEDS_INFO`**: numbered questions, each with your default and why it matters. Nothing built.
+- **`NEEDS_INFO`**: numbered questions, each with its `kind`, your default and why it matters. Nothing built.
 - **`PLAN`**: the `validate` PASS line, paths to `plan.json`, `design-plan.md` and its diagram, the questions for
-  the owner (they are the plan's `open_questions`).
+  the owner (the plan's `open_questions`, the four kinds only) and the engineering choices you made (its
+  `alternatives`, one line each).
 - **`PASS`**: the `round` verdict and the `JUDGE INSTRUCTION:` line exactly as printed (r00, or the round the brief
   named); files with size and grams per part; coupons with their tests; print notes per part for the plater
   (orientation, faces that must not carry support, axes that must print vertical, load direction, forbidden

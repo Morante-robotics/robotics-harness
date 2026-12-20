@@ -1,7 +1,8 @@
 # Simulation
 
-**Maturity: 🟡 one mechanism class.** The harness simulates what its first project needed; each new kind of robot
-adds its model and its gate here.
+**Maturity: 🟡 one mechanism class, any part held by contact.** The harness simulates what its first project needed:
+the crank walker's walk (check 21) and behaviour scenarios for any parts (check 22); each new kind of robot adds its
+model and its gate here. **Simulation before coupons**: what a scenario can show is not printed to find out.
 
 ## What exists: the crank walker
 
@@ -29,6 +30,56 @@ and marked «estimated» until the real robot is weighed and its motor measured.
 Worked example: [spider-bot-replica](https://github.com/Morante-robotics/spider-bot-replica) (`cad/robot/verify.py`
 `WALK`, `sim/`), the project this gate was built for. The harness has no crank-walker example of its own yet: the
 walk gate's tests live in that repo (see [roadmap](../roadmap.md)).
+
+## Behaviour scenarios: `rh sim` (check 22)
+
+The walk holds its mechanism with ideal joints: it answers whether the robot walks, not whether each part stays where
+the design puts it. A **behaviour scenario** takes that assumption away: its free parts are bodies held only by their
+contacts with the parts around them, and it loads them as use does. It answers the questions coupons were printed for
+(does it sit, does it stay put when pushed, turned over or shaken, does it come off, does the leg spin), so a coupon
+is left for what depends on the print itself (cad-designer §4: `why_print`).
+
+```python
+SIM = {"scenarios": [
+    {"name": "upside down and shaken", "why": "the cap holds the block in",
+     "free": ["block"], "ground": ["frame", "cap", "screw"],   # ground: default every part near a free one
+     "gravity": [0, 0, 1],                                     # its direction in the robot frame: upside down
+     "push": [{"part": "block", "N": [2, 0, 0], "at": [0, 0, 5]}],
+     "shake": {"axis": [1, 0, 0], "hz": 10, "mm": 2.0},        # the ground shaken (a walk, a bag, a table knock)
+     "seconds": 0.8, "limit": {"move_mm": 1.2, "turn_deg": 10}},
+    {"name": "legs guided", "why": "the guide holds each leg's line through its pivot",
+     "walk": {"release": ["leg-0", "leg-1"], "guides": {"leg-0": ["post-0"], "leg-1": ["post-1"]},  # or one list
+              "pin_mm": 3, "in_air": False},                   # in the air: test stage 2, «off the table»
+     "seconds": 3.0, "limit": {"turn_deg": 10}}],
+ "refine": 3}
+```
+
+| Kind | What it does | FAIL when |
+|---|---|---|
+| hold (`free`) | gravity alone for 0.3 s (where the part comes to rest is its seat), then the push (ramped in) and the shaking | a free part settles away from its designed place past the limit («it does not sit»), moves or turns past it under the load, or ends over 5 mm away («comes off») |
+| walk (`walk`) | the WALK model with these legs released from their ideal gimbal: each keeps only a hinge on its crank pin and contact with its guides; the motor runs | a leg's line leaves its pivot by more than `turn_deg`, or the crank stops (the guide jams it) |
+
+**How close the contact is.** MuJoCo collides convex hulls. A scenario does not decompose whole parts: it cuts each
+part down to the **patch** where its neighbour meets it (the neighbour's box, padded by the allowed movement; for a
+released leg, its guide seen from the leg over a whole crank turn, from the walk's own kinematics), decomposes only
+that patch (`mjcf.hulls`: one hull, or CoACD) and lets each patch touch only the patch it faces. Every patch is then
+measured: points on its hulls, and how far they stand out of the real surface. Over `tol_mm` (default half of
+`move_mm`, else 0.2 mm) the patch is decomposed finer (`mjcf.REFINE`, then cut into 6 mm cells decomposed one by
+one: up to `refine` levels, 3 by default, cached in `out/mjcf/hulls`); still over it, the scenario is **not evaluated** (WARN) and its question goes to a coupon
+(`why_print: not_evaluated`). It never passes or fails a design on a model that cannot represent it.
+
+**Accepted by the owner.** A part past its limit that the owner decides to live with (to judge it on the real robot,
+say) goes in the scenario's `"accepted": {part: "who, when, why"}`: its line WARNs with that reason instead of
+failing, so it does not block the print and stays in every report. The reason is required.
+
+**Masses** come from `SIM["mass"]` (`{part: (grams, source)}`), else the walk's (the sliced plates, datasheets), else
+the part's volume in the project's material (steel for a bought part). **Strength under use**: the largest contact
+force at each pair is kept in `out/scenarios.json`; where it presses a part harder than check 20's assembly hand, the
+part's `SECTION_MIN` planes are checked again at that force.
+
+Worked example: `examples/boxed-block` (the block upside down and shaken). Tests: `tests/test_scenarios.py` (a block
+in a cup and on a bare plate, upside down with and without its lid, a pin in a ring too coarse to judge and then
+refined, a released leg with and without its guide).
 
 ## Calibrating (optional)
 

@@ -5,7 +5,7 @@
   "plugins": [
     {
       "name": "robotics-harness",
-      "source": { "source": "github", "repo": "Morante-robotics/robotics-harness", "ref": "v0.5.0" },
+      "source": { "source": "github", "repo": "Morante-robotics/robotics-harness", "ref": "v0.6.0" },
       "description": "Agents, skills and a workflow for 3D-printed robots: CAD in code, gates, print plates, strength and simulation checks.",
       "category": "robotics",
       "tags": ["cad", "3d-printing", "simulation"]

@@ -32,6 +32,27 @@ root, else the current folder): run `rh` from anywhere inside the project.
 | `docs_language` | `"en"` | the public repo's build log and READMEs. Kits and the assembly manual are always in English |
 | `when_torn` | «the fewest changes, prints and tests that still do the job» | the coordinator's default between options that both pass |
 
+## `[product]`: the brief
+
+Filled from the owner's interview when the project starts (skill `new-project`, step 1b), or at the next step of a
+project that has none. The coordinator decides every engineering question by it, by `when_torn` and by the agents'
+defaults; it asks the owner only what the brief leaves open (`step-coordinator` «Asking the owner»). An empty key is a
+gap: `rh doctor` WARNs, and a plan question for the owner names the key it fills (`brief_gap`, `rh rounds validate`).
+
+| Key | Default | Used by |
+|---|---|---|
+| `goal` | `""` | what the robot does, in one sentence: every plan's purpose |
+| `scale` | `""` | its size, or the reference's scale |
+| `budget`, `buy_from` | `""` | money for bought parts and where they come from: a part outside them is a question |
+| `likeness` | «the silhouette seen from a normal viewing angle» | what counts for looking like the reference: the judge's rubric and the coordinator's look calls |
+| `hidden_faces_free` | `true` | the underside and the inside are free for engineering (screw heads, ribs, pads): no look question about them |
+| `visible_hardware` | `""` | which screws or bought parts may show |
+| `max_play` | `""` | the play a moving part may have: the limit of a behaviour scenario when the spec gives none |
+| `max_plate_hours` | `0` | one plate's print time at most (0: no limit): the plater splits above it |
+| `tools` | `""` | what assembly may need: `ACCESS` tools beyond it are a question |
+| `service` | `""` | what the owner opens again and how often: those joints must come apart by hand |
+| `ask_about` | `[]` | topics the owner wants to be asked about besides the four kinds |
+
 ## `[printer]` and `[material]`
 
 | Key | Default | Used by |
