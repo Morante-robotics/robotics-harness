@@ -61,6 +61,7 @@ look at them (`reference/cad-rules.md` §4). Results are cached in `.cad_verify_
 - With more than one job, retention and print run in a forked second process. A spec must not start a mesh-boolean
   engine at import (e.g. `trimesh.boolean.union`): its threads hang the fork. Build hardware as one solid
   (`trimesh.creation.revolve`, `rod()`), or run with `--jobs 1`.
-- An STL older than its `build.py` or a shared module fails the run before any check: rebuild first.
+- An STL out of date with its `build.py` or a shared module fails the run before any check: rebuild first. Contents
+  decide through the export's stamp (`out/<part>.sources.json`); an STL exported without one, by dates.
 - `RETAIN` `play` must exceed the joint's free gap along a diagonal (a 0.5 mm window lets a block move 0.71 mm
   diagonally): set it to what the part may rattle, not to the fit.

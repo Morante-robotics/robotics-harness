@@ -49,8 +49,10 @@ file takes these numbers from there, never a copy.
 
 Geometry stays light: no cut or check runs against a reference mesh (a downloaded body can be 100k triangles); checks
 read the parametric parts' coarse STL, cached, or boxes. That STL is the model's own export, so `rh verify` (and
-everything that loads parts through it) fails before any check when an STL is older than its `build.py` or the shared
-modules (`fits.py`, a motion module): rebuild first. An approved motion (scale, crank, path) lives in one module
+everything that loads parts through it) fails before any check when an STL is out of date with its `build.py` or the
+shared modules (`fits.py`, a motion module): rebuild first. `B.export` stamps each STL with the sha256 of those files
+(`out/<part>.sources.json`), so contents decide, not dates: a checkout or a merge that rewrites a file unchanged does
+not force a rebuild. An STL without its stamp falls back to dates. An approved motion (scale, crank, path) lives in one module
 (e.g. `cad/motion.py`); every design imports it, never a copy. Caching: one cache per slow input that does not depend
 on the moving parts (see [Time budget](#time-budget)). A spec may name each interface's parts in `GROUPS`, so
 `--only <group>` checks one interface instead of the whole robot.

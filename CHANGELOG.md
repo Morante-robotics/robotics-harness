@@ -2,6 +2,19 @@
 
 All notable changes, newest first. Versions follow [semantic versioning](docs/improving.md#versions).
 
+## Unreleased
+
+### Fixed
+- An STL is stale when its sources' contents changed, not their dates: `B.export` writes
+  `out/<part>.sources.json` (sha256 of the STL, its `build.py` and the shared CAD modules) and `rh verify` compares
+  through it; without a stamp it falls back to dates. From Spider-Bot: a merge rewrote the files unchanged and every
+  STL counted as stale, forcing a full rebuild of identical parts.
+
+### Changed
+- step-coordinator «Asking the owner»: every candidate reaches the owner's choice, and none is ruled out on a
+  model or test that cannot represent it (it is «not evaluated yet», with how it would be). From Spider-Bot: the
+  cam leg could only be judged by printing a pair, and a simulation that could not model it nearly dropped it.
+
 ## 0.4.0 · 2026-12-20
 
 ### Added
