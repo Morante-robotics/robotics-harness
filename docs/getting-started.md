@@ -26,7 +26,7 @@ and the `design-loop` workflow.
 Ask Claude «start a new robot project with robotics-harness» (the `new-project` skill asks what it needs), or by hand:
 
 ```bash
-uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.3.1 rh new-project my-robot \
+uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.4.0 rh new-project my-robot \
     --private ~/robots/my-robot-private      # the private folder, outside the repo
 cd my-robot
 git init && git config core.hooksPath .githooks
