@@ -1,8 +1,10 @@
 """The profile in two files: harness.toml (committed) and harness.local.toml (this computer, ignored by git); the
 private folder made by `rh new-project --private`; `rh doctor` refuses a local path in the committed file."""
 import os
+import re
 import subprocess
 import sys
+from pathlib import Path
 
 from robotics_harness.core import config
 
@@ -76,3 +78,21 @@ def test_an_obsolete_key_warns_and_still_loads(tmp_path):
     p = rh("doctor", cwd=tmp_path, path="/usr/bin:/bin")
     assert "WARN  [owner] chat_language in harness.toml is no longer read" in p.stdout
     assert "docs_language" not in p.stdout
+
+
+def test_a_copied_build_log_style_warns_and_an_own_one_does_not(tmp_path):
+    """Spider-Bot, 2026-12-21: its build-log/STYLE.md was the harness's style three lines apart (one of them naming a
+    harness.toml key that does not exist), and it won over the version the project pinned."""
+    from robotics_harness.core import rules
+    (tmp_path / "harness.toml").write_text('[project]\nname = "x"\n')
+    (tmp_path / "build-log").mkdir()
+    lines = Path(rules.path("style")).read_text().splitlines()
+    for i in (0, len(lines) // 2, len(lines) - 1):
+        lines[i] = "Written in `[owner] docs_language`."
+    (tmp_path / "build-log" / "STYLE.md").write_text("\n".join(lines) + "\n")
+    p = rh("doctor", cwd=tmp_path, path="/usr/bin:/bin")
+    assert re.search(r"WARN  build-log/STYLE.md is 9\d% alike to `rh rules style`", p.stdout), p.stdout
+    own = "# Build log style\n\nShort entries, in Spanish, one photo each.\n"
+    (tmp_path / "build-log" / "STYLE.md").write_text(own)
+    p = rh("doctor", cwd=tmp_path, path="/usr/bin:/bin")
+    assert "build-log/STYLE.md" not in p.stdout
