@@ -19,12 +19,16 @@ DOC_DAYS old and that no build-log entry (build-log/*.md) links to, and, when ha
 $HARNESS_INBOX) names the private inbox folder, the files left in it over DOC_DAYS (a step is not finished until its entry exists). `gate` does not:
 a kit is committed before its print, and its entry comes after the result.
 
+Both also WARN, without failing, when a datasheet's §0 «Decided, not planned yet» holds more than SECTION0_MAX entries:
+it holds only the owner's decisions no plan carries yet (skill step-close, step 2), not a journal.
+
 Standard library only: CI runs it without installing the CAD libraries.
 """
 import glob
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -133,6 +137,55 @@ def untold(root=ROOT, inbox=None, days=DOC_DAYS):
     return out
 
 
+SECTION0_MAX = 12        # entries in a datasheet's §0 «Decided, not planned yet» before it reads as a journal
+LIST_ITEM = re.compile(r"([-*+]|\d+[.)])\s")
+
+
+def section0_entries(text):
+    """Entries under a datasheet's `## 0.` heading, down to the next `## ` heading: table rows (not a table's header or
+    its `|---|` line), list items and paragraphs, but not the paragraph that opens the section and says what it is.
+    None when the datasheet has no §0."""
+    found = inside = table = para = item = False
+    opening, n = True, 0
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = line.startswith("## 0.")
+            found = found or inside
+            table = para = item = False
+            continue
+        s = line.strip()
+        if not inside or not s:
+            table = para = False
+            continue
+        if s.startswith("|"):
+            if table and not set(s) <= set("|-: "):
+                n += 1                                  # a row (the first line is the header, then the |---| line)
+            table, para, item, opening = True, False, False, False
+        elif s.startswith("#"):
+            table = para = item = opening = False
+        elif LIST_ITEM.match(s):
+            n, table, para, item, opening = n + 1, False, False, True, False
+        elif line[0].isspace() and item:
+            continue                                    # a list item's continuation
+        elif not para:
+            n += 0 if opening else 1
+            table, para, item, opening = False, True, False, False
+    return n if found else None
+
+
+def journals(root=ROOT):
+    """[(datasheet path, entries)] of every design whose §0 holds more than SECTION0_MAX entries."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(root, "cad", "*", "datasheet.md"))):
+        if os.path.basename(os.path.dirname(path)).startswith("_"):
+            continue                                    # cad/_template
+        with open(path, encoding="utf-8") as f:
+            n = section0_entries(f.read())
+        if n and n > SECTION0_MAX:
+            out.append((os.path.relpath(path, root).replace(os.sep, "/"), n))
+    return out
+
+
 def check(root=ROOT, inbox=None):
     bad = 0
     for name, t in TARGETS.items():
@@ -148,6 +201,9 @@ def check(root=ROOT, inbox=None):
         print(f"UNTOLD {', '.join(todo)}\n  write the build-log entry (project-documenter, ENTRY mode)")
     else:
         print("ok    build log")
+    for path, n in journals(root):                      # a WARN: it does not fail the check, the gate or CI
+        print(f"WARN  {path} §0 holds {n} entries (> {SECTION0_MAX}): only the owner's decisions no plan carries yet; "
+              "what is planned or done goes to the plan, the datasheet's status or the build log (step-close, step 2)")
     return bad
 
 

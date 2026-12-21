@@ -3,6 +3,17 @@
 Newest first, one line per change ([semantic versioning](CONTRIBUTING.md#release)). Each release's full notes,
 with the steps to move a project to it, are on its [GitHub release](https://github.com/Morante-robotics/robotics-harness/releases).
 
+## Unreleased
+
+### Added
+- `rh fresh check` WARNs, without failing, when a datasheet's §0 «Decided, not planned yet» holds more than 12
+  entries: Spider-Bot's had grown into ~60 lines of session notes that buried the one open decision.
+- `rh doctor` WARNs when a project's `build-log/STYLE.md` is a near copy of `rh rules style` (≥ 90 % alike): Spider-Bot's
+  was three lines apart, still won over the pinned version and named a `harness.toml` key that does not exist.
+
+### Changed
+- The design-review template keeps one review, the current one: Spider-Bot's had stacked three pre-print passes.
+
 ## 0.8.0 · 2026-12-21
 
 A reduction: no docs for people beyond the README, a shorter coordinator, one home for every rule.

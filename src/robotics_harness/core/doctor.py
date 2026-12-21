@@ -3,9 +3,11 @@
     rh doctor            # from the project root; exit 1 on any FAIL
 
 Checks the installed harness against the version the project pins, the profile (harness.toml), the private folder,
-the slicer, the optional libraries (FEA, simulation) and the Claude Code plugin. Paste its output in a bug report.
+the slicer, the optional libraries (FEA, simulation), a build-log style copied from the harness's and the Claude Code
+plugin. Paste its output in a bug report.
 """
 import argparse
+import difflib
 import importlib.util
 import json
 import os
@@ -16,12 +18,24 @@ import subprocess
 import sys
 
 from robotics_harness import __version__
-from robotics_harness.core import config
+from robotics_harness.core import config, rules
 
 
 def _line(level, text):
     print(f"{level:5s} {text}")
     return level
+
+
+STYLE_COPY = 0.9         # a project build-log/STYLE.md this alike to rules/style.md is a copy, not a choice
+
+
+def style_copy(root):
+    """How alike (0..1) the project's build-log/STYLE.md is to `rh rules style`; None when it has none."""
+    style = os.path.join(root, "build-log", "STYLE.md")
+    if not os.path.exists(style):
+        return None
+    with open(style, encoding="utf-8") as mine, open(rules.path("style"), encoding="utf-8") as theirs:
+        return difflib.SequenceMatcher(None, mine.read().splitlines(), theirs.read().splitlines()).ratio()
 
 
 def main():
@@ -90,6 +104,12 @@ def main():
     for f in ("__init__.py", "fits.py", "dfm.py", os.path.join("cots", "__init__.py")):
         if not os.path.exists(os.path.join(cad, f)):
             out.append(_line("WARN", f"cad/{f} missing (the project template has it)"))
+
+    same = style_copy(root)
+    if same is not None and same >= STYLE_COPY:
+        out.append(_line("WARN", f"build-log/STYLE.md is {same:.0%} alike to `rh rules style`: a copy drifts from the "
+                                 "version the project pins and still wins over it; delete it, or keep only what "
+                                 "differs on purpose"))
 
     claude = shutil.which("claude")
     if claude:

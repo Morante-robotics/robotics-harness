@@ -46,3 +46,44 @@ def test_a_printed_kit_or_an_inbox_file_needs_its_entry(tmp_path):
     (tmp_path / "build-log" / "5-final-assembly.md").write_text("[kit 05](../kits/05-c14-joint/kit.html)")
     photo.unlink()
     assert fresh.untold(str(tmp_path), str(inbox), days=-1) == []
+
+
+def _datasheet(section0):
+    """The template's datasheet with section0 in place of its empty §0 table body."""
+    from test_prompts import TEMPLATE
+    text = (TEMPLATE / "cad" / "_template" / "datasheet.md").read_text()
+    head = "| Date | Decided | The owner's words | What follows |\n|---|---|---|---|\n"
+    assert head in text
+    return text.replace(head, head + section0, 1)
+
+
+def test_the_template_datasheet_section0_is_found_and_empty():
+    """Its opening paragraph says what §0 is, and the table header is not a decision."""
+    assert fresh.section0_entries(_datasheet("")) == 0
+    assert fresh.section0_entries("# x\n\n## 1. Parts\n\n- a\n") is None
+
+
+def test_a_datasheet_section0_grown_into_a_journal_warns(tmp_path, monkeypatch, capsys):
+    """Spider-Bot, 2026-12-21: a robot datasheet's §0 «Decided, not planned yet» had grown to ~60 lines of session notes
+    (decisions long planned and built, closed sections) and buried the one open decision."""
+    monkeypatch.setattr(fresh, "TARGETS", {})
+    design = tmp_path / "cad" / "arm"
+    design.mkdir(parents=True)
+    (tmp_path / "cad" / "_template").mkdir()
+    rows = [f"| 2026-12-{d:02d} | decision {d} | «yes» | plan it |\n" for d in range(1, 14)]
+    sheet = design / "datasheet.md"
+
+    sheet.write_text(_datasheet("".join(rows[:12])))       # twelve open decisions: still a list of decisions
+    assert fresh.check(str(tmp_path), inbox="") == 0
+    assert "§0" not in capsys.readouterr().out
+
+    sheet.write_text(_datasheet("".join(rows)))            # thirteen: WARN, and the check still passes
+    assert fresh.check(str(tmp_path), inbox="") == 0
+    assert "WARN  cad/arm/datasheet.md §0 holds 13 entries (> 12)" in capsys.readouterr().out
+
+    notes = "".join(f"- 2026-12-{d:02d}: modelled and checked,\n  see the plan\n" for d in range(1, 21))
+    sheet.write_text(_datasheet(f"\n{notes}\nThe leg guide is closed.\n"))
+    assert fresh.section0_entries(sheet.read_text()) == 21  # a list item's second line is not an entry
+    assert fresh.journals(str(tmp_path)) == [("cad/arm/datasheet.md", 21)]
+    sheet.write_text(_datasheet("").replace("## Status", f"## 1. Notes\n\n{notes}\n## Status"))
+    assert fresh.journals(str(tmp_path)) == []

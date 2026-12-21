@@ -1,6 +1,7 @@
 # <Design> · design review
 
-Each answer with the number or the picture that shows it, not «yes».
+Each answer with the number or the picture that shows it, not «yes». One review, the current one: a new pass
+replaces this page; earlier ones stay in git and in their build-log entries.
 
 | Question | Answer and evidence |
 |---|---|

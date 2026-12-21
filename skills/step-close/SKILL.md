@@ -12,7 +12,7 @@ Run in order; each line ends with something you can show. Paths: the project's r
    entry, no inbox file older than three days, the manual and every `[outputs.*]` current). Open items hold only what
    is left.
 2. **Decisions placed.** Every «Decided, not planned yet» item of the step in `datasheet.md` §0 is in a plan or still
-   open in Open items; §0 says only where things stand.
+   open in Open items; §0 says only where things stand (`uv run rh fresh check` WARNs when it reads as a journal).
 3. **Intervention log.** Every `routine` row of the step in `interventions.csv` has its `covered by` filled with the
    check (`rh verify`), `rh rounds validate` rule or agent-file line that now catches it, written in this step; a
    row nothing can cover says why. Count `routine` / `product`. **Questions**: count `asked-product` /
