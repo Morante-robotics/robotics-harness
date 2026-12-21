@@ -1,7 +1,7 @@
 # {{name}} · Build log
 
 What this log is and how to read it: every entry opens with a short summary, details are folded, and the open items
-and the glossary are at the end. Style: [build-log/STYLE.md](build-log/STYLE.md).
+and the glossary are at the end. Style: `uv run rh rules style`.
 
 ## Contents
 

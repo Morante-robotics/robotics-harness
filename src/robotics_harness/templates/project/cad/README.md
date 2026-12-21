@@ -2,8 +2,8 @@
 
 Every printed part is modelled in code ([build123d](https://github.com/gumyr/build123d)), one folder per design; no
 printed part is a mesh (a part that exists only as a mesh is converted first: the harness's `mesh-to-cad` agent). How
-a design is made and checked (rounds, the checks, bought parts, strength, simulation): the harness's
-[method docs](https://github.com/Morante-robotics/robotics-harness/tree/main/docs/method).
+a design is made and checked (rounds, the checks, bought parts, strength, simulation): `uv run rh rules`, the
+harness's pages at the version this project pins.
 
 ## Conventions
 

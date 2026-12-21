@@ -1,7 +1,7 @@
 # Project profile for robotics-harness: what its agents and tools need to know about this project, the person who
 # decides and the printer. Committed with the project: nothing secret, no local paths (those go in
 # harness.local.toml, not committed; `rh doctor` FAILS on a local key here).
-# Reference: https://github.com/Morante-robotics/robotics-harness/blob/main/docs/configuration.md
+# Reference: uv run rh rules configuration
 
 [project]
 name = "{{name}}"

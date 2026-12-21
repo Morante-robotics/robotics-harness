@@ -57,8 +57,7 @@ error, not a FAIL).
 The order while working: `--smoke --only <parts>` after each edit (≤ 10 s); `VERIFY_STEP=30 … --quick --only
 <parts>` once when a moving part changed (≈ 30 s); before the full run, one `--smoke` with no `--only` (≈ 30 s: it
 catches parts outside the `--only` that a shared number moved). The full run happens **once**; a FAIL there is fixed
-with quick checks of the touched parts and the full run repeats once more at most. A whole robot may take longer
-than `[compute] budget_s`: run it as briefed and report its time, do not abort it. Only the full run proves retention
+with quick checks of the touched parts and the full run repeats once more at most. Report its time. Only the full run proves retention
 over the turn, and it samples 3 poses: a play that peaks between them needs a probe at every pose. A FAIL is fixed in
 the design, never by loosening the spec; a check that does not apply is explained in the spec and the output.
 

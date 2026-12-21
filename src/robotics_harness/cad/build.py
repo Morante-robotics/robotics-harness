@@ -1,5 +1,5 @@
 """build123d helpers every design's build.py uses: placement, simple solids, index marks, and the export of each part
-as STEP and STL with its size, under the time budget.
+as STEP and STL with its size, within [compute] budget_s when one is set.
 
     from robotics_harness.cad import build as B
     PARTS = {"frame": frame, "block": block}

@@ -25,11 +25,11 @@ def test_package_plugin_and_marketplace_agree():
 
 
 def test_uvx_commands_name_the_release():
-    files = ["README.md", *glob.glob("docs/**/*.md", root_dir=ROOT, recursive=True),
+    files = ["README.md", *glob.glob("rules/*.md", root_dir=ROOT),
              *glob.glob("skills/*/SKILL.md", root_dir=ROOT), *glob.glob("examples/*/pyproject.toml", root_dir=ROOT)]
     seen = 0
     for rel in files:
         for m in re.finditer(r"git\+https://github\.com/Morante-robotics/robotics-harness(@v[\d.]+)?\b", _read(rel)):
             seen += 1
             assert m.group(1) == f"@v{__version__}", f"{rel}: {m.group(0)} (unpinned or another version)"
-    assert seen >= 3
+    assert seen >= 2

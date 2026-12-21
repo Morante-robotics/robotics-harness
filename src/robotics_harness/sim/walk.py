@@ -20,13 +20,13 @@ printed parts weigh what the slicer lays down for them (the plates in print/robo
 datasheets, the motor's line its sellers' figures; the foot friction and the printed train's efficiency are literature
 values. The report says so («computed»); the real robot walking is the comparison.
 
-Calibrating, optional (docs/method/simulation.md «Calibrating»): once the robot walks, what was read on it goes in
+Calibrating, optional (rules/simulation.md «Calibrating»): once the robot walks, what was read on it goes in
 WALK["measured"]. The weighed mass and a measured friction replace their estimates in the model (`sim/mjcf.py`);
 the measured speed and stride are compared with the simulation's, within TOL. A larger gap is a WARN here and a
 lesson for step-close (which estimate was wrong?); `--compare` prints the table and exits 1 on it.
 
 The mechanism class is a crank walker: one motor, a gear train, cranks, and legs whose pin rides on a crank (see
-`sim/mjcf.py`). Other mechanisms (servo legs, wheels, arms) add their own model and gate: docs/method/simulation.md.
+`sim/mjcf.py`). Other mechanisms (servo legs, wheels, arms) add their own model and gate: rules/simulation.md.
 """
 import json
 import os
@@ -401,7 +401,7 @@ def main():
     d = os.path.dirname(os.path.abspath(a.spec))
     if a.compare and not set(MX.measured(spec.WALK)) & {"mass_g", *MX.MEASURED_OBSERVED}:
         print('nothing to compare: WALK["measured"] has no mass_g, speed_mm_s or stride_mm_per_turn '
-              "(docs/method/simulation.md «Calibrating»)")
+              "(rules/simulation.md «Calibrating»)")
         sys.exit(2)
     res = run(spec, meshes, a.seconds, os.path.join(d, "out", "mjcf", "hulls"), a.reverse,
               not (a.no_screen or a.compare))

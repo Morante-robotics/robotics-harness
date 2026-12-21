@@ -10,11 +10,11 @@ failed; new ones arrive through the `harness-lesson` skill.
 
 ### 3.1 Fits
 
-- **Two tolerance classes.** Fits (moving parts, gears, joints, retention, seats, snaps, bought parts) keep `fits.py`
-  values to 0.05–0.1 mm. Everything else works to 0.4 mm (the nozzle): a `coarse` WARN, never iterated or asked
-  about. Overlap of fixed parts is still a FAIL.
-- Fasteners: M2 self-tapping or snaps first, M3 where it solves a problem. Support ≤ 20–30 % per part, none on
-  functional faces. Screwdriver access that blocks a solution goes to the coordinator before the solution is dropped.
+- **Two tolerance classes** (`uv run rh rules checks --section tolerance`): fits keep `fits.py` values; everything
+  else works to the nozzle's 0.4 mm and is never iterated or asked about.
+- Fasteners are those of `hardware.md` and the brief (`visible_hardware`, `tools`), their holes and pilots from
+  `cad/cots/` (measured on the calibration plate). Screwdriver access that blocks a solution goes to the coordinator
+  before the solution is dropped.
 - Every clearance comes from `fits.py` (`fits.TURN`, `fits.bore(d, fit)`, `fit.side`…); never type one in
   `build.py`, never go below a measured value to make it snug. A joint that fits no entry: add it as `assumed` with
   the reason and prove it on a coupon (`rh rules cad --section Coupons`).
@@ -27,9 +27,9 @@ failed; new ones arrive through the `harness-lesson` skill.
   broken at support removal; 0.8 only where nothing pushes), pegs and posts ≥ Ø4 or a steel pin, tongues and
   tabs ≥ 2 mm, a fillet or chamfer at the root.
 - Load along the layers; upright pegs and clips break across them (use a steel pin instead).
-- Snaps: y = ε·L²/(1.5·t), ε ≤ 2 %, numbers stated; in a prototype prefer screw, pin or slide-and-lock. The 2 % is a
-  floor, not a proof: every snap goes in the spec's `STRENGTH["snaps"]` with the coupon of its kind (a slit tube at
-  1.1 % never went on).
+- Snaps: in a prototype prefer screw, pin or slide-and-lock. Every snap goes in the spec's `STRENGTH["snaps"]` with
+  the coupon of its kind; `rh strength` computes its strain, and the 2 % rule is a floor, not a proof (a slit tube
+  at 1.1 % never went on).
 - The spec declares what takes force (check 20, `rh strength`): every neck and junction a hand pushes as a
   `SECTION_MIN` plane, every snap, the gear train, and an `STRENGTH["fea"]` entry for a junction no formula fits.
 - Features from a decorative or scanned mesh are not joints: replace them with a designed one.
@@ -46,7 +46,7 @@ with room for finger or tool, to see and to hold. Pin holes go through (pushed o
 put need a pocket or trap. It comes apart without breaking. If no order works: split a part, add a cover, move the
 fastener, turn the joint.
 `ASSEMBLY` follows real hands: sub-assemblies, bench steps, and every jig and gauge as a part. Parts that live inside
-a shell are checked against its inside (`KEEP_IN`) in every spec, with bounded exceptions.
+a shell can be checked against its inside (`KEEP_IN`), with bounded exceptions.
 
 ### 3.5 Seats and pockets
 
@@ -61,7 +61,6 @@ corners. Seats print without support inside. Locate against designed faces, not 
   a cavity (open it, split there, or fill it). Every cavity has a reason in the plan; leftovers from a reference shell
   or an earlier version go.
 - No support on functional faces (bores, shafts, teeth, seats, sliding faces); flag any that cannot avoid it.
-- Self-tapping M3 in PLA fails: captive nuts or through holes and nuts.
 - General FDM rules from text-to-cad's printing reference (github.com/earthtojake/text-to-cad, MIT), where ours said
   nothing; our measured numbers above win where both speak:
   - No knife edges: a chamfer or draft that meets a face under 45° thins to nothing; blunt its tip to the wall
@@ -70,12 +69,10 @@ corners. Seats print without support inside. Locate against designed faces, not 
     (under one layer it is not printed at all).
   - A horizontal round hole up to ~10 mm prints without support; wider, a teardrop or turn the part so it is vertical.
   - Raised text and marks ≥ 1 mm high, sunk ones ≥ 0.4 mm deep, strokes ≥ 0.8 mm wide (§3.8).
-  - The part fits the bed (`harness.toml` `[printer] bed`) lying its best way; the largest flat face down unless a rule above says
-    otherwise.
 
 ### 3.7 Gears
 
-- Check every meshing pair at its real angle (ratio × input + phase) over a full turn, gap inside the backlash band.
+- Every meshing pair in `GEARS` (check 3 turns it at its real angle over a full turn).
 - Backlash +0.1–0.2 mm centre distance or thinned teeth; zero binds. ≥ 12 teeth without shift, module ≥ 1, print flat.
 - Spinning face next to a still printed face: ≥ 0.8 mm axial at the worst position; locate covers positively, check
   with `KEEP_OUT`.

@@ -4,11 +4,33 @@ How a design goes from a request to a part that is safe to print, and what each 
 `cad/README.md` has its conventions and folder layout; this page is for whoever designs or reviews a part (people
 and the agents that model them). The checks one by one: [checks.md](checks.md).
 
+## Working a design
+
+- **Looks first.** The reference model is the spec; the mechanism fits inside the final-looking parts. **N1 form**
+  (coarse STL, `min_gap` over the poses) before **N2 print** (`fits.py`, screws, retention, full `rh verify`);
+  decide at the lowest level that answers; nothing goes to N2 before the owner approves its shape.
+- **Top-down, in three phases**: (1) size from the measured minimums ([Calibration plate](#calibration-plate));
+  (2) motion: the whole mechanism moves with no collision, by large layout moves; (3) simplify, then local problems.
+  Every brief names its phase; the coordinator closes each phase by its gates and reports it.
+- **Whole robot first.** Every design is checked inside the whole robot; nothing is printed or bought until the
+  whole robot passes. Layout before scale; a larger scale is offered, never taken alone, and a new scale resets the
+  fit tweaks.
+- **Buy before designing around it**: a bought part enters a plan only with a live shop listing or `owned:`
+  (`rh rounds validate` refuses it otherwise); its body and keep-out come from `cad/cots/`. One order once the robot
+  is final, measured on arrival.
+- **A local problem is solved whole**: one probe maps every neighbour at every pose; the fix clears all at once. A
+  fix that failed twice: the next agent only measures and returns ranked options.
+- «It fits» only with every part, screw, wire and assembly path counted in code; otherwise «it fits without X, Y».
+- Gates and score are code, never estimated. The judge gets only the `JUDGE INSTRUCTION:` line, verbatim. Mesh
+  exceptions are the owner's (`rh rounds except --reason`).
+- Any print proposal tests the plan's next «done when». Probes and scratch scripts go in the scratchpad, never in
+  the repo.
+
 ## Rounds
 
 A design is worked in rounds, a method adapted from
 [3dcodeverse's harness](https://github.com/gaoypeng/3dcodeverse/tree/main/harness) (Apache-2.0):
-`rh rounds` ([`cad/rounds.py`](../../src/robotics_harness/cad/rounds.py)) runs it, from the project root.
+`rh rounds` ([`cad/rounds.py`](../src/robotics_harness/cad/rounds.py)) runs it, from the project root.
 
 1. **Request** (`init`) and **plan** (`plan.json`, then `validate` until `PASS`). The validator catches, in
    code, what a review round used to: a part never assembled, a joint held by «gravity», a fit that is not in
@@ -18,7 +40,7 @@ A design is worked in rounds, a method adapted from
    check at N0 and N1) until no `FAIL`, then `round WS 0` snapshots the source, renders the views and writes the
    judge's brief.
 3. **Blind judge**: a fresh agent that never sees the code reads only the brief and the pictures (the design next to
-   the reference, the toy), scores the rubric's criteria ([`rubrics/looks.json`](../../src/robotics_harness/cad/rubrics/looks.json))
+   the reference, the toy), scores the rubric's criteria ([`rubrics/looks.json`](../src/robotics_harness/cad/rubrics/looks.json))
    and answers each acceptance item. `score WS 0` turns that into a number with explicit caps (a gate `FAIL` caps it
    at 0.60, an unverified must item at 0.60–1.00) and one improvement list, gate failures first.
 4. **Refine rounds**: exactly as many as were asked for in `spec.json`. Each one makes the last score's
@@ -42,7 +64,7 @@ Reference images are private (a product photo): `spec.json` names them as `{refs
 
 Designs that use another design's parameters import its `build.py` as a module (one source per number), never
 copy a value: with the repo root on `sys.path`, `from cad import design` and `C = design("crankshafts")`
-(the project's `cad/__init__.py`, [template](../../src/robotics_harness/templates/project/cad/__init__.py)); a design loads its own `build.py` the same way. What several designs share is in one
+(the project's `cad/__init__.py`, [template](../src/robotics_harness/templates/project/cad/__init__.py)); a design loads its own `build.py` the same way. What several designs share is in one
 module of the project's `cad/` (e.g. `cad/common.py`); the harness's build123d helpers are
 `robotics_harness.cad.build`. The interfaces between designs live in the whole robot's design folder (e.g. `cad/robot/`): every other
 file takes these numbers from there, never a copy.
@@ -54,12 +76,12 @@ shared modules (`fits.py`, a motion module): rebuild first. `B.export` stamps ea
 (`out/<part>.sources.json`), so contents decide, not dates: a checkout or a merge that rewrites a file unchanged does
 not force a rebuild. An STL without its stamp falls back to dates. An approved motion (scale, crank, path) lives in one module
 (e.g. `cad/motion.py`); every design imports it, never a copy. Caching: one cache per slow input that does not depend
-on the moving parts (see [Time budget](#time-budget)). A spec may name each interface's parts in `GROUPS`, so
+on the moving parts (see [Fast builds](#fast-builds)). A spec may name each interface's parts in `GROUPS`, so
 `--only <group>` checks one interface instead of the whole robot.
 
 ## Fidelity to a reference mesh
 
-p95 ≤ 3 % and max ≤ 6 % of the reference's largest extent, never below 1.0 / 2.0 mm (max checked on the 99.9th percentile: one stray sample does not decide), both ways, at the reference's scale: `rh mesh` ([`mesh_ref.py`](../../src/robotics_harness/cad/mesh_ref.py)) `limits()`: a replica looks «more or less» like its reference; the judge and the owner decide the look. Other limits for one part only as an approved exception (`rh rounds except`, «From a mesh»).
+p95 ≤ 3 % and max ≤ 6 % of the reference's largest extent, never below 1.0 / 2.0 mm (max checked on the 99.9th percentile: one stray sample does not decide), both ways, at the reference's scale: `rh mesh` ([`mesh_ref.py`](../src/robotics_harness/cad/mesh_ref.py)) `limits()`: a replica looks «more or less» like its reference; the judge and the owner decide the look. Other limits for one part only as an approved exception (`rh rounds except`, «From a mesh»).
 
 ## Calibration plate
 
@@ -203,11 +225,11 @@ Against parts clear at the place it advances by the measured gap (a straight mov
 a long path costs a handful of gap queries. An optional `{"at": k}` in the step's options sets the pose the machine
 stands at for that step (turned by hand before it).
 
-## Time budget
+## Fast builds
 
-Any build or check over `harness.local.toml` `[compute] budget_s` (60 s) is a bug (aim for 10 s). `build.py` starts a
-watchdog (`robotics_harness.core.timebudget`): past the budget (env `CAD_BUDGET` wins; 0 = off) it names the stage
-and exits with code 3. `build.py` gets it through `robotics_harness.cad.build.part_args` (as `cad/_template/build.py`
+A build takes what it takes; a fast one is iterated more. These are the ways builds were made fast. An optional limit,
+`harness.local.toml` `[compute] budget_s` (default 0: off; env `CAD_BUDGET` wins), makes `build.py`'s watchdog
+(`robotics_harness.core.timebudget`) stop a stage past it, name it and exit with code 3. `build.py` gets it through `robotics_harness.cad.build.part_args` (as `cad/_template/build.py`
 does); `timebudget.reset(<part>)` gives each part its own budget, and `with timebudget.stage("<name>"):` around each
 slow step makes the exit name the stage to fix. What keeps it fast:
 - **Light while iterating.** Mesh builds take a lite mode (decimated shell, coarse sweeps) for trying a fix;

@@ -1,7 +1,7 @@
 """The harness's rules and method pages, as the installed version has them: what its agents and skills read.
 
 Run in a project, they are the rules of the harness version the project pins (pyproject.toml), whatever plugin or
-assistant reads them. Each page has one home in this repo (docs/); the wheel carries a copy
+assistant reads them. Each page has one home in this repo (rules/); the wheel carries a copy
 (pyproject.toml [tool.hatch.build.targets.wheel.force-include]), an editable install reads the repo's own files.
 
     rh rules                          # the pages
@@ -16,11 +16,12 @@ import sys
 
 # name -> (path in this repo, what it holds)
 PAGES = {
-    "cad-rules": ("docs/method/cad-rules.md", "the design rules (3.x) and looking at the renders (4)"),
-    "cad": ("docs/method/cad.md", "how a design is made and checked: rounds, calibration plate, cots, DFM, strength"),
-    "checks": ("docs/method/checks.md", "the checks of rh verify, their spec fields, runs and gotchas"),
-    "simulation": ("docs/method/simulation.md", "the walk gate, behaviour scenarios (rh sim) and how a new mechanism joins"),
-    "configuration": ("docs/configuration.md", "harness.toml, key by key"),
+    "cad-rules": ("rules/cad-rules.md", "the design rules (3.x) and looking at the renders (4)"),
+    "cad": ("rules/cad.md", "how a design is made and checked: rounds, calibration plate, cots, DFM, strength"),
+    "checks": ("rules/checks.md", "the checks of rh verify, their spec fields, runs and gotchas"),
+    "simulation": ("rules/simulation.md", "the walk gate, behaviour scenarios (rh sim) and how a new mechanism joins"),
+    "configuration": ("rules/configuration.md", "harness.toml, key by key"),
+    "style": ("rules/style.md", "how the build log, READMEs and figures are written"),
 }
 
 PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # .../robotics_harness
@@ -31,7 +32,7 @@ HEADING = re.compile(r"^(#+)\s+(.*)$")
 def path(name):
     """The page's file: the wheel's copy under robotics_harness/rules/, else the repo's own."""
     rel = PAGES[name][0]
-    for p in (os.path.join(PACKAGE, "rules", rel), os.path.join(REPO, rel)):
+    for p in (os.path.join(PACKAGE, rel), os.path.join(REPO, rel)):
         if os.path.exists(p):
             return p
     raise FileNotFoundError(f"{rel}: not in this install of robotics-harness")

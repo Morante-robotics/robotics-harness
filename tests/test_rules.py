@@ -24,7 +24,7 @@ def test_the_wheel_carries_every_page():
     for name, (rel, _) in rules.PAGES.items():
         src = next((k for k in inc if rel == k or rel.startswith(k.rstrip("/") + "/")), None)
         assert src, f"{name}: {rel} not in [tool.hatch.build.targets.wheel.force-include]"
-        assert inc[src] + rel[len(src):] == f"robotics_harness/rules/{rel}"
+        assert inc[src] + rel[len(src):] == f"robotics_harness/{rel}"       # where rules.path() looks
 
 
 def test_a_section_by_number_or_words():

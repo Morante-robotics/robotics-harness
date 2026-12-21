@@ -2,7 +2,7 @@
 
 Everything that belongs to one person, one machine or one printer lives here, never in the harness code or its agents:
 who owns the project and in which language they are spoken to, the printer and slicer, the material's assumed
-strength, the private folder outside the repo, and what the computer can run at once. `docs/configuration.md` is the
+strength, the private folder outside the repo, and what the computer can run at once. `rules/configuration.md` is the
 reference; `rh new-project` writes a filled-in copy. What belongs to one computer (LOCAL: paths, the private folder,
 the slicer's install, the harness clone, compute limits) goes in harness.local.toml, which git ignores, so no local
 path reaches the public repo.
@@ -78,7 +78,7 @@ DEFAULTS = {
     "compute": {
         "threads": 4,
         "heavy_jobs": 1,              # builds and full checks at once
-        "budget_s": 60,               # a build or check over this is a bug (core/timebudget.py)
+        "budget_s": 0,                # 0: off; seconds: a build stage past it stops, named (core/timebudget.py)
     },
 }
 

@@ -24,7 +24,7 @@ the spec's WALK dict (the project's verify.py builds it from its own layout and 
             steel density (cots/m3.py DENSITY)
   sliced    the sliced plates (e.g. print/robot/*.3mf): each printed part weighs its volume x the density the slicer gives
             it (grams of walls and infill over the volume sliced; print_report.object_masses)
-  measured  optional, after the robot is built (docs/method/simulation.md «Calibrating»): {key: (value, source)},
+  measured  optional, after the robot is built (rules/simulation.md «Calibrating»): {key: (value, source)},
             each read on the real robot. Inputs: "mass_g" (the robot weighed: every part's computed mass is scaled
             so the total is this), "friction" (foot on the table). Observations `sim/walk.py` compares with the
             simulation: "speed_mm_s", "stride_mm_per_turn"

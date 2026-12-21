@@ -60,7 +60,7 @@ VERIFY_CHECKS = ("integrity", "motion", "gears", "retention", "assembly", "print
 # The four kinds of question that reach the owner (skill step-coordinator «Asking the owner»); anything else is
 # engineering, decided by the coordinator and recorded in the plan's alternatives
 ASK_KINDS = ("buy", "looks", "result", "scope")
-# What only a print can show: the one reason a coupon is printed (docs/method/cad.md «Coupons»). Behaviour (held, guided, seated,
+# What only a print can show: the one reason a coupon is printed (rules/cad.md «Coupons»). Behaviour (held, guided, seated,
 # no collision, tipping, torque) is a scenario of `rh sim` (check 22) instead
 WHY_PRINT = ("fit", "snap", "layers", "surface", "thread", "first_layer", "friction", "cycles", "not_evaluated")
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")

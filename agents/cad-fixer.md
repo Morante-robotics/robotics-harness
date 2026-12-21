@@ -22,8 +22,7 @@ touches. Nothing else unless a check fails and points there.
 
 - Every number a named parameter; clearances only from `cad/fits.py`; shared numbers imported, never copied.
   `uv run` in the project's repo; rebuild only the touched part (`build.py --part <name>`).
-- Keep it fast (`uv run rh rules cad --section "Time budget"`): a rebuild or check over `[compute] budget_s` is a
-  bug: stop and return `FAIL` with the stage and its time instead of waiting it out. `build.py` never reads a mesh.
+- Keep it fast (`uv run rh rules cad --section "Fast builds"`); report the build time. `build.py` never reads a mesh.
 - Check as `uv run rh rules checks --section Runs` says, with `--only` your parts. The full run only if the brief
   says «full check: yes», once, at the end, with `--out <design>/verify-result.txt`.
 - Fix a FAIL in the design, never by loosening the spec. A fix that changes an interface, another part or the

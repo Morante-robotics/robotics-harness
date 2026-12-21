@@ -1,5 +1,5 @@
 # This computer's part of the profile: local paths and limits. `rh new-project` copies it to harness.local.toml,
-# which git ignores; it is read over harness.toml. Reference: docs/configuration.md.
+# which git ignores; it is read over harness.toml. Reference: uv run rh rules configuration.
 
 [private]
 dir = ""                       # a folder outside the repo: plan, tracking sheet, intervention log, references/, inbox/
@@ -15,4 +15,4 @@ clone = ""                     # your local clone of robotics-harness (harness-l
 [compute]
 threads = 4
 heavy_jobs = 1                 # builds and full checks at once
-budget_s = 60                  # a build or check over this is a bug, not something to wait out
+budget_s = 0                   # 0: off; seconds: a build stage past it stops and is named

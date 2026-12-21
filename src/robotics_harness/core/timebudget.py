@@ -1,5 +1,5 @@
-"""Time budget of a build: any build command over CAD_BUDGET seconds (env; else harness.local.toml [compute] budget_s, default
-60; 0 = off) is a bug.
+"""Optional time limit of a build: past CAD_BUDGET seconds (env; else harness.local.toml [compute] budget_s, default 0 =
+off) the build stops and names the slow stage.
 
     timebudget.start()                     # once per process (common.part_args does it): the watchdog thread
     with timebudget.stage("base_keel", cold=True): ...   # a stage: its time is logged, > 10 s warns, the watchdog names it
@@ -17,7 +17,7 @@ import time
 
 from robotics_harness.core import config  # noqa: E402
 
-BUDGET = float(os.environ.get("CAD_BUDGET", config.get("compute", "budget_s", 60)))
+BUDGET = float(os.environ.get("CAD_BUDGET", config.get("compute", "budget_s", 0)))
 WARN = 10.0
 CSV = os.path.join(config.project_root(), "out", "build-times.csv")
 _T0 = time.time()
@@ -39,7 +39,7 @@ def _watch():
         time.sleep(0.25)
         el = time.time() - _T0
         if el > BUDGET:
-            print(f"[TIME] {_command()} over {BUDGET:g} s in stage {_cur['stage']} ({el:.0f} s): a bug, make that stage faster (rh rules cad --section \"time budget\")", flush=True)
+            print(f"[TIME] {_command()} over {BUDGET:g} s in stage {_cur['stage']} ({el:.0f} s): make that stage faster (rh rules cad --section \"fast builds\") or raise [compute] budget_s", flush=True)
             os._exit(3)
 
 

@@ -30,7 +30,7 @@ run a command you expect to take over ~60 s inside the loop of fixes.
   the latest `build-log/<n>-<topic>.md` and the **Open items** of `build-log.md`, and earlier designs of the same
   function (what worked carries over).
 - The method, only the section a decision needs: `uv run rh rules cad` (rounds, coupons, bought parts, DFM, strength,
-  time budget), `uv run rh rules checks` (the checks, spec fields, runs), `uv run rh rules cad-rules --section 3.1`
+  fast builds), `uv run rh rules checks` (the checks, spec fields, runs), `uv run rh rules cad-rules --section 3.1`
   and its neighbours (the design rules). Spec format: `uv run rh verify --help`.
 - Long files at the section you need (`grep -n`, then `Read` with offset); a verify report by `grep` for one part.
 
@@ -73,7 +73,7 @@ the number:
 - **assembly paths**: every part and sub-assembly moved in (and out, for service) against what is already placed, at
   its fit; a path narrower than ±1 mm needs guides;
 - **walls**: every pocket sized with its fit (a nut's across-flats `+ 2 × STEEL.side`, not the bare part), every wall
-  ≥ 1.2 mm where loaded, ≥ 0.8 mm anywhere;
+  ≥ `fits.WALL_MIN` where loaded, ≥ 0.8 mm anywhere;
 - **support**: per offered orientation, each support region's distance to an opening;
 - **what the plan keeps solid** (a deck, a cover) against what must pass through it at assembly.
 
@@ -86,8 +86,7 @@ r00 is the plan built as written: every part at its planned size and place befor
 looks wrong, keep it and say so (a changed plan is a re-plan, the coordinator's call). Every dimension a named
 parameter at the top of `build.py`, derived from its source and commented; build123d, mm, STEP and STL per part,
 `--part <name>` rebuilds one. Apply `cad-rules` §3 while modelling, not afterwards. Keep it fast as
-`uv run rh rules cad --section "Time budget"` says: a rebuild or check over `[compute] budget_s` is a bug to fix
-first (say so in the report).
+`uv run rh rules cad --section "Fast builds"` says; report the build and check times.
 
 Iterate with `uv run rh rounds check cad/<design>` and the runs of `uv run rh rules checks --section Runs` until no
 FAIL, then `uv run rh rounds round cad/<design> 0` and stop. **No self-polishing**: the blind judge decides what to

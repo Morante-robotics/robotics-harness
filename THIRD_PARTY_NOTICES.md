@@ -17,5 +17,5 @@ npm `@mujoco/mujoco` 3.10.0 (Apache License 2.0). Neither is part of this reposi
 
 ## text-to-cad (MIT)
 
-General FDM printing rules in `docs/method/cad-rules.md` §3.6 are taken from the printing reference of
+General FDM printing rules in `rules/cad-rules.md` §3.6 are taken from the printing reference of
 [text-to-cad](https://github.com/earthtojake/text-to-cad), MIT License, where this harness had no measured rule.

@@ -27,7 +27,7 @@ tools work the same everywhere, and `uv run rh rules` prints the design rules an
 | This computer: private folder, slicer install, harness clone, limits (not committed) | `harness.local.toml` |
 | Rules for every design (axes, layout, fits) | `cad/README.md`, `cad/fits.py`, `cad/dfm.py`, `cad/_template/` |
 | Bought parts and measurements | `hardware.md`, `cad/cots/`, `measurements.csv` |
-| Build log and its style; what AI did | `build-log.md`, `build-log/`, `build-log/STYLE.md`; `ai-log.md` |
+| Build log (style: `uv run rh rules style`); what AI did | `build-log.md`, `build-log/`; `ai-log.md` |
 | Workshop kits, print plates, simulation | `kits/`, `print/`, `sim/` |
 | Private plan, tracking, intervention log, references, inbox | `harness.local.toml` `[private] dir` (outside the repo) |
 
