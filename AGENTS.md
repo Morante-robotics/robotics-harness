@@ -12,7 +12,7 @@ that is the plugin's skills and [docs/](docs/).
 | `skills/<name>/SKILL.md` | one folder per skill; deep material in `references/` beside it | Claude Code |
 | `workflows/` | workflow scripts | Claude Code |
 | `scripts/` | helper scripts the agents run through `${CLAUDE_PLUGIN_ROOT}/scripts/` | agents |
-| `src/robotics_harness/` | the Python package and the `rh` CLI, by domain: `core/`, `cad/`, `fab/`, `sim/` | uv |
+| `src/robotics_harness/` | the Python package and the `rh` CLI, by domain: `core/`, `cad/`, `fab/`, `sim/`; `rh verify` is the package `cad/verify/` (`base`, `motion`, `assembly`, `printing`, `features`, `run`) | uv |
 | `src/robotics_harness/templates/project/` | what `rh new-project` copies | `rh` |
 | `src/robotics_harness/templates/private/` | the private folder `rh new-project --private` makes | `rh` |
 | `examples/` | complete projects; the tests run them end to end | pytest |

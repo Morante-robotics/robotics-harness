@@ -23,7 +23,7 @@ rules for changing it: read them first.
 1. **One branch per step close**: `git -C <harness> switch -c lessons/<project>-<step>` from an up-to-date `main`.
    All the lessons of the step go on it, one commit each.
 2. **Pick the home** of each lesson, the lowest that catches it (`CONTRIBUTING.md` «Where a change goes»):
-   - a failure a program can see → a check in `src/robotics_harness/cad/verify.py` (or `rounds.py validate`,
+   - a failure a program can see → a check in `src/robotics_harness/cad/verify/` (the module of its kind; or `rounds.py validate`,
      `strength.py`, `sim/`), with a test in `tests/` that builds the failing case synthetically (no project files),
      fails before the change and passes after;
    - a judgement a designer must make → the rule in its section of `docs/method/cad-rules.md`
