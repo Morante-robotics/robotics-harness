@@ -68,6 +68,11 @@ measured: points on its hulls, and how far they stand out of the real surface. O
 one: up to `refine` levels, 3 by default, cached in `out/mjcf/hulls`); still over it, the scenario is **not evaluated** (WARN) and its question goes to a coupon
 (`why_print: not_evaluated`). It never passes or fails a design on a model that cannot represent it.
 
+**Designed interference.** A pair the spec declares in `ALLOWED_CONTACT` that overlaps at the design pose (a
+self-tapping thread in its pilot, a press fit) is fastened where it was designed, a stiff weld, instead of touching:
+rigid contact would turn its overlap into a preload that is no load and shove the part about. The report names each
+fastened pair; how well the thread or the fit grips is its coupon's question (`why_print` thread or fit).
+
 **Accepted by the owner.** A part past its limit that the owner decides to live with (to judge it on the real robot,
 say) goes in the scenario's `"accepted": {part: "who, when, why"}`: its line WARNs with that reason instead of
 failing, so it does not block the print and stays in every report. The reason is required.

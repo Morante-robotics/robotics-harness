@@ -50,6 +50,7 @@ ESCAPE_MM = 5.0          # a free part this far from where it settled has come o
 SETTLE_S = 0.3           # gravity alone first: where the part comes to rest is its seat
 RAMP_S = 0.1             # a push is ramped in over this
 ZONE = 1.0               # mm: a contact zone reaches this far past the allowed movement
+INTERFERE_MM = 0.02      # a designed contact overlapping more than this at the design pose is a thread or a press fit
 BUDGET_S = 600.0         # a scenario that would run longer stops: «not evaluated (too slow)», never an hour's wait
 NEAR_PTS = 3000          # points sampled on the other part's patch: where contact can happen
 LARGE_MM = 48.0          # a patch larger than this skips the finer whole decompositions and goes to cells
@@ -347,9 +348,10 @@ def contact_pairs(patches, hl, pad):
 
 
 # ---------------------------------------------------------------- a hold scenario
-def hold_xml(spec, meshes, sc, hl, cp):
+def hold_xml(spec, meshes, sc, hl, cp, welds=()):
     """A MuJoCo model: the ground parts' patches welded to the world, each free part a free body carrying its
-    patches, gravity as the scenario says. Each patch touches only the patch it faces."""
+    patches, gravity as the scenario says. Each patch touches only the patch it faces. `welds`: (free part, other)
+    fastened where they were designed (`fastened`), the other None for a ground part."""
     free = list(sc["free"])
     g = np.asarray(sc.get("gravity", [0, 0, -1]), float)
     g = 9.81 * g / np.linalg.norm(g)
@@ -382,6 +384,7 @@ def hold_xml(spec, meshes, sc, hl, cp):
     for (a, b), ij in cp.items():
         for i, j in ij:
             pairs.append(f'<pair geom1="{a}@{b}~{i}" geom2="{b}@{a}~{j}"/>')
+    eq = [f'<weld body1="{a}"{"" if b is None else f' body2="{b}"'} solref="0.002 1"/>' for a, b in welds]
     xml = "\n".join([
         f'<mujoco model="{sc["name"]}">',
         '<compiler angle="radian" inertiafromgeom="false" autolimits="true"/>',
@@ -391,8 +394,43 @@ def hold_xml(spec, meshes, sc, hl, cp):
         f'<pair condim="3" friction="{mu} {mu} 0.005 0.0001 0.0001" solref="0.002 1" solimp="0.9 0.95 0.001"/>'
         '</default>',
         '<asset>', *assets, '</asset>', '<worldbody>', *world, '</worldbody>',
-        '<contact>', *pairs, '</contact>', '</mujoco>'])
+        '<contact>', *pairs, '</contact>', '<equality>', *eq, '</equality>', '</mujoco>'])
     return xml, origin, masses
+
+
+def fastened(spec, meshes, sc, hl, cp):
+    """Designed contacts (ALLOWED_CONTACT) that overlap at the design pose: a self-tapping thread in its pilot, a
+    press fit. Rigid contact turns that overlap into a preload that is no load (some 30 N for an M3 in a Ø2.8 pilot)
+    and shoves the part about, so such a pair is fastened where it was designed (a weld) instead of touching: its
+    grip is its coupon's (why_print thread or fit). Returns ([(free, other or None)], [{pair, depth_mm, why}], cp)."""
+    import mujoco
+    allowed = getattr(spec, "ALLOWED_CONTACT", {})
+    free = set(sc["free"])
+
+    def why(a, b):
+        return allowed.get((a, b)) or allowed.get((b, a))
+    cand = {k for k in cp if why(*k) and (k[0] in free or k[1] in free)}
+    if not cand:
+        return [], [], cp
+    model = mujoco.MjModel.from_xml_string(hold_xml(spec, meshes, sc, hl, {k: cp[k] for k in cand})[0])
+    data = mujoco.MjData(model)
+    mujoco.mj_forward(model, data)
+    depth = {}
+    for i in range(data.ncon):
+        c = data.contact[i]
+        a, b = _part(model.geom(c.geom1).name), _part(model.geom(c.geom2).name)
+        k = (a, b) if (a, b) in cand else (b, a)
+        if k in cand:
+            depth[k] = max(depth.get(k, 0.0), -c.dist / MX.MM)
+    welds, info = [], []
+    for (a, b), d in sorted(depth.items()):
+        if d <= INTERFERE_MM:
+            continue
+        f, o = (a, b) if a in free else (b, a)
+        welds.append((f, o if o in free else None))
+        info.append({"pair": f"{f} × {o}", "depth_mm": d, "why": str(why(a, b))})
+    gone = {(a, b) for a, b in depth if depth[(a, b)] > INTERFERE_MM}
+    return welds, info, {k: v for k, v in cp.items() if k not in gone}
 
 
 def _turn(R):
@@ -418,7 +456,8 @@ def _pair_forces(model, data, forces):
 
 def run_hold(spec, meshes, sc, hl, cp, deadline=None):
     import mujoco
-    xml, origin, masses = hold_xml(spec, meshes, sc, hl, cp)
+    welds, fast, cp = fastened(spec, meshes, sc, hl, cp)
+    xml, origin, masses = hold_xml(spec, meshes, sc, hl, cp, welds)
     model = mujoco.MjModel.from_xml_string(xml)
     data = mujoco.MjData(model)
     dt = model.opt.timestep
@@ -469,7 +508,7 @@ def run_hold(spec, meshes, sc, hl, cp, deadline=None):
                 m, a = moved(n, ref[n])
                 worst[n] = (max(worst[n][0], m), max(worst[n][1], a))
             _pair_forces(model, data, forces)
-    return {"kind": "hold", "seat": seat, "loaded": worst, "masses": masses, "forces": forces}
+    return {"kind": "hold", "seat": seat, "loaded": worst, "masses": masses, "forces": forces, "fastened": fast}
 
 
 # ---------------------------------------------------------------- a walk scenario: legs released from the ideal guide
@@ -608,6 +647,10 @@ def report(spec, results, rep):
                 line = f"{n}: {leg}'s line leaves its pivot by {deg:.1f}° walking (limit {lim['turn_deg']}°){why}"
                 fail(leg, line) if deg > lim["turn_deg"] else rep.ok(line)
             continue
+        held = {f["pair"].split(" × ")[0]: f for f in r.get("fastened", [])}
+        for f in r.get("fastened", []):
+            rep.lines.append(f"  {n}: {f['pair']} fastened as designed ({f['depth_mm']:.2f} mm of designed "
+                             f"interference: {f['why']}): rigid here, its grip is its coupon's (why_print thread or fit)")
         for part in sc["free"]:
             sm, sa = r["seat"][part]
             lm, la = r["loaded"][part]
@@ -620,8 +663,9 @@ def report(spec, results, rep):
                 fail(part, f"{n}: {part} moves {lm:.2f} mm / turns {la:.1f}° under {load_text(sc)} (limit "
                          f"{lim['move_mm']} mm / {lim['turn_deg']}°){why}")
             else:
+                by = f" (fastened by {held[part]['pair'].split(' × ')[1]}'s designed interference)" if part in held else ""
                 rep.ok(f"{n}: {part} stays within {lm:.2f} mm / {la:.1f}° under {load_text(sc)}; seated "
-                       f"{sm:.2f} mm from design{why}")
+                       f"{sm:.2f} mm from design{by}{why}")
     for r in results:
         top = sorted(r.get("forces", {}).items(), key=lambda kv: -kv[1])[:3]
         f = "; largest contact forces " + ", ".join(f"{k} {v:.1f} N" for k, v in top) if top else ""

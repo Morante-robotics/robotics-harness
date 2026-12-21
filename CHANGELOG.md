@@ -2,6 +2,15 @@
 
 All notable changes, newest first. Versions follow [semantic versioning](docs/improving.md#versions).
 
+## 0.7.1 · 2026-12-21
+
+### Fixed
+- **Behaviour scenarios: a designed interference is fastened, not a preload.** From Spider-Bot's first CI run of
+  check 22: an M3 in its Ø2.8 pilot overlaps 0.1 mm by design, and rigid contact turned that overlap into some 30 N
+  that failed four body sections as a load and shoved the body 0.31 mm under a 10 N push (0.14 on a Mac). A pair
+  declared in `ALLOWED_CONTACT` that overlaps at the design pose (more than 0.02 mm) is now welded where it was
+  designed instead of touching; the report names it, and its grip stays its coupon's (`why_print` thread or fit).
+
 ## 0.7.0 · 2026-12-21
 
 A cleanup: shorter agents, no leftovers from one project, a few bugs that stopped mesh conversions.
