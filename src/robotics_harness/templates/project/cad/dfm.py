@@ -1,7 +1,7 @@
 """Design for manufacture: what this project's printer prints (harness.toml [printer] and [material]), one home per
 rule.
 
-Printable minimums per feature type, measured on the calibration plate (docs/method/cad.md); the numbers that live in
+Printable minimums per feature type, measured on the calibration plate (`uv run rh rules cad`); the numbers that live in
 fits.py are imported from it, not repeated.
 
     from cad import dfm

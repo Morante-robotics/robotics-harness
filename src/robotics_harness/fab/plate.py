@@ -25,7 +25,7 @@ import trimesh
 
 from robotics_harness.core import config  # noqa: E402
 
-# The slicer and its presets come from harness.toml [slicer] (docs/configuration.md); the defaults are Bambu Studio's
+# The slicer and its presets come from harness.toml [slicer] (rules/configuration.md); the defaults are Bambu Studio's
 # macOS install and must be named for the printer the project uses.
 _S = config.get("slicer")
 BAMBU = config.slicer_app()

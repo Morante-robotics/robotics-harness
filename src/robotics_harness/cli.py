@@ -33,7 +33,7 @@ COMMANDS = {
 def usage():
     lines = [f"rh {__version__}: robotics-harness tools", "", "usage: rh <command> [args...]", ""]
     lines += [f"  {name:13s} {doc}" for name, (_, doc) in COMMANDS.items()]
-    lines += ["", "docs: https://github.com/Morante-robotics/robotics-harness/tree/main/docs"]
+    lines += ["", "rules and method pages: rh rules"]
     return "\n".join(lines)
 
 

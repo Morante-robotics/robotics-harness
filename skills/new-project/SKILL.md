@@ -19,7 +19,7 @@ description: Starts a new robotics project on robotics-harness - the repo from t
      by; what it leaves open is the only thing asked later.
    Write the answers down the same turn (`harness.toml` once scaffolded; until then the plan). A topic the owner
    skips keeps its default.
-2. **Scaffold**: `uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.7.1 rh new-project <name> --dir
+2. **Scaffold**: `uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.8.0 rh new-project <name> --dir
    <parent> --private <private folder>` (or `uv run rh new-project` from a clone): the repo, its `harness.local.toml`
    and the private folder (`plan.md`, `tracking.md`, `interventions.csv`, `references/`, `inbox/`). Then in the new
    folder: `git init`, `git config core.hooksPath .githooks`.

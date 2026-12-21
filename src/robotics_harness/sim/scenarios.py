@@ -10,7 +10,7 @@ walk, or the walk itself with its legs released from their ideal guide. Contact 
 cut to the patch its neighbour meets, and only that patch is decomposed and touches it. It answers the questions
 coupons used to:
 does it sit, does it stay put, does it come off, does the leg spin. A coupon is left for what depends on the print
-itself (docs/method/cad.md «Coupons», `why_print`).
+itself (rules/cad.md «Coupons», `why_print`).
 
     SIM = {"scenarios": [
         {"name": "block upside down", "why": "the cap holds the block",
@@ -730,7 +730,7 @@ def main():
     a = ap.parse_args()
     spec, meshes = MX.load(a.spec)
     if not hasattr(spec, "SIM"):
-        print("no SIM in the spec: nothing to simulate (docs/method/simulation.md «Behaviour scenarios»)")
+        print("no SIM in the spec: nothing to simulate (rules/simulation.md «Behaviour scenarios»)")
         sys.exit(2)
     d = os.path.dirname(os.path.abspath(a.spec))
     rep = CV.Report()

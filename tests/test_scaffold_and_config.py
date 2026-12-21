@@ -17,7 +17,7 @@ def test_new_project_and_design(tmp_path):
     assert p.returncode == 0, p.stderr
     root = tmp_path / "my-bot"
     for f in ("harness.toml", "AGENTS.md", "CLAUDE.md", "pyproject.toml", "hardware.md", "cad/fits.py", "cad/dfm.py",
-              "cad/cots/m3.py", "cad/_template/build.py", "build-log/STYLE.md", ".githooks/pre-commit",
+              "cad/cots/m3.py", "cad/_template/build.py", ".githooks/pre-commit",
               ".github/workflows/tests.yml"):
         assert (root / f).exists(), f
     text = (root / "pyproject.toml").read_text()

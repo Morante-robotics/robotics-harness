@@ -73,7 +73,7 @@ gap: `rh doctor` WARNs, and a plan question for the owner names the key it fills
 | `timeout_s` | `1800` | `rh plate`: a slice that takes longer is stopped and reported, never waited out |
 
 `rh plate` drives Bambu Studio's command line only. Another slicer (OrcaSlicer, PrusaSlicer) is a harness change (a
-lesson, see [improving.md](improving.md)).
+lesson: the `harness-lesson` skill).
 
 ## `[private]` (local)
 

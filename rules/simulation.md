@@ -29,7 +29,7 @@ and marked «estimated» until the real robot is weighed and its motor measured.
 
 Worked example: [spider-bot-replica](https://github.com/Morante-robotics/spider-bot-replica) (`cad/robot/verify.py`
 `WALK`, `sim/`), the project this gate was built for. The harness has no crank-walker example of its own yet: the
-walk gate's tests live in that repo (see [roadmap](../roadmap.md)).
+walk gate's tests live in that repo.
 
 ## Behaviour scenarios: `rh sim` (check 22)
 
@@ -86,6 +86,21 @@ Worked example: `examples/boxed-block` (the block upside down and shaken). Tests
 in a cup and on a bare plate, upside down with and without its lid, a pin in a ring too coarse to judge and then
 refined, a released leg with and without its guide).
 
+## Tests in stages on the real robot
+
+After assembly (pipeline step 14) the kit, or the manual's «First run», carries the tests in stages, each with what
+to look at and its «stop if»; a stop goes back with photos and measurements. Stages that do not apply are skipped
+(no power in the robot: no stage 2; a coupon has its own test steps).
+
+1. **Unpowered**: every part goes in as the kit says; the mechanism turns by hand through a whole cycle (a gear
+   train only before its geared motor goes in). Stop if anything binds or must be forced.
+2. **First power, off the table** (legs or wheels in the air): it turns the walking way, nothing scrapes, the motor
+   and the battery are not warm after a minute. Stop if it turns backwards, stalls, smells or heats.
+3. **First walk** on the table, filmed. Stop if it tips, a part comes off or it does not go forward.
+4. **Calibrating, optional**, after the first walk: offered once, in one line, with its cost (weigh the robot, time
+   50 cm, count crank turns in the video: about 10 min). A no is written in the entry and not asked again in the
+   step; the simulation stays «estimated». A yes: below.
+
 ## Calibrating (optional)
 
 DeepMind's robots calibrate the simulation on the hardware. Here it is optional and comes once, after the first walk
@@ -136,7 +151,7 @@ The simulation domain grows with the projects. For a new mechanism (servo legs, 
    into `cad/verify.py` as the next check number, full runs only.
 3. **Command**: `rh <name>` in `cli.py` to run it alone.
 4. **Example and tests**: a small example under `examples/` and tests that fail on a real failure.
-5. **Docs**: a section here, a row in [checks.md](checks.md) and the roadmap.
+5. **Docs**: a section here and a row in [checks.md](checks.md).
 
 Locomotion, ROS 2 and physical AI follow the same pattern as their own domains (`src/robotics_harness/<domain>/`,
-`docs/method/<domain>.md`): see the [roadmap](../roadmap.md).
+`rules/<domain>.md`).

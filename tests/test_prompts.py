@@ -74,3 +74,47 @@ def test_rules_sections_exist():
                     rules.section(Path(rules.path(page)).read_text(), which.strip('"')) is None:
                 bad.append(f"{path.relative_to(REPO)}: rh rules {page} --section {which}: no such section")
     assert not bad, "\n".join(sorted(set(bad)))
+
+
+# Sizes: the coordinator's skill stays in the main session all step, every agent's file in its context, and every
+# description is loaded in every session. A prompt that needs more moves the detail to a page of rules/ (rh rules).
+MAX_BYTES = {"skill": 11_000, "agent": 10_500, "workflow": 8_000}
+MAX_DESCRIPTION = 350
+
+
+@pytest.mark.parametrize("path", PROMPTS, ids=lambda p: str(p.relative_to(REPO)))
+def test_prompt_sizes(path):
+    kind = "skill" if path.name == "SKILL.md" else "agent" if path.parent.name == "agents" else "workflow"
+    size = len(path.read_bytes())
+    assert size <= MAX_BYTES[kind], f"{path.relative_to(REPO)}: {size} B > {MAX_BYTES[kind]}: move detail to rules/"
+    if path.suffix == ".md":
+        meta = yaml.safe_load(re.match(r"\A---\n(.*?)\n---\n", path.read_text(), re.S).group(1))
+        assert len(meta["description"]) <= MAX_DESCRIPTION, f"{path.relative_to(REPO)}: description too long"
+
+
+TEMPLATE = REPO / "src/robotics_harness/templates/project"
+LINK = re.compile(r"\]\(([^)\s]+)\)|<img[^>]*\ssrc=\"([^\"]+)\"")
+
+
+def test_relative_links_resolve():
+    """Every relative link and image in the repo's own Markdown points at a file that exists (the template's are
+    relative to a project, not checked here)."""
+    import subprocess
+    files = subprocess.run(["git", "ls-files", "*.md"], cwd=REPO, capture_output=True, text=True).stdout.split()
+    bad = []
+    for rel in files:
+        if rel.startswith("src/robotics_harness/templates/"):
+            continue
+        path = REPO / rel
+        text = re.sub(r"^```.*?^```", "", path.read_text(), flags=re.S | re.M)     # examples in code blocks
+        for m in LINK.finditer(text):
+            target = (m.group(1) or m.group(2)).split("#")[0]
+            if not target or re.match(r"[a-z]+:", target) or "<" in target:
+                continue
+            here = path.parent / target
+            if rel.startswith("examples/"):     # an example is laid over a new project: the template's files count
+                project = REPO / "examples" / rel.split("/")[1]
+                here = here if here.exists() else TEMPLATE / (path.parent / target).resolve().relative_to(project)
+            if not here.exists():
+                bad.append(f"{rel}: {target}")
+    assert not bad, "\n".join(bad)

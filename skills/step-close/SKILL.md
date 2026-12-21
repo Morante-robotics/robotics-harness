@@ -1,6 +1,6 @@
 ---
 name: step-close
-description: Closes one build step of a robotics project worked with robotics-harness, after the owner's result is documented - build log and inbox clean, intervention log turned into checks, checks pruned, tracking updated, harness lessons sent upstream, commits on the owner's go-ahead, optimizer. Use when a step's build-log ENTRY is written (pipeline step 15 of step-coordinator) or when the owner says a step is done.
+description: Closes one build step of a robotics project worked with robotics-harness after its result is documented - inbox clean, interventions turned into checks, tracking, harness lessons, commits on the owner's go-ahead, optimizer. Use when a step's build-log entry is written or the owner says a step is done.
 ---
 
 # Close a build step

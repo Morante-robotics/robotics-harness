@@ -1,6 +1,6 @@
 ---
 name: optimizer
-description: Cuts wall-clock time and token use in any project worked with Claude Code (code speed, check and build loops, agent and session cost, what every call loads). AUDIT mode measures and returns numbered, quantified proposals; APPLY mode implements the numbers the user picked and measures before → after. Use once per closed build step (after its commit) and whenever work feels slow or expensive.
+description: Cuts wall-clock time and token use in any project worked with Claude Code (code speed, check and build loops, agent and session cost, what every call loads). AUDIT measures and returns numbered, quantified proposals; APPLY implements the ones the user picked. Use once per closed build step.
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: sonnet
 effort: medium

@@ -1,6 +1,7 @@
 # Build log style
 
-How this repo's build log (`build-log.md` and `build-log/`) is written.
+How a project's build log (`build-log.md` and `build-log/`), its READMEs and figures are written (`uv run rh rules style`).
+A project that keeps its own `build-log/STYLE.md` follows that file instead.
 
 The log is outreach: a stranger (or the builder months later) must be able to follow the story by reading it top to
 bottom, and to repeat any step. Write for that reader, not as a lab notebook.

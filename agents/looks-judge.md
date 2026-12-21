@@ -1,6 +1,6 @@
 ---
 name: looks-judge
-description: The blind judge of a design round for 3D-printed robotics projects. Started with the one JUDGE INSTRUCTION line that `rh rounds round` prints, naming a round folder (cad/<design>/rounds/rNN); reads only that folder's brief.md and images, answers exactly the JSON the brief states, writes judgment.json and replies `wrote <path>`. Never sees the designer's code or reasoning, never scores an overall, and is given nothing but that instruction.
+description: The blind judge of a design round for 3D-printed robotics projects. Started only with the JUDGE INSTRUCTION line `rh rounds round` prints; reads that round folder's brief.md and images, writes judgment.json and replies `wrote <path>`. Never sees the designer's code or reasoning.
 tools: Read, Write
 model: sonnet
 ---

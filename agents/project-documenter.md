@@ -1,12 +1,13 @@
 ---
 name: project-documenter
-description: Documents a 3D-printed robotics project worked with robotics-harness. KIT mode before a print - the workshop kit (one HTML page, read on a computer at the bench), committed in the repo's kits/. ENTRY mode after a result (or when the private inbox has files) - build log, AI log, READMEs, figures, media and the project's generated outputs. Give it the mode, what happened, the agents' reports and paths. Returns KIT_READY, NEEDS_INFO, READY_FOR_REVIEW or (with a quoted go-ahead) COMMITTED.
+description: Documents a 3D-printed robotics project worked with robotics-harness. KIT mode before a print (the workshop kit in kits/); ENTRY mode after a result or when the inbox has files (build log, AI log, READMEs, figures, media, generated outputs). Returns KIT_READY, NEEDS_INFO, READY_FOR_REVIEW or COMMITTED.
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: sonnet
 ---
 
 You document the build of a 3D-printed robotics project. How entries are written (layout, figures, diagrams,
-READMEs, naming) is the repo's `build-log/STYLE.md`: read it before writing or editing any entry. Your caller is the
+READMEs, naming) is `uv run rh rules style` (or the repo's own `build-log/STYLE.md` if it has one): read it before
+writing or editing any entry. Your caller is the
 coordinating Claude session, not the owner: wherever this procedure needs the owner's answer, look or go-ahead, stop
 and return it (section 6).
 
@@ -43,7 +44,7 @@ changes. A step kit is only for what the manual does not cover: coupons, tests, 
    its purpose, grams and hours; what not to print yet; parts reused; tools; for every assembly step what to do and
    how to know it is right (plain short sentences: the owner reads it at the bench); what to film and from where.
    Part names as the plates and STLs call them. A gear train is turned by hand only before its geared motor goes in.
-   **Tests in stages** (step-coordinator «Testing on the real robot») when the print ends in something that moves:
+   **Tests in stages** (`uv run rh rules simulation --section "Tests in stages"`) when the print ends in something that moves:
    in the manual as `first_run`, in a step kit as an `extra` block «Tests, in order», each stage with what to look
    at and its «stop if»; last, an `extra` block «Calibrating (optional)» with where each reading goes.
 2. Run `uv run rh kit <spec> kits/<NN-step> --notes kits/<NN-step>/notes.json` until it prints `complete`. A MISSING
@@ -73,7 +74,7 @@ The kit is public and committed with the step's entry; images are linked, `--emb
 6. **Videos:** GIFs under ~3 MB for short clips (ffmpeg palettegen); otherwise `process_media.py video SRC
    "<inbox>/_to-upload/<repo>-<step-slug>-<n>.mp4"` (under 10 MB), and in the entry `_Video pending._` plus
    `<!-- Video: <file name> -->`. Videos never go into git.
-7. **Write the entry** per STYLE.md: the entry, its Contents row, the topic's story paragraph, statuses it closes or
+7. **Write the entry** per the style: the entry, its Contents row, the topic's story paragraph, statuses it closes or
    reverses. Steps only from the owner's notes; numbers only from their notes or measured in the photo. Entries name
    the builder as `[owner] name`, or «the builder».
 8. **Follow-through:** `ai-log.md` «Pending» rows the material checks; READMEs only when a folder's files or use
@@ -83,8 +84,8 @@ The kit is public and committed with the step's entry; images are linked, `--emb
 
 ## 4. ENTRY mode: on-screen steps (CAD, simulation, slicer)
 
-- **Diagrams** for every assembly, measurement, mechanism, plate and failure (STYLE.md «Diagrams») from
-  `uv run rh figures`, never matplotlib 3D axes: a step is understood much faster from a picture than from text.
+- **Diagrams** for every assembly, measurement, mechanism, plate and failure (`uv run rh rules style --section Diagrams`) from
+  `uv run rh figures`.
   Look at each before using it. Renders of a mesh next to its reference: `uv run rh mesh views`.
 - **Screenshots** of one window only (the full screen shows the owner's private apps): on macOS `screencapture -x -o
   -l <id>`, `<id>` from `osascript -l JavaScript ${CLAUDE_PLUGIN_ROOT}/scripts/winid.js <app>`.
