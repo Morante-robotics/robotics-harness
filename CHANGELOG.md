@@ -3,7 +3,9 @@
 Newest first, one line per change ([semantic versioning](CONTRIBUTING.md#release)). Each release's full notes,
 with the steps to move a project to it, are on its [GitHub release](https://github.com/Morante-robotics/robotics-harness/releases).
 
-## Unreleased
+## 0.9.0 · 2026-12-21
+
+Lessons from Spider-Bot's housekeeping: two document checks that WARN, one design review per design.
 
 ### Added
 - `rh fresh check` WARNs, without failing, when a datasheet's §0 «Decided, not planned yet» holds more than 12
@@ -13,6 +15,13 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 
 ### Changed
 - The design-review template keeps one review, the current one: Spider-Bot's had stacked three pre-print passes.
+
+### Moving a project from 0.8.x
+In `pyproject.toml` pin `…robotics-harness@v0.9.0`, `uv sync`, `/plugin update robotics-harness@morante-robotics`.
+`uv run rh doctor` WARNs on a `build-log/STYLE.md` copied from the harness: delete it, or keep only what differs.
+`uv run rh fresh check` WARNs on a datasheet §0 grown past 12 entries: move what a plan carries or is done out of it.
+Existing designs keep their `design-review.md`; the line «one review, the current one» reaches `cad/_template` only in
+new projects (copy it by hand if you want it).
 
 ## 0.8.0 · 2026-12-21
 
