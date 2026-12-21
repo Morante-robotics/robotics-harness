@@ -10,6 +10,7 @@ export const meta = {
 }
 
 // args: {repo: absolute repo path, ws: 'cad/<design>', brief: the coordinator's brief (<= 15 lines),
+//        mesh?: true for a conversion from a mesh (rh rounds init --mesh): r00 is mesh-to-cad, not cad-designer,
 //        maxRounds?: hard cap on rounds (default 6), fromRound?: first round number (default 0; a later one
 //        resumes: its improvement list is the previous round's score.json)}
 // The agents iterate against the checks for hours and people only steer. Engineering is decided by the rules (cad/fits.py, cad/dfm.py, the brief in harness.toml [product], the
@@ -22,7 +23,7 @@ const MAX = A.maxRounds || 6
 const STEP = {
   type: 'object',
   properties: {
-    verdict: { type: 'string', enum: ['PASS', 'FAIL', 'NEEDS_INFO', 'PLAN'] },
+    verdict: { type: 'string', enum: ['PASS', 'FAIL', 'NEEDS_INFO', 'PLAN', 'EXCEPTION_REQUEST'] },
     judge_instruction: { type: 'string', description: 'the JUDGE INSTRUCTION: line exactly as rh rounds printed it, or empty' },
     product_questions: { type: 'array', items: { type: 'string' },
       description: 'only the owner\'s four kinds, each prefixed buy:, looks:, result: or scope:, and only where the brief leaves it open' },
@@ -74,13 +75,15 @@ while (n < (A.fromRound || 0) + MAX) {
   const first = n === 0
   const step = await agent(
     first
-      ? `${A.brief}\n\n${RULES}\nBuild round r00 as cad-designer §2.3 says: rh rounds check until no FAIL, then ` +
-        `\`uv run rh rounds round ${A.ws} 0\`. Return its JUDGE INSTRUCTION line untouched.`
+      ? `${A.brief}\n\n${RULES}\nBuild round r00 of ${A.ws}: \`uv run rh rounds check ${A.ws}\` until no FAIL, ` +
+        `then \`uv run rh rounds round ${A.ws} 0\`. Return its JUDGE INSTRUCTION line untouched` +
+        (A.mesh ? `; a part that cannot meet a rule is an EXCEPTION_REQUEST, its blocks in report.` : `.`)
       : `${RULES}\nRefine round r${String(n).padStart(2, '0')} of ${A.ws}: make exactly this improvement list, gate ` +
         `items first, nothing else:\n- ${improvement.join('\n- ')}\nThen rh rounds check until no FAIL and ` +
         `\`uv run rh rounds round ${A.ws} ${n}\`. Return its JUDGE INSTRUCTION line untouched.`,
     { label: `r${String(n).padStart(2, '0')} ${first ? 'design' : 'refine'}`, phase: 'Round', schema: STEP,
-      agentType: first ? 'robotics-harness:cad-designer' : 'robotics-harness:cad-fixer' })
+      agentType: first ? (A.mesh ? 'robotics-harness:mesh-to-cad' : 'robotics-harness:cad-designer')
+        : 'robotics-harness:cad-fixer' })
   if (!step) { log(`r${n}: the agent died; stopping`); break }
   history.push({ round: n, step })
   if (step.product_questions.length || step.verdict !== 'PASS' || !step.judge_instruction) {
