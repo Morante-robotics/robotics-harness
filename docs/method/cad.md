@@ -80,12 +80,39 @@ a small coupon with steps of its clearance or size, on one plate.
 
 The calibration plate measures what only a print can tell (fits, snaps, layers, marks). Everything else a coupon
 could test (whether a part sits, stays put, is guided) is a behaviour scenario in MuJoCo instead (`rh sim`,
-[simulation.md](simulation.md) «Behaviour scenarios»); the reasons a coupon may still be printed are cad-designer §4's
-`why_print`, and `rh rounds validate` refuses a coupon test without one.
+[simulation.md](simulation.md) «Behaviour scenarios»); the reasons a coupon may still be printed are in
+[Coupons](#coupons), and `rh rounds validate` refuses a coupon test without one.
 
 Each reading goes to `measurements.csv`; each fit in `cad/fits.py` changes from `assumed` (the template's start
 values, from an earlier project) to `measured` with its source. A fit still `assumed` makes `rh verify` WARN «prove
 it on a coupon first».
+
+## Coupons
+
+Before a part over ~30 g or ~2 h, every new or changed fit, seat, joint and fragile feature is proven before the big
+part is printed. **What it does is proven in simulation**: held under a push, a tilt, upside down or walking; guided;
+stays seated; does not collide; the motor's torque suffices. That is a behaviour scenario in the spec's
+`SIM["scenarios"]` ([simulation.md](simulation.md) «Behaviour scenarios»), checked by `rh sim`, and an acceptance item
+with `how: "verify"` and check `scenarios`.
+
+**A coupon only for what depends on the print itself**, an acceptance item with `how: "print"` and one `why_print`:
+
+| `why_print` | What only a print shows |
+|---|---|
+| `fit` | the real clearance of a printed pair |
+| `snap` | a snap's catch, hold and feel |
+| `layers` | strength across the layers |
+| `surface` | a catch face, overhang or bridge as it prints |
+| `thread` | a self-tapping thread in plastic |
+| `first_layer` | the bed flare on a moving part |
+| `friction` | printed surfaces sliding |
+| `cycles` | fatigue, on and off many times |
+| `not_evaluated` | a scenario `rh sim` reports «not evaluated»: its contact model is too coarse |
+
+A coupon (≤ ~10 g) is cut from the real geometry by the same `build.py`, with its pass test («the cap drops in and
+lifts out by hand»). It is skipped only when the brief says so or every print-dependent item is unchanged from a
+print that worked. Coupons are listed in the plan while designing and cut and handed over as one batch, from that
+geometry, only once the whole robot passes.
 
 ## Bought parts: `cad/cots`
 
@@ -135,14 +162,14 @@ other: the reference mesh is measured, never read by `build.py`.
 
 1. The request, with the owner (what to keep, what to leave out, how much detail):
    `uv run rh rounds init cad/<design> --level N1 --purpose "..." --mesh <part>=<ref.stl> [--mesh ...] [--edit]
-   --rounds 1`. It writes the gates every conversion runs and the reference picture:
+   [--view above|below] --rounds 1`. It writes the gates every conversion runs and the reference picture:
    - `source`: `build.py` reads no mesh (`rh mesh source`);
    - `build`: `build.py --sweep` rebuilds at another scale and with every wall and section scale at 0.8× and 1.2×,
      each one a valid closed solid;
    - `edit` (`--edit`, organic parts): `build.py --edit` moves the spine (a target curve, length +10 %, bow +3 mm);
    - `fidelity-<part>`: `rh mesh compare` against its reference at the default limits (relative to its size), with a
-     heat map in `images/fidelity-<part>.png`. When the reference's inside is not kept, the coordinator adds
-     `--view above` (or `below`): only what a viewer outside sees counts, on both meshes.
+     heat map in `images/fidelity-<part>.png`. With `--view above` (or `below`), for a reference whose inside is not kept,
+     only what a viewer outside sees counts, on both meshes.
 2. The structure: primitives by their named dimensions; organic skins as a loft of ≤ 8 control sections along a
    spine of ≤ 5 points (≤ ~60 numbers per skin); shell walls as an offset, separate from the outer form; every
    detail placed in its host's frame, so it follows an edit; left and right as one model and a mirror.
@@ -180,9 +207,20 @@ stands at for that step (turned by hand before it).
 
 Any build or check over `harness.local.toml` `[compute] budget_s` (60 s) is a bug (aim for 10 s). `build.py` starts a
 watchdog (`robotics_harness.core.timebudget`): past the budget (env `CAD_BUDGET` wins; 0 = off) it names the stage
-and exits with code 3. What keeps it fast:
+and exits with code 3. `build.py` gets it through `robotics_harness.cad.build.part_args` (as `cad/_template/build.py`
+does); `timebudget.reset(<part>)` gives each part its own budget, and `with timebudget.stage("<name>"):` around each
+slow step makes the exit name the stage to fix. What keeps it fast:
+- **Light while iterating.** Mesh builds take a lite mode (decimated shell, coarse sweeps) for trying a fix;
+  `build.export(..., fine=False)` (the default) while iterating, `fine=True` only for the STL that is printed. The
+  full-resolution build and the full check run once, at the end, and only their numbers are reported.
+- **Compare options on simple shapes.** Candidate shapes (legs, shells) are first low-poly stand-ins (a few hundred
+  triangles at their outer size) swept in seconds; the detailed mesh and the fine sweep only for the finalists.
+- **Never against a reference mesh.** Cuts, `KEEP_IN` and probes use the parametric parts' coarse STL (cached) or
+  boxes; a part that exists only as a mesh is converted first ([From a mesh](#from-a-mesh)).
 - **Clearances are designed, not computed.** A cut that clears a moving part is one few-sided prism whose outline is
-  measured from the motion (the wall samples the part comes within its clearance of, seen along the wall's normal).
+  measured from the motion (the wall samples the part comes within its clearance of, over its poses and assembly
+  path, seen along the wall's normal: open to the top or the rim, or a shallow closed pocket), all cut in one
+  boolean.
   Never hulls of sampled points, never offset copies of parts in OpenCascade (each one multiplied the faces: a base
   went from 1669 s to 22 s and a body from ≈ 3500 s to 32 s when they stopped).
 - **One fuse, one cut** per part, never a boolean per feature with volume checks round each.

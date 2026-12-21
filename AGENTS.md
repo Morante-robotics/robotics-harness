@@ -11,20 +11,19 @@ that is the plugin's skills and [docs/](docs/).
 | `agents/` | one `.md` per agent: **only agents here** (the folder is scanned recursively) | Claude Code |
 | `skills/<name>/SKILL.md` | one folder per skill; deep material in `references/` beside it | Claude Code |
 | `workflows/` | workflow scripts | Claude Code |
-| `reference/` | `cad-rules.md`: with `docs/method/` and `docs/configuration.md`, the pages agents read through `rh rules` (copied into the wheel; `core/rules.py` `PAGES`) | agents |
 | `scripts/` | helper scripts the agents run through `${CLAUDE_PLUGIN_ROOT}/scripts/` | agents |
-| `src/robotics_harness/` | the Python package and the `rh` CLI, by domain: `core/`, `cad/`, `fab/`, `sim/` | uv |
+| `src/robotics_harness/` | the Python package and the `rh` CLI, by domain: `core/`, `cad/`, `fab/`, `sim/`; `rh verify` is the package `cad/verify/` (`base`, `motion`, `assembly`, `printing`, `features`, `run`) | uv |
 | `src/robotics_harness/templates/project/` | what `rh new-project` copies | `rh` |
 | `src/robotics_harness/templates/private/` | the private folder `rh new-project --private` makes | `rh` |
-| `examples/` | complete projects; the tests run them end to end | pytest |
+| `examples/` | worked examples: only what differs from `rh new-project` (profile, hardware, README, designs); the tests make each project and run it end to end | pytest |
 | `tests/` | one test file per module or behaviour; every check's failing and passing case | pytest |
 | `docs/` | user docs; `docs/method/` one page per domain | people, agents |
 
 ## Rules
 
-- **One rule, one home.** A rule lives in exactly one agent, skill, `reference/cad-rules.md` or code; others point
+- **One rule, one home.** A rule lives in exactly one agent, skill, `docs/method/cad-rules.md` or code; others point
   at it. Facts about a project never live here.
-- **Nothing personal or project-specific in code or prompts**: who the owner is, languages, printer, slicer,
+- **Nothing personal or project-specific in code or prompts**: who the owner is, printer, slicer,
   material, paths and limits come from the project's `harness.toml` (`core/config.py`); a project's own numbers from
   its `cad/` package. Example values in docs are generic. No local paths, names, emails or private files, ever.
 - **Agents refer to each other by plain name** in prose and by `robotics-harness:<name>` where a tool needs the id

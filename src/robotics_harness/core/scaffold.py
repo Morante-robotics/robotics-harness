@@ -75,7 +75,7 @@ def new_project(name, parent, private=None):
     print(f"PASS project {name} in {dest}")
     print("  next:\n"
           f"    cd {dest} && git init && git config core.hooksPath .githooks\n"
-          "    edit harness.toml (owner, languages, printer, slicer) and harness.local.toml (this computer: paths)\n"
+          "    edit harness.toml (owner, printer, slicer) and harness.local.toml (this computer: paths)\n"
           "    uv sync && uv run rh doctor\n"
           "    commit uv.lock with the project (its CI runs uv sync --locked)\n"
           "    in Claude Code: /plugin marketplace add Morante-robotics/robotics-harness\n"

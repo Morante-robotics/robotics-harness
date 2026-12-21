@@ -14,18 +14,21 @@ Installed with the plugin; in Claude Code their names carry the plugin's prefix 
 
 ## Agents
 
-| Agent | Model | Returns | Use for |
-|---|---|---|---|
-| [`cad-designer`](../agents/cad-designer.md) | Opus | PLAN · NEEDS_INFO · PASS | a new design or a plan |
-| [`cad-fixer`](../agents/cad-fixer.md) | Sonnet | PASS · FAIL · NEEDS_INFO | a bounded change, a refine round |
-| [`mesh-to-cad`](../agents/mesh-to-cad.md) | Sonnet (Opus if organic) | PASS · EXCEPTION_REQUEST · FAIL · NEEDS_INFO | a part that exists only as a mesh |
-| [`design-reviewer`](../agents/design-reviewer.md) | Sonnet (Opus at the PLAN gate) | APPROVE · CHANGES · REJECT | the PLAN gate and the pre-print gate |
-| [`looks-judge`](../agents/looks-judge.md) | Sonnet | `wrote <path>` | the blind judge of a round |
-| [`print-plater`](../agents/print-plater.md) | Sonnet | PASS · NEEDS_REDESIGN | every plate |
-| [`project-documenter`](../agents/project-documenter.md) | Sonnet | KIT_READY · NEEDS_INFO · READY_FOR_REVIEW · COMMITTED | kits before a print, the build log after |
-| [`optimizer`](../agents/optimizer.md) | Sonnet | a report | once per closed step: time and tokens |
+| Agent | Returns | Use for |
+|---|---|---|
+| [`cad-designer`](../agents/cad-designer.md) | PLAN · NEEDS_INFO · PASS · FAIL | a new design or a plan |
+| [`cad-fixer`](../agents/cad-fixer.md) | PASS · FAIL · NEEDS_INFO | a bounded change, a refine round |
+| [`mesh-to-cad`](../agents/mesh-to-cad.md) | PASS · EXCEPTION_REQUEST · FAIL · NEEDS_INFO | a part that exists only as a mesh |
+| [`design-reviewer`](../agents/design-reviewer.md) | APPROVE · CHANGES · REJECT | the PLAN gate and the pre-print gate |
+| [`looks-judge`](../agents/looks-judge.md) | `wrote <path>` | the blind judge of a round |
+| [`print-plater`](../agents/print-plater.md) | PASS · NEEDS_REDESIGN | every plate |
+| [`project-documenter`](../agents/project-documenter.md) | KIT_READY · NEEDS_INFO · READY_FOR_REVIEW · COMMITTED | kits before a print, the build log after |
+| [`optimizer`](../agents/optimizer.md) | a report | once per closed step: time and tokens |
 
-The rules every CAD agent follows: [`reference/cad-rules.md`](../reference/cad-rules.md). Agents read it, and the
+Each agent's model is in its file's frontmatter and its budget in the file; what each costs a step is in the
+`step-coordinator` skill's «Agents and cost».
+
+The rules every CAD agent follows: [`docs/method/cad-rules.md`](method/cad-rules.md). Agents read it, and the
 method pages, with `uv run rh rules <page> [--section <n>]` in the project: the version the project pins, whichever
 plugin version or assistant reads it.
 
@@ -33,7 +36,8 @@ plugin version or assistant reads it.
 
 [`design-loop`](../workflows/design-loop.js): one design worked to a stop, unattended (e.g. overnight): round r00,
 blind judge, score, refine rounds, until `rh rounds status` says STOP, the round cap is hit or a product question
-comes up. Args `{repo, ws, brief, maxRounds, fromRound}` (`fromRound` resumes, from the previous round's score).
+comes up. Args `{repo, ws, brief, mesh, maxRounds, fromRound}` (`mesh: true` for a conversion from a mesh, whose
+r00 is mesh-to-cad; `fromRound` resumes, from the previous round's score).
 
 ## The `rh` command
 
@@ -49,5 +53,5 @@ comes up. Args `{repo, ws, brief, maxRounds, fromRound}` (`fromRound` resumes, f
 ## Helper scripts
 
 [`scripts/`](../scripts/): `usage_report.py` and `hygiene_report.py` (the optimizer), `relink_archive.py` (moving
-files to an archive tag), `process_media.py`, `winid.js`, `click.js` (the documenter's photos, videos and window
+files to an archive tag), `process_media.py`, `winid.js` (the documenter's photos, videos and window
 screenshots, macOS).

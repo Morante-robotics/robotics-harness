@@ -1,12 +1,13 @@
-"""The worked example (examples/boxed-block) goes through the whole chain: build, every check, the plan, the gates.
-It is the harness's end-to-end test: a change that breaks a real design breaks here first."""
+"""The worked example (examples/boxed-block over a fresh `rh new-project`, made by conftest) goes through the whole
+chain: build, every check, the plan, the gates. It is the harness's end-to-end test: a change to the template or the
+tools that breaks a real design breaks here first."""
 import os
 import subprocess
 import sys
 
 import pytest
+from conftest import EXAMPLE
 
-EXAMPLE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "boxed-block"))
 DESIGN = os.path.join(EXAMPLE, "cad", "boxed-block")
 
 

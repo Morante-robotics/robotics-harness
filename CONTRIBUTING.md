@@ -9,8 +9,8 @@ Pick the lowest home that catches the problem:
 
 | The lesson is… | It goes to | With |
 |---|---|---|
-| a failure a program can see | a check in `src/robotics_harness/cad/verify.py` (or `rounds.py validate`, `strength.py`, `sim/`) | a test in `tests/` that builds the failing case synthetically, fails before and passes after |
-| a judgement a designer must make | a row in `reference/cad-rules.md` §0 and the rule in its section | the real failure in plain words |
+| a failure a program can see | a check in `src/robotics_harness/cad/verify/` (the module of its kind; or `rounds.py validate`, `strength.py`, `sim/`) | a test in `tests/` that builds the failing case synthetically, fails before and passes after |
+| a judgement a designer must make | the rule in its section of `docs/method/cad-rules.md` | the real failure in plain words, one line at most |
 | a step of the method | the one skill or agent that owns it | — |
 | a default that differs per person, printer or machine | a `harness.toml` key: `core/config.py` `DEFAULTS` and `docs/configuration.md` | — |
 | a number measured on one printer, a fit, a part of one robot | **not here**: the project's `cad/fits.py` or spec | — |

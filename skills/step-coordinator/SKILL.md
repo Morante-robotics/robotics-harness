@@ -7,8 +7,8 @@ description: How the main session coordinates one build step of a robotics proje
 
 The main session plans, writes briefs, checks what agents return against the files and talks to the owner. The
 harness's agents (`robotics-harness:<agent>`) model, plate and document; the only edits made here are one-number
-changes. The project's `harness.toml` says who the owner is, which language to talk to them in (`[owner]
-chat_language`), the printer and the private folder: read it first.
+changes. The project's `harness.toml` says who the owner is, the printer and the private folder: read it first. Talk to the
+owner in the language they write in; everything in the repo, and every agent's return, is in English.
 
 How a design is worked and checked (rounds, gates, checks, mesh conversion, milestone outputs):
 `uv run rh rules cad` and `uv run rh rules checks`. Design rules the CAD
@@ -43,8 +43,8 @@ when anything about the environment is in doubt.
   only when the step is heading past its budget by more than half. One fresh agent per task, in the background; over
   ~30 min means the task was too big: split it.
 - **Steps 5–7 run unattended** after the owner's go-ahead on the plan: the plugin's workflow `design-loop`, args
-  `{repo, ws, brief, maxRounds, fromRound}` (`fromRound` resumes, from the previous round's score); it stops on
-  STOP, the cap or a product question. Tell the owner the cap and the
+  `{repo, ws, brief, mesh, maxRounds, fromRound}` (`mesh: true` for a conversion: r00 is mesh-to-cad; `fromRound`
+  resumes, from the previous round's score); it stops on STOP, the cap, an exception request or a product question. Tell the owner the cap and the
   estimate (a round ≈ one fixer + one judge); keep the computer awake for a night run.
 - At most three agents at once and **`[compute] heavy_jobs` heavy jobs at a time** (a build, `rh verify`):
   `pgrep -f "build.py|rh verify|robotics_harness.cad.verify"` empty first. The full check also runs in CI: read its
@@ -70,8 +70,7 @@ Return:           PASS / FAIL / NEEDS_INFO, ≤ 30 lines
 
 The owner settles the product once, in the brief (`harness.toml` `[product]`), and approves twice per step: the
 **plan** (pipeline step 4, in plan mode) and the **final shape** before it is printed (step 8). Everything between is
-decided here (DeepMind's physics-verified robot: 43 of its 65 human interventions were routine engineering a check
-could have made).
+decided here.
 
 - **Only four kinds of question reach the owner**, and only when the brief and earlier decisions leave them open:
   1. `buy`: money, or a part that is not in `hardware.md` (`budget`, `buy_from`);
@@ -95,7 +94,7 @@ could have made).
   default first. Don't ask what their rules settle: «more or less» like the reference is enough, sub-mm look gains
   are not decisions.
 - Plain words: name each piece by what it is and where it sits, the same name every time, its colour in the picture;
-  say what goes wrong in their hands before any number. Talk in `[owner] chat_language`.
+  say what goes wrong in their hands before any number.
 - A fix that failed twice: the next agent only measures and returns ranked options; the coordinator picks by the
   brief and says so.
 - **Every question asked is logged** in the intervention log the same turn, kind `asked-product` (one of the four) or
@@ -159,13 +158,14 @@ with what to look at and its «stop if»; a stop goes back with photos and measu
    then `rh walk <spec> --compare`; a value off the model is a lesson for step-close (which estimate was wrong?).
 Stages that do not apply are skipped (no power in the robot: no stage 2; a coupon has its own test steps).
 
-Mesh parts: step 1 is `rh rounds init --mesh`, step 5 is `mesh-to-cad`, skip 2–4. A small fix: skip 2–4. N1: steps 1,
+Mesh parts: step 1 is `rh rounds init --mesh` (with `--view above|below` when the reference's inside is not kept),
+step 5 is `mesh-to-cad`, skip 2–4. A small fix: skip 2–4. N1: steps 1,
 2, 5–8. **Whatever is printed passes step 11**, however small the round.
 
 **Whole robot first.** Every design is checked inside the whole robot. Nothing is printed or bought until the whole
 robot passes. **Simulation before coupons**: whatever a behaviour scenario can show (held, guided, does not
 tip, does not collide, the torque suffices) is proved in MuJoCo (`rh sim`, check 22); a coupon only for what depends
-on the print itself (cad-designer §4 lists the reasons; `rh rounds validate` refuses a coupon without one). Bought parts: one order once the robot is final, measured on
+on the print itself (`rh rules cad --section Coupons` lists the reasons; `rh rounds validate` refuses a coupon without one). Bought parts: one order once the robot is final, measured on
 arrival. Any print proposal must test the plan's next «done when».
 
 **Milestone outputs**: a commit touching a plate, a kit or the build log carries the assembly manual and any
@@ -183,7 +183,7 @@ and hours).
 - After a result or when the inbox has files: the build-log entry (ENTRY mode).
 - With every report that closes an approval (steps 4, 8, 13): the **Decided** list, every engineering choice made
   since the last one in a line («X, because Y; also considered Z»), so they can overrule any.
-- Diagrams (`rh figures`, labels in the owner's language), renders and kits once, at the end of a step.
+- Diagrams (`rh figures`), renders and kits once, at the end of a step.
 - Anything new they can look at (a model, a simulation, a viewer, a clip) with the one command or link that opens it,
   in the same message.
 
@@ -191,14 +191,12 @@ and hours).
 
 - Agent reports are claims: open `verify-result.txt`, look at the PNGs, run `rh print-report`, read the kit.
   Mismatches go back with the evidence.
-- Full check once, at the end; while working `--smoke` (`--quick` when a moving part changed). A build or check over
-  `[compute] budget_s` is a bug to fix, never to wait out.
+- Checks run as `uv run rh rules checks --section Runs` says; a build or check over `[compute] budget_s` is a bug to
+  fix, never to wait out.
 - Strength (check 20) and walking (check 21) are gates; their inputs are computed from the sliced plates and
-  datasheets, never asked of the owner before printing. After the first walk, calibrating is offered once (step 14,
-  optional): measured values replace the estimates (`WALK["measured"]`) and `rh walk --compare` sets the model
-  next to the robot.
+  datasheets, never asked of the owner before printing (calibrating: step 14).
 - When something fails in the owner's hands: photos and measurements first; a measured value goes to `cad/fits.py`;
-  a failure code could catch becomes an `rh verify` check (a judgement: a row in `cad-rules.md` §0); re-enter at
+  a failure code could catch becomes an `rh verify` check (a judgement: a rule in `cad-rules`); re-enter at
   step 5.
 - **Intervention log** (`[private] dir`/`interventions.csv`: `date,step,what was corrected,kind,covered by`): every
   time the owner corrects or redirects the work, a row the same turn, kind `product` or `routine`; every question

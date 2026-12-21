@@ -38,6 +38,6 @@ def test_profile_defaults_and_override(tmp_path):
     root = config.project_root(str(tmp_path / "sub"))
     assert root == str(tmp_path)
     cfg = config.load(root)
-    assert cfg["owner"]["name"] == "Ada" and cfg["owner"]["chat_language"] == "en"
+    assert cfg["owner"]["name"] == "Ada" and "chat_language" not in cfg["owner"]
     assert cfg["printer"]["bed"] == [180, 180, 180] and cfg["material"]["strength_mpa"] == 39.0
     assert cfg["private"]["refs"] == os.path.normpath(os.path.join(tmp_path, "..", "private", "references"))

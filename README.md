@@ -30,12 +30,12 @@ In Claude Code:
 Then start a robot project:
 
 ```bash
-uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.6.0 rh new-project my-robot
+uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.7.0 rh new-project my-robot
 cd my-robot && git init && git config core.hooksPath .githooks
 uv sync && uv run rh doctor
 ```
 
-Fill in `harness.toml` (you, your languages, your printer) and `harness.local.toml` (this computer's paths, not
+Fill in `harness.toml` (you, your printer) and `harness.local.toml` (this computer's paths, not
 committed), open Claude Code in the project and say
 what you want to build. The full walk-through: [docs/getting-started.md](docs/getting-started.md).
 
@@ -47,9 +47,9 @@ what you want to build. The full walk-through: [docs/getting-started.md](docs/ge
 | **Agents** | `cad-designer`, `cad-fixer`, `mesh-to-cad`, `design-reviewer`, `looks-judge`, `print-plater`, `project-documenter`, `optimizer` | [agents-and-skills](docs/agents-and-skills.md) |
 | **Workflow** | `design-loop`: one design worked to a stop overnight (round, blind judge, score, refine) | [agents-and-skills](docs/agents-and-skills.md#workflow) |
 | **`rh` CLI** | `rounds`, `verify`, `strength`, `mesh`, `plate`, `print-report`, `mjcf`, `walk`, `viewer`, `figures`, `kit`, `fresh`, `rules`, `doctor`, `new-project`, `new-design` | [checks](docs/method/checks.md) |
-| **CAD rules** | the failures not to repeat and the design rules every CAD agent follows | [cad-rules](reference/cad-rules.md) |
+| **CAD rules** | the design rules every CAD agent follows | [cad-rules](docs/method/cad-rules.md) |
 | **Project template** | `harness.toml` and `harness.local.toml` (this computer, not committed), `AGENTS.md` (read by Claude Code through `CLAUDE.md` and by other assistants directly), `cad/` (fits, DFM, bought parts, design template with its decisions section), build log and its style, `ai-log.md`, kits, CI, pre-commit hook; the private folder (plan, tracking, interventions) with `--private` | [configuration](docs/configuration.md) |
-| **Example** | [`examples/boxed-block`](examples/boxed-block): a complete project the tests run end to end | [getting-started](docs/getting-started.md#4-try-the-worked-example) |
+| **Example** | [`examples/boxed-block`](examples/boxed-block): a project with one design, which the tests make and run end to end | [getting-started](docs/getting-started.md#4-try-the-worked-example) |
 
 ## How it works
 

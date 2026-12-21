@@ -39,4 +39,4 @@ def test_a_section_by_number_or_words():
 def test_an_unknown_section_fails_and_lists_them():
     p = subprocess.run([sys.executable, "-m", "robotics_harness.cli", "rules", "cad-rules", "--section", "99"],
                        capture_output=True, text=True)
-    assert p.returncode == 1 and "Failures you must not repeat" in p.stderr
+    assert p.returncode == 1 and "3.1 Fits" in p.stderr

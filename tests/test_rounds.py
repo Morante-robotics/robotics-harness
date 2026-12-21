@@ -237,14 +237,37 @@ def test_init_mesh_writes_the_conversion_gates(tmp_path, monkeypatch):
     a = A()
     a.ws, a.level, a.purpose, a.pass_criterion = str(ws), "N1", "eyes from jenscolt's mesh", None
     a.must_have, a.must_not, a.ref, a.rounds = None, None, None, 1
-    a.mesh, a.edit = ["eye=refs/eye.stl"], False
+    a.mesh, a.edit, a.view = ["eye=refs/eye.stl"], False, None
     assert r.cmd_init(a) == 0
     spec = r.jload(str(ws / "spec.json"))
     assert [g["name"] for g in spec["gates"]] == ["source", "build", "fidelity-eye"]
-    assert "--p95" not in spec["gates"][2]["cmd"] and spec["judge"]["enabled"]
+    assert "--p95" not in spec["gates"][2]["cmd"] and "--view" not in spec["gates"][2]["cmd"]
+    assert spec["judge"]["enabled"]
     assert (ws / "images" / "reference.png").exists()
     err, _ = r.check_spec(spec, str(ws))
     assert not err
+
+
+def test_init_mesh_view_reaches_every_fidelity_gate_and_survives_an_exception(tmp_path, monkeypatch):
+    """mesh-to-cad was told the view is set at init, and init had no --view: the agent came back asking for it."""
+    import trimesh
+    (tmp_path / "refs").mkdir()
+    for n in ("shell", "lid"):
+        trimesh.creation.box((20, 10, 5)).export(tmp_path / "refs" / f"{n}.stl")
+    monkeypatch.setattr(r, "ROOT", str(tmp_path))
+    ws = tmp_path / "cad" / "shell"
+    p = r.argparse.Namespace(ws=str(ws), level="N1", purpose="a shell", pass_criterion=None, must_have=None,
+                             must_not=None, ref=None, rounds=1, edit=False, view="above",
+                             mesh=["shell=refs/shell.stl", "lid=refs/lid.stl"])
+    assert r.cmd_init(p) == 0
+    spec = r.jload(str(ws / "spec.json"))
+    fid = [g for g in spec["gates"] if g["name"].startswith("fidelity-")]
+    assert len(fid) == 2 and all(g["cmd"].endswith(" --view above") for g in fid)
+    assert r.main(["except", str(ws), "shell", "--reason", "owner: fine", "--p95", "2.0"]) == 0
+    g = next(g for g in r.jload(str(ws / "spec.json"))["gates"] if g["name"] == "fidelity-shell")
+    assert "--p95 2.0" in g["cmd"] and "--view above" in g["cmd"]
+    p.view, p.mesh, p.ws = "above", None, str(tmp_path / "cad" / "plain")
+    assert r.cmd_init(p) == 2                     # --view without --mesh compares nothing
 
 
 def test_a_design_may_have_its_own_pass_threshold():

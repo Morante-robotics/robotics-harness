@@ -10,7 +10,7 @@ walk, or the walk itself with its legs released from their ideal guide. Contact 
 cut to the patch its neighbour meets, and only that patch is decomposed and touches it. It answers the questions
 coupons used to:
 does it sit, does it stay put, does it come off, does the leg spin. A coupon is left for what depends on the print
-itself (cad-designer §4, `why_print`).
+itself (docs/method/cad.md «Coupons», `why_print`).
 
     SIM = {"scenarios": [
         {"name": "block upside down", "why": "the cap holds the block",

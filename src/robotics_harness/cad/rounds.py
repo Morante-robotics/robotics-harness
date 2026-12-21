@@ -20,7 +20,7 @@ A design folder is the workspace:
 Commands (from the repo root; WS is the design folder, e.g. cad/legs):
 
     uv run rh rounds init WS --level N2 --purpose "..." [--must-have ...] [--ref reference.jpg] [--rounds 1]
-    uv run rh rounds init WS --level N1 --purpose "..." --mesh PART=ref.stl [--mesh ...] [--edit]
+    uv run rh rounds init WS --level N1 --purpose "..." --mesh PART=ref.stl [--mesh ...] [--edit] [--view above|below]
                                          --rounds 1      # a conversion from reference meshes (mesh-to-cad agent)
     uv run rh rounds except WS PART --reason "..." [--p95 MM] [--max MM] [--judge 0.69] [--drop "..."]
                                                        # an exception the owner approved for one part
@@ -60,7 +60,7 @@ VERIFY_CHECKS = ("integrity", "motion", "gears", "retention", "assembly", "print
 # The four kinds of question that reach the owner (skill step-coordinator «Asking the owner»); anything else is
 # engineering, decided by the coordinator and recorded in the plan's alternatives
 ASK_KINDS = ("buy", "looks", "result", "scope")
-# What only a print can show: the one reason a coupon is printed (cad-designer §4). Behaviour (held, guided, seated,
+# What only a print can show: the one reason a coupon is printed (docs/method/cad.md «Coupons»). Behaviour (held, guided, seated,
 # no collision, tipping, torque) is a scenario of `rh sim` (check 22) instead
 WHY_PRINT = ("fit", "snap", "layers", "surface", "thread", "first_layer", "friction", "cycles", "not_evaluated")
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -145,8 +145,12 @@ def cmd_init(a):
             "gates": [{"name": "cad_verify", "kind": "cad_verify", "spec": "verify.py"}] if a.level == "N2" else [],
             "views": {}, "judge": {"enabled": bool(a.ref), "rubric": "looks"},
             "refine_rounds": a.rounds, "asked": f"{config.get('owner', 'name')}, {datetime.date.today().isoformat()}"}
+    view = getattr(a, "view", None)
+    if view and not a.mesh:
+        print("ERROR --view goes with --mesh: it is what the fidelity gates of a conversion compare")
+        return 2
     if a.mesh:
-        err = mesh_spec(spec, ws, a.mesh, a.edit)
+        err = mesh_spec(spec, ws, a.mesh, a.edit, view)
         if err:
             print(f"ERROR {err}")
             return 2
@@ -156,11 +160,12 @@ def cmd_init(a):
     return 0
 
 
-def mesh_spec(spec, ws, meshes, edit):
+def mesh_spec(spec, ws, meshes, edit, view=None):
     """A conversion (`init --mesh PART=REF ...`): the parts are rebuilt as parameters from reference meshes. Adds the
     gates every conversion runs (source: no mesh read; build + its --sweep; edit for an organic part; fidelity per
     part, `rh mesh compare` at its default limits, relative to the part's size; other limits only through
-    `except`), the views and the reference picture (both
+    `except`; `view` above or below: only what a viewer outside sees, when the reference's inside is not kept), the
+    views and the reference picture (both
     from mesh_ref.py views, same framing), the judge, and each reference's size as a dim. Returns an error or None."""
     import robotics_harness.cad.mesh_ref as mesh_ref
     pairs = []
@@ -187,7 +192,8 @@ def mesh_spec(spec, ws, meshes, edit):
     for part, ref in pairs:
         spec["gates"].append({"name": f"fidelity-{part}", "kind": "command", "fail_regex": "^FAIL", "timeout": 600,
                               "cmd": f"{py} -m robotics_harness.cad.mesh_ref compare {{ws}}/out/{part}.stl {ref} "
-                                     f"--png {{ws}}/images/fidelity-{part}.png --json {{ws}}/out/fidelity-{part}.json"})
+                                     f"--png {{ws}}/images/fidelity-{part}.png --json {{ws}}/out/fidelity-{part}.json"
+                                     + (f" --view {view}" if view and view != "all" else "")})
         m = mesh_ref.load(os.path.join(ROOT, ref))
         spec["dims"][f"{part}_extent"] = {"value": [round(float(x), 2) for x in m.extents], "unit": "mm",
                                           "source": f"rh mesh info {ref}"}
@@ -340,7 +346,7 @@ def check_plan(plan, spec):
                     err.append(f"plan.parts[{i}] ({n}).{k}: missing (N2)")
         if level == "N2" and p.get("hardware") and not BOUGHT_SOURCE.match(str(p.get("source") or "")):
             err.append(f"plan.parts[{i}] ({n}).source: a live shop listing (https://...) or 'owned: <where>'; a "
-                       f"bought part no shop sells is a redesign later (the N10 07, 2026-12-01)")
+                       f"bought part no shop sells is a redesign later")
     known = set(names)
     fits_known = fit_names() if level == "N2" else set()
     for i, j in enumerate(plan.get("joints") or []):
@@ -1036,7 +1042,7 @@ def cmd_ready(a):
     return 1 if fails else 0
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("init", help="write spec.json (once)")
@@ -1050,6 +1056,9 @@ def main():
     p.add_argument("--rounds", type=int, default=0, help="refine rounds the owner asked for (default 0: one round)")
     p.add_argument("--mesh", action="append", help="a conversion: PART=reference.stl (repo-relative), once per part")
     p.add_argument("--edit", action="store_true", help="conversion of an organic part: also the build.py --edit gate")
+    p.add_argument("--view", choices=("all", "above", "below"),
+                   help="conversion whose reference's inside is not kept: the fidelity gates compare only what a viewer "
+                        "outside sees (above: a part seen on its base; below: seen from under it)")
     p = sub.add_parser("except", help="record an exception the owner approved for one part, with their reason")
     p.add_argument("ws")
     p.add_argument("part", help="the part (its fidelity gate is fidelity-<part>)")
@@ -1072,7 +1081,7 @@ def main():
     p.add_argument("--coupons", action="store_true", help="this print is the coupons for the assumed fits")
     p.add_argument("--owner-looks", metavar="WORDS", help="the owner judged the looks on the current views "
                    "(their words, quoted): the visual musts become a HAND item instead of the judge's verdict")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     fn = {"init": cmd_init, "except": cmd_except, "validate": cmd_validate, "check": cmd_check, "round": cmd_round, "score": cmd_score,
           "status": cmd_status, "best": cmd_best, "ready": cmd_ready}[a.cmd]
     rc = fn(a)

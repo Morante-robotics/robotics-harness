@@ -2,6 +2,41 @@
 
 All notable changes, newest first. Versions follow [semantic versioning](docs/improving.md#versions).
 
+## 0.7.0 · 2026-12-21
+
+A cleanup: shorter agents, no leftovers from one project, a few bugs that stopped mesh conversions.
+
+### Fixed
+- The frontmatter of `mesh-to-cad` and `design-reviewer` was not valid YAML (a «word: » inside the description):
+  Claude Code read it, GitHub showed «Error in user YAML» instead of the table. `tests/test_prompts.py` parses every
+  agent and skill strictly and checks that every `rh` command, subcommand, flag and `rh rules` section they name
+  exists.
+- `rh rounds init --mesh` takes `--view above|below` and puts it on every fidelity gate (`except` keeps it):
+  `mesh-to-cad` was told the view is set at init, and init had no such option.
+- The `design-loop` workflow started every design with cad-designer, conversions included: with `mesh: true` r00
+  is `mesh-to-cad`, and an `EXCEPTION_REQUEST` stops the loop for the owner.
+
+### Changed
+- `cad-rules` lost its failure table, one project's prints by name and date: every row already had its rule in §3,
+  now worded for any project. The page moves from `reference/` to `docs/method/` (`rh rules cad-rules` unchanged);
+  `harness-lesson` adds a rule, not a row.
+- Agents are shorter and point at one home per rule: cad-designer 17.6 → 9.3 kB, mesh-to-cad 9.9 → 7.3 kB,
+  design-reviewer 7.3 → 5.4 kB, project-documenter 12.3 → 10.2 kB, cad-fixer 4.6 → 3.7 kB (agents and skills 96 →
+  81 kB). The iteration rules join `rh rules cad` «Time budget»; the coupon reasons get a «Coupons» section; the
+  smoke → quick → full order lives only in `rh rules checks` «Runs».
+- `rh verify` is the package `cad/verify/` (`base`, `motion`, `assembly`, `printing`, `features`, `run`) instead of
+  one 2,400-line file; every name is re-exported, so specs and imports are unchanged. Run settings live in
+  `cad/verify/settings.py`.
+- `examples/boxed-block` keeps only what differs from a new project (profile, hardware, README, design); the tests
+  make the project from the template and run it end to end, so the template drift test goes.
+- Closing a project (BUILD.md, BOM, release) moves from the documenter to `step-close`.
+
+### Removed
+- `[owner] chat_language` and `docs_language`: the repo, kits and manual are English, and the coordinator answers
+  the owner in the language they write in (agents return to the coordinator, never to the owner). An old
+  `harness.toml` still loads; `rh doctor` WARNs to remove them.
+- Links to spider-bot-replica, its scales and dated project anecdotes from prompts and code; `scripts/click.js`.
+
 ## 0.6.0 · 2026-12-20
 
 From Spider-Bot: about 44 questions in ten sessions, half of them engineering the coordinator could have decided, and

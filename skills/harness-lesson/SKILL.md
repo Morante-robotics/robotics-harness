@@ -23,18 +23,18 @@ rules for changing it: read them first.
 1. **One branch per step close**: `git -C <harness> switch -c lessons/<project>-<step>` from an up-to-date `main`.
    All the lessons of the step go on it, one commit each.
 2. **Pick the home** of each lesson, the lowest that catches it (`CONTRIBUTING.md` «Where a change goes»):
-   - a failure a program can see → a check in `src/robotics_harness/cad/verify.py` (or `rounds.py validate`,
+   - a failure a program can see → a check in `src/robotics_harness/cad/verify/` (the module of its kind; or `rounds.py validate`,
      `strength.py`, `sim/`), with a test in `tests/` that builds the failing case synthetically (no project files),
      fails before the change and passes after;
-   - a judgement a designer must make → a row in `reference/cad-rules.md` §0 (what happened, the rule) and the rule
-     in its section;
+   - a judgement a designer must make → the rule in its section of `docs/method/cad-rules.md`
+     (`rh rules cad-rules`), worded for any project, with a one-line why where it helps;
    - a step of the method → the skill or agent file that owns it (one rule, one home: never the same rule twice);
    - a default that differs per person or printer → a key in `harness.toml` (`core/config.py` DEFAULTS and
      `docs/configuration.md`), never a constant.
 3. **Anonymize**: the «why» says what happened in plain words («a cap with 0.3 mm a side did not go in»), the project
    by its public name at most; no owner's name, no local paths, no private files, no prices or shops.
-4. **Check**: `uv run pytest -q`, `claude plugin validate .`, and the example: `cd examples/boxed-block && uv run
-   --project ../.. rh verify cad/boxed-block/verify.py` still PASS.
+4. **Check**: `uv run pytest -q` (it makes the worked example and runs every gate on it) and
+   `claude plugin validate .`.
 5. **CHANGELOG**: a line under «Unreleased» per lesson (Added / Changed / Fixed), naming the project it came from.
 6. **Report** to the coordinator: the branch, one line per lesson (where it went, the test), and the command to open
    the pull request. Push and open the PR only on the owner's go-ahead; merge and release (`CONTRIBUTING.md`

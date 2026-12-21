@@ -1,6 +1,6 @@
 [project]
 name = "robotics-harness"
-version = "0.6.0"
+version = "0.7.0"
 description = "Checks and tools for 3D-printed robots worked by AI agents: design rounds, assembly and motion verification, strength, MuJoCo export, print plates, workshop kits"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -36,7 +36,7 @@ rh = "robotics_harness.cli:main"
 Homepage = "https://github.com/Morante-robotics/robotics-harness"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "pyyaml>=6"]
 
 [build-system]
 requires = ["hatchling"]
@@ -47,7 +47,6 @@ packages = ["src/robotics_harness"]
 
 # The pages `rh rules` prints (core/rules.py PAGES), carried in the wheel; their one home is this repo
 [tool.hatch.build.targets.wheel.force-include]
-"reference/cad-rules.md" = "robotics_harness/rules/reference/cad-rules.md"
 "docs/method" = "robotics_harness/rules/docs/method"
 "docs/configuration.md" = "robotics_harness/rules/docs/configuration.md"
 

@@ -54,8 +54,16 @@ error, not a FAIL).
 | `--quick [--only parts]` | a moving part changed | wall thickness, FEA, walk, scenarios; retention at the first step only (`PARTIAL`) |
 | full (`--out … --render …`) | once, at the end; in CI on every push | nothing |
 
+The order while working: `--smoke --only <parts>` after each edit (≤ 10 s); `VERIFY_STEP=30 … --quick --only
+<parts>` once when a moving part changed (≈ 30 s); before the full run, one `--smoke` with no `--only` (≈ 30 s: it
+catches parts outside the `--only` that a shared number moved). The full run happens **once**; a FAIL there is fixed
+with quick checks of the touched parts and the full run repeats once more at most. A whole robot may take longer
+than `[compute] budget_s`: run it as briefed and report its time, do not abort it. Only the full run proves retention
+over the turn, and it samples 3 poses: a play that peaks between them needs a probe at every pose. A FAIL is fixed in
+the design, never by loosening the spec; a check that does not apply is explained in the spec and the output.
+
 `--render DIR` writes `assembly.png`, `assembly-steps.png` (one panel per step, the tool in red) and `section-N.png`:
-look at them (`reference/cad-rules.md` §4). Results are cached in `.cad_verify_cache.pkl` next to the spec.
+look at them ([cad-rules](cad-rules.md) §4). Results are cached in `.cad_verify_cache.pkl` next to the spec.
 
 ## Gotchas
 

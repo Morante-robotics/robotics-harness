@@ -23,7 +23,7 @@ tools work the same everywhere, and `uv run rh rules` prints the design rules an
 
 | What | Where |
 |---|---|
-| Profile: owner, languages, printer, slicer, material | `harness.toml` |
+| Profile: owner, printer, slicer, material | `harness.toml` |
 | This computer: private folder, slicer install, harness clone, limits (not committed) | `harness.local.toml` |
 | Rules for every design (axes, layout, fits) | `cad/README.md`, `cad/fits.py`, `cad/dfm.py`, `cad/_template/` |
 | Bought parts and measurements | `hardware.md`, `cad/cots/`, `measurements.csv` |

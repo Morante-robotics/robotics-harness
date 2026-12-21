@@ -13,7 +13,7 @@ bottom, and to repeat any step. Write for that reader, not as a lab notebook.
 2. `## Contents`: a numbered index. One item per topic section (link + one-line description), with its entries
    nested under it, oldest first: `- [Step](#anchor) · YYYY-MM-DD · <status>`. Then the items for Open items and
    Glossary, and a status legend: ✅ done · 🔄 in progress · ❌ ruled out · ↩️ reversed later.
-3. Topic sections `## <Topic>` (e.g. Workshop, Carcass, Legs and drive), each opening with a short paragraph that
+3. Topic sections `## <Topic>` (e.g. Workshop, Body, Legs and drive), each opening with a short paragraph that
    tells the story of its entries so far (what was tried, what failed, where it stands), with one figure that sums
    it up when there were several attempts. Update it with each entry. A `[↑ Contents](#contents)` line closes every
    section.
@@ -97,7 +97,7 @@ Only the parts that apply. Headings `####` so they do not clutter the contents o
 - **When a later entry reverses a decision,** set the old entry's status to ↩️ and add one line under its decision
   linking to the new one. When an entry closes an open item, remove its row from Open items and say so in the entry. When an entry stops
   being the one in progress, drop its Next section (its items stay in Open items).
-- In the language of harness.toml `[owner] docs_language`.
+- In English, like everything in the repo.
 
 ## Figures
 

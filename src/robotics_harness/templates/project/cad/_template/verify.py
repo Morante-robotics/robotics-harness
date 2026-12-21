@@ -1,5 +1,5 @@
-"""cad_verify spec for <design>: every part, one fixed. Fields: see the docstring of robotics_harness/cad/verify.py
-(`uv run rh verify --help`) and docs/method/checks.md.
+"""cad_verify spec for <design>: every part, one fixed. Fields: `uv run rh verify --help`
+and docs/method/checks.md.
 
 The demo (a block in a window) FAILS retention on purpose: a part that only sits in an opening is not held. A real design gives it a stop: a cap, a pin, a screw.
 

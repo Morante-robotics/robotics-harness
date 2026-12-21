@@ -404,7 +404,7 @@ def test_swept_envelope_gives_the_per_pose_report():
 
 
 def test_per_pose_flag_turns_the_envelopes_off(monkeypatch):
-    monkeypatch.setattr(cv, "SWEEP", False)
+    monkeypatch.setattr(cv.settings, "SWEEP", False)
     s = swing_spec()
     rep = cv.Report()
     cv.check_motion(s, {n: p["mesh"] for n, p in s.PARTS.items()}, rep)
@@ -458,14 +458,15 @@ def test_smoke_skips_assembly_access_and_print():
     calls = []
     names = ("check_integrity", "check_motion", "check_retention", "check_assembly", "check_print", "check_keep_out",
              "check_access", "check_joints", "check_seats", "check_keep_in", "check_marks")
-    saved = {n: getattr(cv, n) for n in names}
+    import robotics_harness.cad.verify.run as cv_run      # run_checks looks the checks up in its own module
+    saved = {n: getattr(cv_run, n) for n in names}
     try:
         for n in names:
-            setattr(cv, n, lambda *a, _n=n, **k: calls.append(_n))
+            setattr(cv_run, n, lambda *a, _n=n, **k: calls.append(_n))
         cv.run_checks(None, None, None, SimpleNamespace(quick=True, smoke=True), None)
     finally:
         for n, f in saved.items():
-            setattr(cv, n, f)
+            setattr(cv_run, n, f)
     assert not {"check_assembly", "check_print", "check_access"} & set(calls)
     assert "check_motion" in calls
 
