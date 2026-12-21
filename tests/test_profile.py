@@ -65,8 +65,8 @@ def test_an_empty_brief_warns_and_a_filled_one_does_not(tmp_path):
 
 
 def test_the_example_has_a_full_brief():
-    ex = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "boxed-block")
-    assert config.brief_gaps(config.load(os.path.abspath(ex))) == []
+    from conftest import EXAMPLE
+    assert config.brief_gaps(config.load(EXAMPLE)) == []
 
 
 def test_an_obsolete_key_warns_and_still_loads(tmp_path):

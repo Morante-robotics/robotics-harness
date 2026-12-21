@@ -33,8 +33,8 @@ rules for changing it: read them first.
      `docs/configuration.md`), never a constant.
 3. **Anonymize**: the «why» says what happened in plain words («a cap with 0.3 mm a side did not go in»), the project
    by its public name at most; no owner's name, no local paths, no private files, no prices or shops.
-4. **Check**: `uv run pytest -q`, `claude plugin validate .`, and the example: `cd examples/boxed-block && uv run
-   --project ../.. rh verify cad/boxed-block/verify.py` still PASS.
+4. **Check**: `uv run pytest -q` (it makes the worked example and runs every gate on it) and
+   `claude plugin validate .`.
 5. **CHANGELOG**: a line under «Unreleased» per lesson (Added / Changed / Fixed), naming the project it came from.
 6. **Report** to the coordinator: the branch, one line per lesson (where it went, the test), and the command to open
    the pull request. Push and open the PR only on the owner's go-ahead; merge and release (`CONTRIBUTING.md`

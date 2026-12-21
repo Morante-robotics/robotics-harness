@@ -15,7 +15,7 @@ that is the plugin's skills and [docs/](docs/).
 | `src/robotics_harness/` | the Python package and the `rh` CLI, by domain: `core/`, `cad/`, `fab/`, `sim/`; `rh verify` is the package `cad/verify/` (`base`, `motion`, `assembly`, `printing`, `features`, `run`) | uv |
 | `src/robotics_harness/templates/project/` | what `rh new-project` copies | `rh` |
 | `src/robotics_harness/templates/private/` | the private folder `rh new-project --private` makes | `rh` |
-| `examples/` | complete projects; the tests run them end to end | pytest |
+| `examples/` | worked examples: only what differs from `rh new-project` (profile, hardware, README, designs); the tests make each project and run it end to end | pytest |
 | `tests/` | one test file per module or behaviour; every check's failing and passing case | pytest |
 | `docs/` | user docs; `docs/method/` one page per domain | people, agents |
 

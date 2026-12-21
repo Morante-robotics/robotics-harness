@@ -42,15 +42,18 @@ uv run rh doctor
 
 ## 4. Try the worked example
 
-`examples/boxed-block` in this repo is a complete project with one design (a block held in a frame by a ledge and a
-screwed cap). From a clone of the harness:
+`examples/boxed-block` in this repo is a project with one design (a block held in a frame by a ledge and a screwed
+cap); it keeps only the files a new project does not have. From a clone of the harness:
 
 ```bash
-uv sync --all-extras
-cd examples/boxed-block
-(cd cad/boxed-block && uv run --project ../../../.. python build.py)
-uv run --project ../.. rh verify cad/boxed-block/verify.py --render cad/boxed-block/images/verify
-uv run --project ../.. rh rounds validate cad/boxed-block
+uv sync --all-extras                                          # at the harness's root
+uv run rh new-project boxed-block --dir /tmp/rh-demo          # a new project from the template
+cp -R examples/boxed-block/. /tmp/rh-demo/boxed-block/        # the example's own files over it
+cd /tmp/rh-demo/boxed-block
+(cd cad/boxed-block && uv run --project <harness clone> python build.py)
+uv run --project <harness clone> rh verify cad/boxed-block/verify.py --render cad/boxed-block/images/verify   # PASS
+uv run --project <harness clone> rh rounds validate cad/boxed-block     # the plan
+uv run --project <harness clone> rh rounds check cad/boxed-block        # the gates
 ```
 
 ## 5. Your first build step

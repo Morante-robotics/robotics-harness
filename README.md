@@ -49,7 +49,7 @@ what you want to build. The full walk-through: [docs/getting-started.md](docs/ge
 | **`rh` CLI** | `rounds`, `verify`, `strength`, `mesh`, `plate`, `print-report`, `mjcf`, `walk`, `viewer`, `figures`, `kit`, `fresh`, `rules`, `doctor`, `new-project`, `new-design` | [checks](docs/method/checks.md) |
 | **CAD rules** | the design rules every CAD agent follows | [cad-rules](docs/method/cad-rules.md) |
 | **Project template** | `harness.toml` and `harness.local.toml` (this computer, not committed), `AGENTS.md` (read by Claude Code through `CLAUDE.md` and by other assistants directly), `cad/` (fits, DFM, bought parts, design template with its decisions section), build log and its style, `ai-log.md`, kits, CI, pre-commit hook; the private folder (plan, tracking, interventions) with `--private` | [configuration](docs/configuration.md) |
-| **Example** | [`examples/boxed-block`](examples/boxed-block): a complete project the tests run end to end | [getting-started](docs/getting-started.md#4-try-the-worked-example) |
+| **Example** | [`examples/boxed-block`](examples/boxed-block): a project with one design, which the tests make and run end to end | [getting-started](docs/getting-started.md#4-try-the-worked-example) |
 
 ## How it works
 
