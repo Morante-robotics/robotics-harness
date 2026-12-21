@@ -11,6 +11,9 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 - `rh doctor` WARNs when a project's `build-log/STYLE.md` is a near copy of `rh rules style` (≥ 90 % alike): Spider-Bot's
   was three lines apart, still won over the pinned version and named a `harness.toml` key that does not exist.
 
+### Changed
+- The design-review template keeps one review, the current one: Spider-Bot's had stacked three pre-print passes.
+
 ## 0.8.0 · 2026-12-21
 
 A reduction: no docs for people beyond the README, a shorter coordinator, one home for every rule.
