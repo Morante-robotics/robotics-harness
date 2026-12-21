@@ -216,3 +216,27 @@ def test_a_part_the_owner_accepts_warns_with_their_reason():
     spec.SIM["scenarios"][0]["accepted"] = {"ghost": ""}
     errs = S.validate(spec.SIM, spec.PARTS, spec.WALK)
     assert any("not one of the scenario's" in e for e in errs) and any("owner's reason" in e for e in errs)
+
+
+def test_a_designed_interference_is_fastened_not_a_preload():
+    """2026-12-21, Spider-Bot CI: an M3 in its Ø2.8 pilot overlaps 0.1 mm by design; rigid contact made that 30 N
+    of preload, failed four body sections on it and shoved the body 0.31 mm under a 10 N push (0.14 on the Mac).
+    Declared in ALLOWED_CONTACT, the pair is fastened where it was designed and its overlap is no load."""
+    parts = cup(walls=False)
+    parts["peg"] = {"mesh": box((-1, -1, -2), (1, 1, 0.1))}      # 0.1 mm into the block, as a thread in its pilot
+    sc = {"name": "t", "free": ["block"], "ground": ["cup", "peg"], "gravity": [0, 0, 1], "seconds": 0.4,
+          "limit": {"move_mm": 0.3, "turn_deg": 1}}
+    meshes = {n: p["mesh"] for n, p in parts.items()}
+
+    def go(allowed):
+        spec = types.SimpleNamespace(PARTS=parts, SIM={"scenarios": [dict(sc)], "refine": 0}, ALLOWED_CONTACT=allowed)
+        r = S.run(spec, meshes)[0]
+        rep = Report()
+        S.report(spec, [r], rep)
+        return rep, r
+    rep, r = go({("peg", "block"): "a thread in its pilot"})
+    assert rep.fails == 0 and [f["pair"] for f in r["fastened"]] == ["block × peg"]
+    assert 0.05 < r["fastened"][0]["depth_mm"] < 0.15 and "block × peg" not in r["forces"]
+    assert "fastened as designed" in rep.text()
+    rep, r = go({})                                               # undeclared: the block falls off its plate
+    assert rep.fails >= 1 and r["fastened"] == []
