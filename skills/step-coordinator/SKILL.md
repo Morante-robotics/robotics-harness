@@ -43,8 +43,8 @@ when anything about the environment is in doubt.
   only when the step is heading past its budget by more than half. One fresh agent per task, in the background; over
   ~30 min means the task was too big: split it.
 - **Steps 5–7 run unattended** after the owner's go-ahead on the plan: the plugin's workflow `design-loop`, args
-  `{repo, ws, brief, maxRounds, fromRound}` (`fromRound` resumes, from the previous round's score); it stops on
-  STOP, the cap or a product question. Tell the owner the cap and the
+  `{repo, ws, brief, mesh, maxRounds, fromRound}` (`mesh: true` for a conversion: r00 is mesh-to-cad; `fromRound`
+  resumes, from the previous round's score); it stops on STOP, the cap, an exception request or a product question. Tell the owner the cap and the
   estimate (a round ≈ one fixer + one judge); keep the computer awake for a night run.
 - At most three agents at once and **`[compute] heavy_jobs` heavy jobs at a time** (a build, `rh verify`):
   `pgrep -f "build.py|rh verify|robotics_harness.cad.verify"` empty first. The full check also runs in CI: read its
@@ -158,13 +158,14 @@ with what to look at and its «stop if»; a stop goes back with photos and measu
    then `rh walk <spec> --compare`; a value off the model is a lesson for step-close (which estimate was wrong?).
 Stages that do not apply are skipped (no power in the robot: no stage 2; a coupon has its own test steps).
 
-Mesh parts: step 1 is `rh rounds init --mesh`, step 5 is `mesh-to-cad`, skip 2–4. A small fix: skip 2–4. N1: steps 1,
+Mesh parts: step 1 is `rh rounds init --mesh` (with `--view above|below` when the reference's inside is not kept),
+step 5 is `mesh-to-cad`, skip 2–4. A small fix: skip 2–4. N1: steps 1,
 2, 5–8. **Whatever is printed passes step 11**, however small the round.
 
 **Whole robot first.** Every design is checked inside the whole robot. Nothing is printed or bought until the whole
 robot passes. **Simulation before coupons**: whatever a behaviour scenario can show (held, guided, does not
 tip, does not collide, the torque suffices) is proved in MuJoCo (`rh sim`, check 22); a coupon only for what depends
-on the print itself (cad-designer §4 lists the reasons; `rh rounds validate` refuses a coupon without one). Bought parts: one order once the robot is final, measured on
+on the print itself (`rh rules cad --section Coupons` lists the reasons; `rh rounds validate` refuses a coupon without one). Bought parts: one order once the robot is final, measured on
 arrival. Any print proposal must test the plan's next «done when».
 
 **Milestone outputs**: a commit touching a plate, a kit or the build log carries the assembly manual and any
@@ -190,12 +191,10 @@ and hours).
 
 - Agent reports are claims: open `verify-result.txt`, look at the PNGs, run `rh print-report`, read the kit.
   Mismatches go back with the evidence.
-- Full check once, at the end; while working `--smoke` (`--quick` when a moving part changed). A build or check over
-  `[compute] budget_s` is a bug to fix, never to wait out.
+- Checks run as `uv run rh rules checks --section Runs` says; a build or check over `[compute] budget_s` is a bug to
+  fix, never to wait out.
 - Strength (check 20) and walking (check 21) are gates; their inputs are computed from the sliced plates and
-  datasheets, never asked of the owner before printing. After the first walk, calibrating is offered once (step 14,
-  optional): measured values replace the estimates (`WALK["measured"]`) and `rh walk --compare` sets the model
-  next to the robot.
+  datasheets, never asked of the owner before printing (calibrating: step 14).
 - When something fails in the owner's hands: photos and measurements first; a measured value goes to `cad/fits.py`;
   a failure code could catch becomes an `rh verify` check (a judgement: a rule in `cad-rules`); re-enter at
   step 5.

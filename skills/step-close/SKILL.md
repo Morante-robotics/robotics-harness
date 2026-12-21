@@ -38,3 +38,7 @@ Run in order; each line ends with something you can show. Paths: the project's r
     their branch, what the next step is, and whether to start it in a new session (past ~60 % context: yes). The next
     step starts by updating the harness (`/plugin update robotics-harness@morante-robotics`, the new tag in
     `pyproject.toml`'s pin, `uv sync`) when a lesson was released.
+11. **Last step of the project**: propose to the owner, in order, `BUILD.md` (10–15 steps without dead ends, from
+    the build log), `bom.md` (part, quantity, price, where, which printed part) and a GitHub release `v1` with
+    everything printable and the BOM; the project-documenter writes them on their yes. Mid-build tags only when a
+    video or post links to the repo.

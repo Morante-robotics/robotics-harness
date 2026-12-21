@@ -37,7 +37,7 @@ The walk holds its mechanism with ideal joints: it answers whether the robot wal
 the design puts it. A **behaviour scenario** takes that assumption away: its free parts are bodies held only by their
 contacts with the parts around them, and it loads them as use does. It answers the questions coupons were printed for
 (does it sit, does it stay put when pushed, turned over or shaken, does it come off, does the leg spin), so a coupon
-is left for what depends on the print itself (cad-designer §4: `why_print`).
+is left for what depends on the print itself ([cad.md «Coupons»](cad.md#coupons): `why_print`).
 
 ```python
 SIM = {"scenarios": [

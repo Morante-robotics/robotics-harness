@@ -17,7 +17,7 @@ failed; new ones arrive through the `harness-lesson` skill.
   functional faces. Screwdriver access that blocks a solution goes to the coordinator before the solution is dropped.
 - Every clearance comes from `fits.py` (`fits.TURN`, `fits.bore(d, fit)`, `fit.side`…); never type one in
   `build.py`, never go below a measured value to make it snug. A joint that fits no entry: add it as `assumed` with
-  the reason and prove it on a coupon (cad-designer §4).
+  the reason and prove it on a coupon (`rh rules cad --section Coupons`).
 - It applies to every face pair, both sides; when two fits locate one part, both hold at once at its worst position.
 - +0.2 mm (or a 0.4 mm chamfer) on fits at the first layers; 0.5–1 mm × 45° lead-ins on every hole, slot and opening.
 
