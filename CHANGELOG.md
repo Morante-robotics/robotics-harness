@@ -3,6 +3,12 @@
 Newest first, one line per change ([semantic versioning](CONTRIBUTING.md#release)). Each release's full notes,
 with the steps to move a project to it, are on its [GitHub release](https://github.com/Morante-robotics/robotics-harness/releases).
 
+## Unreleased
+
+### Added
+- `rh fresh check` WARNs, without failing, when a datasheet's §0 «Decided, not planned yet» holds more than 12
+  entries: Spider-Bot's had grown into ~60 lines of session notes that buried the one open decision.
+
 ## 0.8.0 · 2026-12-21
 
 A reduction: no docs for people beyond the README, a shorter coordinator, one home for every rule.
