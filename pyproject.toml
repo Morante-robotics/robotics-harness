@@ -1,6 +1,6 @@
 [project]
 name = "robotics-harness"
-version = "0.6.0"
+version = "0.7.0"
 description = "Checks and tools for 3D-printed robots worked by AI agents: design rounds, assembly and motion verification, strength, MuJoCo export, print plates, workshop kits"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
