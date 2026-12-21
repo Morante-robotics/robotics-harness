@@ -25,7 +25,7 @@ Then say «start a new robot project with robotics-harness» (the `new-project` 
 or by hand:
 
 ```bash
-uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.8.0 rh new-project my-robot --private ~/robots/my-robot-private
+uvx --from git+https://github.com/Morante-robotics/robotics-harness@v0.9.0 rh new-project my-robot --private ~/robots/my-robot-private
 cd my-robot && git init && git config core.hooksPath .githooks
 uv sync && uv run rh doctor
 ```
