@@ -71,7 +71,8 @@ The owner settles the product once, in the brief (`harness.toml` `[product]`), a
   `likeness`, `hidden_faces_free` or `visible_hardware`); `result` (what only the owner saw or measured, asked only
   after reading the build log and the inbox); `scope` (something added or dropped, a new scale, a new phase); plus any
   topic in `ask_about`. Inputs a check computes (strength, walking) are never asked before printing.
-- **Engineering is decided, never asked**: a fit, wall, screw length, collision, split, phase close, print order, a
+- **Engineering is decided, never asked**: a fit, wall, screw length, collision, split, phase close, the order to print, reprint or reuse (plates carry every part; the owner reuses what
+  they have), a
   choice between passing layouts, a document's layout. Decide by the brief, `when_torn` (default: the fewest changes,
   prints and tests that still do the job) and the agents' defaults; an agent's `engineering` question is answered
   with its default or a better-founded choice.
