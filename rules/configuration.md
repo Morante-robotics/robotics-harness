@@ -102,7 +102,7 @@ Relative paths are from the project root; `~` is expanded.
 |---|---|---|
 | `threads` | `4` | the coordinator's planning |
 | `heavy_jobs` | `1` | builds and full checks at once |
-| `budget_s` | `60` | the build watchdog: a stage over it exits 3 naming the stage (`$CAD_BUDGET` wins; 0 = off) |
+| `budget_s` | `0` (off) | an optional build limit: a stage past it exits 3 naming the stage (`$CAD_BUDGET` wins) |
 
 ## `[outputs.<name>]`
 

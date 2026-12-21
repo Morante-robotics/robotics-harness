@@ -1,6 +1,6 @@
 ---
 name: step-close
-description: Closes one build step of a robotics project worked with robotics-harness after its result is documented - inbox clean, interventions turned into checks, tracking, harness lessons, commits on the owner's go-ahead, optimizer. Use when a step's build-log entry is written or the owner says a step is done.
+description: Closes one build step of a robotics project worked with robotics-harness after its result is documented - inbox clean, interventions turned into checks, tracking, harness lessons, commits on the owner's go-ahead. Use when a step's build-log entry is written or the owner says a step is done.
 ---
 
 # Close a build step
@@ -29,16 +29,13 @@ Run in order; each line ends with something you can show. Paths: the project's r
    routine, prints until it works, coupons and behaviour scenarios, agent hours, harness lessons sent). Purchases and study items are the owner's.
 7. **Commit** the repo (each change with its reason) on the owner's go-ahead; push; read CI (the `verify-report`
    artifact, not the badge).
-8. **Optimizer** AUDIT in the background after the commit; give the owner its summary and proposal titles (≤ 8
-   lines). Picked numbers go back in APPLY mode; declined ones to the private folder's `optimization-log.md` as
-   `declined` with the owner's reason. A proposal about the harness itself is a harness lesson (step 4).
-9. **Memory**: only a preference or decision of the owner's found nowhere else; correct any memory the step made
+8. **Memory**: only a preference or decision of the owner's found nowhere else; correct any memory the step made
    wrong. A preference about how the harness works goes to `harness.toml` or a harness lesson, not memory.
-10. **Report** to the owner, ≤ 8 lines: what closed, the counts, the harness lessons and
+9. **Report** to the owner, ≤ 8 lines: what closed, the counts, the harness lessons and
     their branch, what the next step is, and whether to start it in a new session (past ~60 % context: yes). The next
     step starts by updating the harness (`/plugin update robotics-harness@morante-robotics`, the new tag in
     `pyproject.toml`'s pin, `uv sync`) when a lesson was released.
-11. **Last step of the project**: propose to the owner, in order, `BUILD.md` (10–15 steps without dead ends, from
+10. **Last step of the project**: propose to the owner, in order, `BUILD.md` (10–15 steps without dead ends, from
     the build log), `bom.md` (part, quantity, price, where, which printed part) and a GitHub release `v1` with
     everything printable and the BOM; the project-documenter writes them on their yes. Mid-build tags only when a
     video or post links to the repo.

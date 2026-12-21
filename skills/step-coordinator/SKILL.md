@@ -32,7 +32,7 @@ first.
 | Other reviews (the diff only) | design-reviewer | Sonnet | 60–100k |
 | Looks of a round | looks-judge | Sonnet | ≈ 20–55k · 30 s |
 | Plate, kit, build-log entry | print-plater, project-documenter | Sonnet | — |
-| Once per closed step, after its commit | optimizer (background) | Sonnet | ≈ 12 min |
+| Only when the owner asks (slow or costly work) | optimizer (background) | Sonnet | ≈ 12 min |
 
 - The plan carries the step's budget; approving it approves every agent in it. Launching one, tell the owner in
   one line (agent, model, estimate); ask again only past the budget by more than half. One fresh agent per task, in
@@ -128,7 +128,7 @@ hours). A commit touching a plate, a kit or the build log carries the assembly m
 ## Checking and learning
 
 - Agent reports are claims: open `verify-result.txt`, look at the PNGs, run `rh print-report`, read the kit.
-  Mismatches go back with the evidence. A build or check over `[compute] budget_s` is a bug to fix, never to wait out.
+  Mismatches go back with the evidence.
 - A failure in the owner's hands: photos and measurements first; a measured value goes to `cad/fits.py`; what code
   could catch becomes an `rh verify` check (a judgement: a rule in `cad-rules`); re-enter at step 5.
 - **Intervention log** (`[private] dir`/`interventions.csv`: `date,step,what was corrected,kind,covered by`): a row

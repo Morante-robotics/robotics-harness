@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      CAD_BUDGET: "0"          # the time budget is for iterating on the laptop
+      CAD_BUDGET: "0"          # no build limit in CI
       MPLBACKEND: Agg
       DESIGNS: ""              # the design folders to build and check, e.g. "robot" (cad/robot)
       ROBOT: "robot"           # harness.toml [project] robot: its model and viewer are published when it has WALK

@@ -8,8 +8,8 @@ Coordinates as in ../README.md (mm, Z up). Every part is exported to out/ as STE
 Usage (from this folder):
     uv run python build.py                 # every part (coarse STL; --fine for the printed one)
     uv run python build.py --part <name>   # one part (faster while iterating)
-Each part has its own time budget (harness.local.toml [compute] budget_s, default 60 s): past it the build names the stage
-and exits 3.
+With harness.local.toml [compute] budget_s set (default 0: off), each part gets that many seconds: past it the build
+names the slow stage and exits 3.
 """
 import os
 import sys

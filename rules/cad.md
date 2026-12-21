@@ -76,7 +76,7 @@ shared modules (`fits.py`, a motion module): rebuild first. `B.export` stamps ea
 (`out/<part>.sources.json`), so contents decide, not dates: a checkout or a merge that rewrites a file unchanged does
 not force a rebuild. An STL without its stamp falls back to dates. An approved motion (scale, crank, path) lives in one module
 (e.g. `cad/motion.py`); every design imports it, never a copy. Caching: one cache per slow input that does not depend
-on the moving parts (see [Time budget](#time-budget)). A spec may name each interface's parts in `GROUPS`, so
+on the moving parts (see [Fast builds](#fast-builds)). A spec may name each interface's parts in `GROUPS`, so
 `--only <group>` checks one interface instead of the whole robot.
 
 ## Fidelity to a reference mesh
@@ -225,11 +225,11 @@ Against parts clear at the place it advances by the measured gap (a straight mov
 a long path costs a handful of gap queries. An optional `{"at": k}` in the step's options sets the pose the machine
 stands at for that step (turned by hand before it).
 
-## Time budget
+## Fast builds
 
-Any build or check over `harness.local.toml` `[compute] budget_s` (60 s) is a bug (aim for 10 s). `build.py` starts a
-watchdog (`robotics_harness.core.timebudget`): past the budget (env `CAD_BUDGET` wins; 0 = off) it names the stage
-and exits with code 3. `build.py` gets it through `robotics_harness.cad.build.part_args` (as `cad/_template/build.py`
+A build takes what it takes; a fast one is iterated more. These are the ways builds were made fast. An optional limit,
+`harness.local.toml` `[compute] budget_s` (default 0: off; env `CAD_BUDGET` wins), makes `build.py`'s watchdog
+(`robotics_harness.core.timebudget`) stop a stage past it, name it and exit with code 3. `build.py` gets it through `robotics_harness.cad.build.part_args` (as `cad/_template/build.py`
 does); `timebudget.reset(<part>)` gives each part its own budget, and `with timebudget.stage("<name>"):` around each
 slow step makes the exit name the stage to fix. What keeps it fast:
 - **Light while iterating.** Mesh builds take a lite mode (decimated shell, coarse sweeps) for trying a fix;

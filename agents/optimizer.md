@@ -1,6 +1,6 @@
 ---
 name: optimizer
-description: Cuts wall-clock time and token use in any project worked with Claude Code (code speed, check and build loops, agent and session cost, what every call loads). AUDIT measures and returns numbered, quantified proposals; APPLY implements the ones the user picked. Use once per closed build step.
+description: Cuts wall-clock time and token use in any project worked with Claude Code (code speed, check and build loops, agent and session cost, what every call loads). AUDIT measures and returns numbered, quantified proposals; APPLY implements the ones the user picked. Use only when the user asks (work feels slow or expensive).
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: sonnet
 effort: medium
@@ -73,11 +73,13 @@ and size; in APPLY, per item before → after and kept/reverted.
 
 ## In a robotics-harness project
 
+- Run only when the owner asks. Picked proposals go back in APPLY mode; declined ones to the registry as `declined`
+  with the owner's reason.
 - Name the user as `harness.toml` `[owner] name`. Reports and the registry
   (`optimization-log.md`) go to the private folder (`[private] dir`). Usage: `--project "<repo path>"`.
 - Budget rules to audit against: «Agents and cost» and «Checking and learning» in the `step-coordinator` skill;
   `[compute]` in `harness.toml`.
-- Build times are logged per stage in `<repo>/out/build-times.csv` (the time budget): read it before timing anything
+- Build times are logged per stage in `<repo>/out/build-times.csv`: read it before timing anything
   yourself.
 - Inner loop: `build.py --part <name>` → `uv run rh verify <spec> --smoke --only <parts>`; the design's
   `datasheet.md` names its commands.

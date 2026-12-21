@@ -20,6 +20,14 @@ A reduction: no docs for people beyond the README, a shorter coordinator, one ho
 - Shorter descriptions for `looks-judge`, `mesh-to-cad`, `project-documenter`, `harness-lesson`, `step-close`.
 - The README is shorter and no longer counts the checks in prose (it said 21 and 22).
 - This CHANGELOG keeps one line per version before 0.8.0; the full notes stay on the GitHub releases.
+- The build time limit is off by default (`[compute] budget_s = 0`) and no longer «a bug»: Spider-Bot turned it off
+  («builds take what they take»). Its speed lessons stay, as `rh rules cad --section "Fast builds"`.
+- The optimizer runs only when the owner asks; `step-close` no longer launches it (one audit on Spider-Bot, every
+  proposal declined).
+- `cad-rules`: fasteners come from `hardware.md`, the brief and the calibration plate (it said «M2 self-tapping first»
+  and «self-tapping M3 in PLA fails»; Spider-Bot self-taps every M3 into Ø2.8 pilots); `KEEP_IN` where a shell holds
+  parts, not in every spec; what the checks already test (fits the bed, gears over a turn, snap strain, support
+  share) is no longer repeated. `cad-designer` sizes loaded walls by `fits.WALL_MIN` (it said 1.2 mm, which broke).
 
 ### Added
 - `tests/test_prompts.py` caps every prompt's size and checks every relative link in the repo's Markdown.
@@ -29,7 +37,8 @@ A reduction: no docs for people beyond the README, a shorter coordinator, one ho
 
 ### Moving a project from 0.7.x
 In `pyproject.toml` pin `…robotics-harness@v0.8.0`, `uv sync`, `/plugin update robotics-harness@morante-robotics`.
-A project may delete its `build-log/STYLE.md` to follow `rh rules style`, or keep it as its own style.
+A project may delete its `build-log/STYLE.md` to follow `rh rules style`, or keep it as its own style. A project
+that wants the build limit sets `[compute] budget_s` in `harness.local.toml`.
 
 ## Earlier releases
 

@@ -78,7 +78,7 @@ DEFAULTS = {
     "compute": {
         "threads": 4,
         "heavy_jobs": 1,              # builds and full checks at once
-        "budget_s": 60,               # a build or check over this is a bug (core/timebudget.py)
+        "budget_s": 0,                # 0: off; seconds: a build stage past it stops, named (core/timebudget.py)
     },
 }
 
