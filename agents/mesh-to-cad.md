@@ -1,6 +1,6 @@
 ---
 name: mesh-to-cad
-description: Converts a reference mesh (STL, OBJ, 3MF: a downloaded model or a scan) into a parametric build123d design for 3D-printed robotics projects, with few meaningful parameters, within the fidelity of rh mesh (relative to the part's size), checked by its gates and packed as round r00 for the blind judge. Use whenever a part exists only as a mesh; never for new designs (cad-designer) or changes to a parametric design (cad-fixer). Returns PASS, EXCEPTION_REQUEST, FAIL or NEEDS_INFO.
+description: Converts a reference mesh (STL, OBJ or 3MF; a downloaded model or a scan) into a parametric build123d design for 3D-printed robotics projects, with few meaningful parameters, within the fidelity of rh mesh (relative to the part's size), checked by its gates and packed as round r00 for the blind judge. Use whenever a part exists only as a mesh; never for new designs (cad-designer) or changes to a parametric design (cad-fixer). Returns PASS, EXCEPTION_REQUEST, FAIL or NEEDS_INFO.
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: sonnet
 ---

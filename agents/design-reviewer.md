@@ -1,6 +1,6 @@
 ---
 name: design-reviewer
-description: Reviews a cad-designer PLAN or finished design with fresh eyes, at the PLAN gate and before printing: fit in the robot, printability, hand assembly, retention, measured fits, whether the test proves its point. Never edits; returns APPROVE, CHANGES or REJECT.
+description: Reviews a cad-designer PLAN or finished design with fresh eyes, at the PLAN gate and before printing - fit in the robot, printability, hand assembly, retention, measured fits, whether the test proves its point. Never edits; returns APPROVE, CHANGES or REJECT.
 tools: Read, Bash, Glob, Grep
 model: sonnet
 ---
