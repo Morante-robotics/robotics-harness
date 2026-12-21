@@ -31,8 +31,6 @@ DEFAULTS = {
     },
     "owner": {
         "name": "the owner",          # how agents and documents name the person who decides
-        "chat_language": "en",        # the language the main session talks to the owner in
-        "docs_language": "en",        # the public repo's build log and READMEs (kits and the manual are English)
         "when_torn": "the fewest changes, prints and tests that still do the job",
     },
     "product": {                      # the product brief, from the owner's interview (skill new-project): what the
@@ -162,6 +160,23 @@ def load(root=None):
     cfg["_file"] = path if os.path.exists(path) else None
     _CACHE[root] = cfg
     return cfg
+
+
+# Keys a harness version read and this one does not: `rh doctor` says to remove them
+OBSOLETE = {
+    ("owner", "chat_language"): "the session talks to the owner in the language they write in",
+    ("owner", "docs_language"): "the repo, kits and the manual are in English",
+}
+
+
+def obsolete_keys(root=None):
+    """[section] key entries of harness.toml this version no longer reads, with why."""
+    path = os.path.join(root or project_root(), FILE)
+    if not os.path.exists(path):
+        return []
+    with open(path, "rb") as f:
+        data = tomllib.load(f)
+    return [(f"[{s}] {k}", why) for (s, k), why in OBSOLETE.items() if k in (data.get(s) or {})]
 
 
 def committed_local_keys(root=None):

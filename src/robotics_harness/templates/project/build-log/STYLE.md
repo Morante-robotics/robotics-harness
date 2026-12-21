@@ -97,7 +97,7 @@ Only the parts that apply. Headings `####` so they do not clutter the contents o
 - **When a later entry reverses a decision,** set the old entry's status to ↩️ and add one line under its decision
   linking to the new one. When an entry closes an open item, remove its row from Open items and say so in the entry. When an entry stops
   being the one in progress, drop its Next section (its items stay in Open items).
-- In the language of harness.toml `[owner] docs_language`.
+- In English, like everything in the repo.
 
 ## Figures
 

@@ -7,10 +7,9 @@ description: Starts a new robotics project on robotics-harness - the repo from t
 
 1. **Interview, before anything is made.** The owner settles here what only they can; every later engineering
    question is the coordinator's (`step-coordinator` «Asking the owner»). With AskUserQuestion, at most three rounds
-   of up to four questions, in the owner's language (if known), plain words, each with its default as the first
+   of up to four questions, in plain words, each with its default as the first
    option:
-   - **1a The project**: the robot's name (kebab-case), the printer and slicer, the material, the languages for chat
-     and for the public repo (kits are in English), where the private folder lives (outside any git repo), the public
+   - **1a The project**: the robot's name (kebab-case), the printer and slicer, the material, where the private folder lives (outside any git repo), the public
      GitHub repo if any.
    - **1b The product brief** (`harness.toml` `[product]`, `uv run rh rules configuration`): what it does and looks
      like (a reference model or photos?) and its scale; the budget and where parts are bought; what counts for
@@ -24,7 +23,7 @@ description: Starts a new robotics project on robotics-harness - the repo from t
    <parent> --private <private folder>` (or `uv run rh new-project` from a clone): the repo, its `harness.local.toml`
    and the private folder (`plan.md`, `tracking.md`, `interventions.csv`, `references/`, `inbox/`). Then in the new
    folder: `git init`, `git config core.hooksPath .githooks`.
-3. **Profile**: `uv sync` (installs the pinned harness), then fill `harness.toml` (the project: owner, languages,
+3. **Profile**: `uv sync` (installs the pinned harness), then fill `harness.toml` (the project: owner,
    printer, slicer presets, the `[product]` brief) and `harness.local.toml` (this computer: slicer install, harness clone) from the answers
    (`uv run rh rules configuration` is the reference), and the phases of `plan.md` with the owner. The template's
    `hardware.md` marks M3 screws as owned: confirm it, or put their shop link there and in `cad/cots/m3.py`.

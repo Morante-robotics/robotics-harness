@@ -23,7 +23,7 @@ that is the plugin's skills and [docs/](docs/).
 
 - **One rule, one home.** A rule lives in exactly one agent, skill, `docs/method/cad-rules.md` or code; others point
   at it. Facts about a project never live here.
-- **Nothing personal or project-specific in code or prompts**: who the owner is, languages, printer, slicer,
+- **Nothing personal or project-specific in code or prompts**: who the owner is, printer, slicer,
   material, paths and limits come from the project's `harness.toml` (`core/config.py`); a project's own numbers from
   its `cad/` package. Example values in docs are generic. No local paths, names, emails or private files, ever.
 - **Agents refer to each other by plain name** in prose and by `robotics-harness:<name>` where a tool needs the id

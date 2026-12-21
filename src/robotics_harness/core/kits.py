@@ -2,7 +2,7 @@
 
 Made before every print that the owner will assemble or measure, from the design's cad_verify spec (parts, assembly
 order, fasteners, marks, measurements) plus a short notes file the documenter writes. Kits live in the repo, in
-harness.toml [owner] docs_language, under kits/<NN-step>/ (kit.html plus its PNGs, linked; GitHub Pages serves them when the repo turns it on). The page always has the
+English, under kits/<NN-step>/ (kit.html plus its PNGs, linked; GitHub Pages serves them when the repo turns it on). The page always has the
 same sections, so nothing has to be asked for again:
 
   1. What this tests        what this print is for, and what result means it works

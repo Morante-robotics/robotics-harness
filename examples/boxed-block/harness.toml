@@ -11,8 +11,6 @@ robot = "robot"                # the whole robot: cad/robot/ and its plates prin
 
 [owner]
 name = "the owner"             # how agents and documents name the person who decides
-chat_language = "en"           # the language the main session talks to the owner in
-docs_language = "en"           # the public repo's build log and READMEs (kits are in English)
 when_torn = "the fewest changes, prints and tests that still do the job"
 
 [product]                      # the brief, from the owner's interview (skill new-project)

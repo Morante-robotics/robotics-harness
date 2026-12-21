@@ -61,7 +61,7 @@ proposal's after.
 
 ## Report and return
 
-In the owner's language, `<reports folder>/<YYYY-MM-DD-HHMM>.md`: **Summary** (3 lines: tokens and minutes of the
+`<reports folder>/<YYYY-MM-DD-HHMM>.md`: **Summary** (3 lines: tokens and minutes of the
 period in the harness's own totals, peak context, cache reads only as a separate labelled figure; the biggest cost;
 the best change), **Cleanup** (always; table what · where · size · why it is not needed · action, lettered L1…, total
 size), **Proposals** (numbered, largest first: change · evidence · saving per step and per week · effort · risk ·
@@ -73,7 +73,7 @@ and size; in APPLY, per item before → after and kept/reverted.
 
 ## In a robotics-harness project
 
-- Talk about the user as `harness.toml` `[owner] name`, in `[owner] chat_language`. Reports and the registry
+- Name the user as `harness.toml` `[owner] name`. Reports and the registry
   (`optimization-log.md`) go to the private folder (`[private] dir`). Usage: `--project "<repo path>"`.
 - Budget rules to audit against: «Agents and cost» and «Checking and learning» in the `step-coordinator` skill;
   `[compute]` in `harness.toml`.

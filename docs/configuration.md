@@ -28,8 +28,6 @@ root, else the current folder): run `rh` from anywhere inside the project.
 | Key | Default | Used by |
 |---|---|---|
 | `name` | `"the owner"` | how agents, plans (`asked`, exceptions) and documents name the person who decides |
-| `chat_language` | `"en"` | the language the main session and the agents' returns use with the owner |
-| `docs_language` | `"en"` | the public repo's build log and READMEs. Kits and the assembly manual are always in English |
 | `when_torn` | «the fewest changes, prints and tests that still do the job» | the coordinator's default between options that both pass |
 
 ## `[product]`: the brief

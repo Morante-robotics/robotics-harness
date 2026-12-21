@@ -7,8 +7,8 @@ description: How the main session coordinates one build step of a robotics proje
 
 The main session plans, writes briefs, checks what agents return against the files and talks to the owner. The
 harness's agents (`robotics-harness:<agent>`) model, plate and document; the only edits made here are one-number
-changes. The project's `harness.toml` says who the owner is, which language to talk to them in (`[owner]
-chat_language`), the printer and the private folder: read it first.
+changes. The project's `harness.toml` says who the owner is, the printer and the private folder: read it first. Talk to the
+owner in the language they write in; everything in the repo, and every agent's return, is in English.
 
 How a design is worked and checked (rounds, gates, checks, mesh conversion, milestone outputs):
 `uv run rh rules cad` and `uv run rh rules checks`. Design rules the CAD
@@ -94,7 +94,7 @@ decided here.
   default first. Don't ask what their rules settle: «more or less» like the reference is enough, sub-mm look gains
   are not decisions.
 - Plain words: name each piece by what it is and where it sits, the same name every time, its colour in the picture;
-  say what goes wrong in their hands before any number. Talk in `[owner] chat_language`.
+  say what goes wrong in their hands before any number.
 - A fix that failed twice: the next agent only measures and returns ranked options; the coordinator picks by the
   brief and says so.
 - **Every question asked is logged** in the intervention log the same turn, kind `asked-product` (one of the four) or
@@ -182,7 +182,7 @@ and hours).
 - After a result or when the inbox has files: the build-log entry (ENTRY mode).
 - With every report that closes an approval (steps 4, 8, 13): the **Decided** list, every engineering choice made
   since the last one in a line («X, because Y; also considered Z»), so they can overrule any.
-- Diagrams (`rh figures`, labels in the owner's language), renders and kits once, at the end of a step.
+- Diagrams (`rh figures`), renders and kits once, at the end of a step.
 - Anything new they can look at (a model, a simulation, a viewer, a clip) with the one command or link that opens it,
   in the same message.
 

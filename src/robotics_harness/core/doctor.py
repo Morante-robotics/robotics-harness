@@ -38,8 +38,9 @@ def main():
         out.append(_line("FAIL", "no harness.toml here or above: run from the project root, or `rh new-project`"))
     else:
         out.append(_line("ok", f"profile {os.path.relpath(cfg['_file'], root)}: project «{cfg['project']['name']}», "
-                               f"owner «{cfg['owner']['name']}», chat {cfg['owner']['chat_language']}, docs "
-                               f"{cfg['owner']['docs_language']}, printer {cfg['printer']['model']}"))
+                               f"owner «{cfg['owner']['name']}», printer {cfg['printer']['model']}"))
+        for k, why in config.obsolete_keys(root):
+            out.append(_line("WARN", f"{k} in harness.toml is no longer read ({why}): remove it"))
         for k in config.committed_local_keys(root):
             out.append(_line("FAIL", f"{k} is in harness.toml (committed): move it to {config.LOCAL_FILE} (git ignores it)"))
         if cfg["owner"]["name"] == "the owner":

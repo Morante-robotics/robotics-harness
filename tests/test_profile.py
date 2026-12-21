@@ -67,3 +67,12 @@ def test_an_empty_brief_warns_and_a_filled_one_does_not(tmp_path):
 def test_the_example_has_a_full_brief():
     ex = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "boxed-block")
     assert config.brief_gaps(config.load(os.path.abspath(ex))) == []
+
+
+def test_an_obsolete_key_warns_and_still_loads(tmp_path):
+    """A project made with an older harness keeps its harness.toml working; doctor says what to remove."""
+    (tmp_path / "harness.toml").write_text('[project]\nname = "x"\n[owner]\nname = "Ada"\nchat_language = "es"\n')
+    assert config.load(str(tmp_path))["owner"]["name"] == "Ada"
+    p = rh("doctor", cwd=tmp_path, path="/usr/bin:/bin")
+    assert "WARN  [owner] chat_language in harness.toml is no longer read" in p.stdout
+    assert "docs_language" not in p.stdout

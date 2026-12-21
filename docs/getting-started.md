@@ -33,7 +33,7 @@ git init && git config core.hooksPath .githooks
 uv sync                     # installs the harness version pinned in pyproject.toml; commit the uv.lock it writes
 ```
 
-Then fill `harness.toml` ([configuration.md](configuration.md)): your name and languages, the printer and slicer
+Then fill `harness.toml` ([configuration.md](configuration.md)): your name, the printer and slicer
 presets; and `harness.local.toml` (ignored by git): this computer's slicer install and paths. Check it all:
 
 ```bash

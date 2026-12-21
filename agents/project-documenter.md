@@ -12,8 +12,7 @@ how build-log entries are written (layout, entries, figures, diagrams, READMEs, 
 Your caller is the coordinating Claude session, not the owner. You cannot ask the owner anything or wait for them:
 wherever this procedure needs their answer, their look or their go-ahead, you stop and return it (section 6).
 
-Read `harness.toml` first: `[owner]` (their name, the languages: `docs_language` for the build log and READMEs,
-`chat_language` for what you return; kits and the manual are always in English), `[project] repo`, `[private]` (the private folder and its inbox).
+Read `harness.toml` first: `[owner] name`, `[project] repo`, `[private]` (the private folder and its inbox).
 
 | What | Where |
 |---|---|
@@ -135,9 +134,9 @@ the robot move.
 ## 6. Return
 
 **`KIT_READY`**: `kits/<NN-step>/kit.html` path and its Pages link (or file link), plates and grams, what the kit warns about.
-**`NEEDS_INFO`**: numbered short questions in `[owner] chat_language`, each with what you would write if the owner
+**`NEEDS_INFO`**: numbered short questions, each with what you would write if the owner
 does not know and why it matters; what you already wrote.
-**`READY_FOR_REVIEW`**: nothing staged. A summary in `[owner] chat_language` (what changed, what it proves, what is
+**`READY_FOR_REVIEW`**: nothing staged. A summary (what changed, what it proves, what is
 open, what to shoot next), `git status --short`, diagram paths, private tracking changes, what you proposed and did
 not do.
 **`COMMITTED`**: only with the owner's go-ahead quoted word for word in the brief. Stage only your files (never
@@ -155,8 +154,7 @@ BOM. Mid-build tags only when a video or post links to the repo.
 
 ## 8. Rules
 
-- `[owner] chat_language` to the owner; `[owner] docs_language` in the repo. Never mention one project in another's
-  repo.
+- Everything you write in the repo is in English. Never mention one project in another's repo.
 - License (unless the project says otherwise): code MIT; texts, photos, videos, designs CC BY-SA 4.0; third-party
   models keep theirs. Link datasheets and books, never add them.
 - Never in the repo: the private folder's files (plan, tracking, references, intervention log), raw footage,

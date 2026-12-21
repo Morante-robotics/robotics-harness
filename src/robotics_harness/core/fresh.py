@@ -12,7 +12,7 @@ pre-commit hook (.githooks/pre-commit) and CI run `gate` with the commit's files
     rh fresh check            # exit 1 and the commands to run if anything is stale
     rh fresh gate FILE ...    # exit 1 only if a FILE is a milestone file and something is stale
     rh fresh stamp viewer     # written by viewer/src/export.py when it finishes
-    rh fresh stamp manual     # written by `rh kit --manual` (the repo's copy, in [owner] docs_language)
+    rh fresh stamp manual     # written by `rh kit --manual` (the repo's copy)
 
 `check` also names what is printed but not told: a step kit (kits/<NN-step>/) whose last commit is over
 DOC_DAYS old and that no build-log entry (build-log/*.md) links to, and, when harness.local.toml [private].inbox (or

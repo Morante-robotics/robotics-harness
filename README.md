@@ -35,7 +35,7 @@ cd my-robot && git init && git config core.hooksPath .githooks
 uv sync && uv run rh doctor
 ```
 
-Fill in `harness.toml` (you, your languages, your printer) and `harness.local.toml` (this computer's paths, not
+Fill in `harness.toml` (you, your printer) and `harness.local.toml` (this computer's paths, not
 committed), open Claude Code in the project and say
 what you want to build. The full walk-through: [docs/getting-started.md](docs/getting-started.md).
 
