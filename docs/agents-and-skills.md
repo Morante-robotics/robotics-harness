@@ -25,7 +25,7 @@ Installed with the plugin; in Claude Code their names carry the plugin's prefix 
 | [`project-documenter`](../agents/project-documenter.md) | Sonnet | KIT_READY · NEEDS_INFO · READY_FOR_REVIEW · COMMITTED | kits before a print, the build log after |
 | [`optimizer`](../agents/optimizer.md) | Sonnet | a report | once per closed step: time and tokens |
 
-The rules every CAD agent follows: [`reference/cad-rules.md`](../reference/cad-rules.md). Agents read it, and the
+The rules every CAD agent follows: [`docs/method/cad-rules.md`](method/cad-rules.md). Agents read it, and the
 method pages, with `uv run rh rules <page> [--section <n>]` in the project: the version the project pins, whichever
 plugin version or assistant reads it.
 

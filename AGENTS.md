@@ -11,7 +11,6 @@ that is the plugin's skills and [docs/](docs/).
 | `agents/` | one `.md` per agent: **only agents here** (the folder is scanned recursively) | Claude Code |
 | `skills/<name>/SKILL.md` | one folder per skill; deep material in `references/` beside it | Claude Code |
 | `workflows/` | workflow scripts | Claude Code |
-| `reference/` | `cad-rules.md`: with `docs/method/` and `docs/configuration.md`, the pages agents read through `rh rules` (copied into the wheel; `core/rules.py` `PAGES`) | agents |
 | `scripts/` | helper scripts the agents run through `${CLAUDE_PLUGIN_ROOT}/scripts/` | agents |
 | `src/robotics_harness/` | the Python package and the `rh` CLI, by domain: `core/`, `cad/`, `fab/`, `sim/` | uv |
 | `src/robotics_harness/templates/project/` | what `rh new-project` copies | `rh` |
@@ -22,7 +21,7 @@ that is the plugin's skills and [docs/](docs/).
 
 ## Rules
 
-- **One rule, one home.** A rule lives in exactly one agent, skill, `reference/cad-rules.md` or code; others point
+- **One rule, one home.** A rule lives in exactly one agent, skill, `docs/method/cad-rules.md` or code; others point
   at it. Facts about a project never live here.
 - **Nothing personal or project-specific in code or prompts**: who the owner is, languages, printer, slicer,
   material, paths and limits come from the project's `harness.toml` (`core/config.py`); a project's own numbers from

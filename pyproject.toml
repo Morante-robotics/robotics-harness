@@ -47,7 +47,6 @@ packages = ["src/robotics_harness"]
 
 # The pages `rh rules` prints (core/rules.py PAGES), carried in the wheel; their one home is this repo
 [tool.hatch.build.targets.wheel.force-include]
-"reference/cad-rules.md" = "robotics_harness/rules/reference/cad-rules.md"
 "docs/method" = "robotics_harness/rules/docs/method"
 "docs/configuration.md" = "robotics_harness/rules/docs/configuration.md"
 

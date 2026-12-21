@@ -70,8 +70,7 @@ Return:           PASS / FAIL / NEEDS_INFO, ≤ 30 lines
 
 The owner settles the product once, in the brief (`harness.toml` `[product]`), and approves twice per step: the
 **plan** (pipeline step 4, in plan mode) and the **final shape** before it is printed (step 8). Everything between is
-decided here (DeepMind's physics-verified robot: 43 of its 65 human interventions were routine engineering a check
-could have made).
+decided here.
 
 - **Only four kinds of question reach the owner**, and only when the brief and earlier decisions leave them open:
   1. `buy`: money, or a part that is not in `hardware.md` (`budget`, `buy_from`);
@@ -198,7 +197,7 @@ and hours).
   optional): measured values replace the estimates (`WALK["measured"]`) and `rh walk --compare` sets the model
   next to the robot.
 - When something fails in the owner's hands: photos and measurements first; a measured value goes to `cad/fits.py`;
-  a failure code could catch becomes an `rh verify` check (a judgement: a row in `cad-rules.md` §0); re-enter at
+  a failure code could catch becomes an `rh verify` check (a judgement: a rule in `cad-rules`); re-enter at
   step 5.
 - **Intervention log** (`[private] dir`/`interventions.csv`: `date,step,what was corrected,kind,covered by`): every
   time the owner corrects or redirects the work, a row the same turn, kind `product` or `routine`; every question

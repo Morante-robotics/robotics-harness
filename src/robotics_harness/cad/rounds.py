@@ -340,7 +340,7 @@ def check_plan(plan, spec):
                     err.append(f"plan.parts[{i}] ({n}).{k}: missing (N2)")
         if level == "N2" and p.get("hardware") and not BOUGHT_SOURCE.match(str(p.get("source") or "")):
             err.append(f"plan.parts[{i}] ({n}).source: a live shop listing (https://...) or 'owned: <where>'; a "
-                       f"bought part no shop sells is a redesign later (the N10 07, 2026-12-01)")
+                       f"bought part no shop sells is a redesign later")
     known = set(names)
     fits_known = fit_names() if level == "N2" else set()
     for i, j in enumerate(plan.get("joints") or []):

@@ -34,10 +34,8 @@ the rounds go on with it. An exception already in `spec.json` `exceptions` is a 
 
 1. The brief. 2. The design folder's `spec.json` (written by the coordinator with `rh rounds init --mesh`: the parts,
 their reference meshes, the gates, the fidelity limits, what to keep and what to leave out). 3. `uv run rh rules cad`
-«From a mesh», «Fidelity» and `cad/README.md` «Conventions». 4. `rh mesh` docstring. 5. `images/reference.png`. A design that already
-does it well: [spider-bot-replica `cad/legs/`](https://github.com/Morante-robotics/spider-bot-replica/tree/main/cad/legs)
-(`datasheet.md`, then `build.py` at the section you need), or one of the project's own conversions. Nothing else unless a gate
-points there.
+«From a mesh», «Fidelity» and `cad/README.md` «Conventions». 4. `rh mesh` docstring. 5. `images/reference.png`. A conversion the project already has
+(`datasheet.md`, then `build.py` at the section you need), if any. Nothing else unless a gate points there.
 
 ## Method
 
@@ -59,8 +57,7 @@ points there.
 3. **Model.** Every number a named parameter at the top of `build.py`, with its source (which probe or section).
    Units mm, the reference's frame and scale (S = 1.0), plus `S` as a parameter. `build.py` never reads a mesh
    (the `source` gate fails it). Outputs: `out/<part>.stl` (coarse while iterating) and `.step`.
-   - `build.py --sweep`: rebuilds at the scales the brief names (default: S 0.55 and 0.80, the range N2 may choose
-     from) and with each wall/thickness and section scale at 0.8× and 1.2×; prints
+   - `build.py --sweep`: rebuilds at the scales the brief names (default: S × 0.8 and × 1.2) and with each wall/thickness and section scale at 0.8× and 1.2×; prints
      `FAIL <variant>: <why>` for any that is not one valid closed solid.
    - `build.py --edit` (spec has an `edit` gate: organic parts): moves the spine (a target curve the brief names,
      length +10 %, bow +3 mm) and writes `out/edit-*.stl`; `FAIL` for any variant that is not one valid closed

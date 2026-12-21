@@ -4,8 +4,7 @@ Every diagram (assembly steps, exploded views, measurement drawings) is drawn wi
 alike: the same colour for the same kind of part in every figure, parts already in place in light grey, the part
 that moves in colour with an arrow, black outlines where faces meet (like a hand-drawn assembly sheet), large labels.
 
-Why not matplotlib's 3D axes: they sort each part as one block, so a part behind another is often drawn on top of it
-(the «diagram looks wrong» of the gear train test, 2026-11-12). Here every triangle of every part is projected and
+Why not matplotlib's 3D axes: they sort each part as one block, so a part behind another is often drawn on top of it. Here every triangle of every part is projected and
 sorted by depth together, back faces are dropped, and outlines are drawn only where the camera can see them.
 
     from robotics_harness.core.figures import assembly_steps, exploded, measure_sheet

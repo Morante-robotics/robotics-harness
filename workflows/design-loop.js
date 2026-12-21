@@ -12,8 +12,7 @@ export const meta = {
 // args: {repo: absolute repo path, ws: 'cad/<design>', brief: the coordinator's brief (<= 15 lines),
 //        maxRounds?: hard cap on rounds (default 6), fromRound?: first round number (default 0; a later one
 //        resumes: its improvement list is the previous round's score.json)}
-// Learned from DeepMind's physics-verified robot: the agent iterates against the checks for hours and people
-// only steer. Engineering is decided by the rules (cad/fits.py, cad/dfm.py, the brief in harness.toml [product], the
+// The agents iterate against the checks for hours and people only steer. Engineering is decided by the rules (cad/fits.py, cad/dfm.py, the brief in harness.toml [product], the
 // coordinator's defaults); only a question of the owner's four kinds stops the loop, and it goes back to the
 // coordinator, who puts it to the owner.
 const A = args || {}

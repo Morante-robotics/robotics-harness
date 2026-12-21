@@ -28,13 +28,13 @@ checks and return objections. Work files (extra renders) go to the scratchpad on
   print-plater's report, and the workshop kit if it exists. Looks are the blind judge's and the owner's, not yours:
   you review fit, strength, retention, assembly, print.
 
-Read as well: the failure table, `uv run rh rules cad-rules --section 0` (every row is a question for you), the
+Read as well: the rules a question needs (`uv run rh rules cad-rules --section <n>`), the
 project's `cad/fits.py` (the only valid clearances), the last entries of `build-log/<n>-<topic>.md` and the **Open items** of `build-log.md`, and the
 earlier designs of the same function (what worked there must still be there).
 
 ## 2. How to review
 
-1. **The whole robot first.** Where does this design sit in the robot: what is around it (carcass, battery holder,
+1. **The whole robot first.** Where does this design sit in the robot: what is around it (shell, battery holder,
    motor, legs, other designs), which interfaces cross its border, and does each match the other side's current
    parameters (read them in the other `build.py`, do not trust the brief)?
 2. **Walk it with the owner's hands.** Using the assembly pictures (`assembly-steps.png`, or the plan's diagram), tell
@@ -51,11 +51,11 @@ earlier designs of the same function (what worked there must still be there).
    on the print (its `why_print`), and is everything else a behaviour scenario (`SIM`, check 22) instead? Is there a
    cheaper coupon that answers the same print question first?
 
-Questions to ask of every design (and of every row of the failure table): Is every part held in all six directions?
+Questions to ask of every design: Is every part held in all six directions?
 Does every fit have its measured clearance, at the worst position of loose parts? Can every pin, screw and nut be
 reached when it goes in? Does every part sit fully home? Can every support be reached with pliers, and is there any
 cavity no function needs? Are there marks for every phase and every part that could go in the wrong way? Is any
-force-taking feature thin, or inherited from the decorative carcass? Does any printed part come from a mesh instead
+force-taking feature thin, or inherited from a decorative shell? Does any printed part come from a mesh instead
 of parameters (`rh mesh source <design>/build.py`)? What did the previous version have that this one lost?
 
 Strength (check 20, `rh strength`; read its section of `verify-result.txt`):
@@ -63,7 +63,7 @@ Strength (check 20, `rh strength`; read its section of `verify-result.txt`):
   across the layers where its coupon bent in them, has not been proved: ask for the coupon, printed the way the plater
   will lay the part.
 - Is every neck, tab, ear and junction a hand pushes at assembly, or pliers twist a support off, a `SECTION_MIN`
-  plane? Batch 1 broke a 1.2 mm plate and a 1.9 mm² neck that no check named.
+  plane? A thin plate or neck no check names is how parts break at assembly.
 - Does the gear train hold the motor's stall (`STRENGTH["gears"]`), and what breaks first if a moving part jams?
 - Where the formulas cannot see the shape (a rod into a tilted tube, a blend, a hole near an edge), is there an
   `STRENGTH["fea"]` entry, and do its clamp and load match how the part is really held and pushed?

@@ -26,8 +26,8 @@ rules for changing it: read them first.
    - a failure a program can see → a check in `src/robotics_harness/cad/verify.py` (or `rounds.py validate`,
      `strength.py`, `sim/`), with a test in `tests/` that builds the failing case synthetically (no project files),
      fails before the change and passes after;
-   - a judgement a designer must make → a row in `reference/cad-rules.md` §0 (what happened, the rule) and the rule
-     in its section;
+   - a judgement a designer must make → the rule in its section of `docs/method/cad-rules.md`
+     (`rh rules cad-rules`), worded for any project, with a one-line why where it helps;
    - a step of the method → the skill or agent file that owns it (one rule, one home: never the same rule twice);
    - a default that differs per person or printer → a key in `harness.toml` (`core/config.py` DEFAULTS and
      `docs/configuration.md`), never a constant.

@@ -20,10 +20,9 @@ question for the owner is only of kind `buy`, `looks` (visible from a normal vie
 
 ## 0. Rules live in a reference file
 
-`uv run rh rules cad-rules` holds the failures not to repeat (§0) and the design rules (§3.1 fits,
-§3.2 strength, §3.3 held, §3.4 assembly, §3.5 seats, §3.6 printable, §3.7 gears, §3.8 marks), as the harness version
-the project pins has them. Read its §0 table once at the start (`--section 0`), then only the section a decision
-needs (`--section 3.7`). `rh verify` checks what a program can;
+`uv run rh rules cad-rules` holds the design rules (§3.1 fits, §3.2 strength, §3.3 held, §3.4 assembly,
+§3.5 seats, §3.6 printable, §3.7 gears, §3.8 marks), as the harness version the project pins has them. Read only the
+section a decision needs (`--section 3.7`). `rh verify` checks what a program can;
 the rest is your judgement, and the `design-reviewer` looks for it after you.
 
 ## Budget (hard)
@@ -138,7 +137,7 @@ STEP and STL for every part; `--part <name>` rebuilds one. Shared numbers are im
   measured in numpy; the fast mesh check (`min_gap` over the poses) proves it is enough. Never cut with hulls of
   sampled points or with grown/offset copies of parts in OpenCascade: each one multiplies the faces and every later
   boolean slows down (a base took 28 min and a body 58 min that way; the same skin with 10 designed cutters cut in
-  3.2 s). A worked example: [spider-bot-replica `cad/robot/cutters.py`](https://github.com/Morante-robotics/spider-bot-replica/blob/main/cad/robot/cutters.py): the wall samples the moving part comes within
+  3.2 s). The cutter's outline: the wall samples the moving part comes within
   its clearance of (over its poses and assembly path), seen along the wall's normal, give an outline (open to the top
   or the rim, or a shallow closed pocket); one few-sided prism per part, all cut in one boolean; a gap
   function proves it with manifold3d in seconds (base 1669 s → 22 s, body ≈ 3500 s → 32 s). Things that do not

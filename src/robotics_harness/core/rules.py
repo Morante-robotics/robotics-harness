@@ -1,7 +1,7 @@
 """The harness's rules and method pages, as the installed version has them: what its agents and skills read.
 
 Run in a project, they are the rules of the harness version the project pins (pyproject.toml), whatever plugin or
-assistant reads them. Each page has one home in this repo (reference/, docs/); the wheel carries a copy
+assistant reads them. Each page has one home in this repo (docs/); the wheel carries a copy
 (pyproject.toml [tool.hatch.build.targets.wheel.force-include]), an editable install reads the repo's own files.
 
     rh rules                          # the pages
@@ -16,7 +16,7 @@ import sys
 
 # name -> (path in this repo, what it holds)
 PAGES = {
-    "cad-rules": ("reference/cad-rules.md", "failures not to repeat (section 0) and the design rules (3.x)"),
+    "cad-rules": ("docs/method/cad-rules.md", "the design rules (3.x) and looking at the renders (4)"),
     "cad": ("docs/method/cad.md", "how a design is made and checked: rounds, calibration plate, cots, DFM, strength"),
     "checks": ("docs/method/checks.md", "the checks of rh verify, their spec fields, runs and gotchas"),
     "simulation": ("docs/method/simulation.md", "the walk gate, behaviour scenarios (rh sim) and how a new mechanism joins"),

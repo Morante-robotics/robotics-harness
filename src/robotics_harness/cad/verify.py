@@ -30,36 +30,33 @@ one is at every step of the motion, and what is allowed. The tool then runs eigh
  11. seats        every part in SEATS sits fully home on its seat: pushed further along its direction, it is
                   stopped at once
  12. keep-in      every part listed in a KEEP_IN envelope stays inside a reference mesh inset by a wall (a
-                  carcass shell's inner surface) within a z range: its surface is sampled and every sample must be at
+                  shell's inner surface) within a z range: its surface is sampled and every sample must be at
                   least `inset` inside the mesh. Named exceptions are boxes where samples may be outside, each with
                   its reason and an optional bound (min_z): a keel allowed under the shell, but never below min_z
-                  (base v2 chassis, 2026-11-14: 17 % of the module was outside the carcass and nothing said so)
- 13. minimums     on the MINIMUMS parts, what a 0.4 nozzle prints (a first print batch, 2026-11-24): every gear's module read
+ 13. minimums     on the MINIMUMS parts, what a 0.4 nozzle prints: every gear's module read
                   from its mesh ≥ module, walls (ray thickness outside teeth and marks) ≥ wall, every mark cutter cut
                   from its part with each body ≥ mark long
  14. closed       every window in CLOSED is shut: rays cast along its direction over the window (0.5 mm grid, the part
                   at rest) must all hit the part, and the first hit must lie within max_depth of the part's outermost
-                  hit in that window (2026-11-24: the mouth closed at the front; a panel came out empty and
-                  nothing said so)
+                  hit in that window (a window shut at its front can hide an empty panel)
  15. features     every box in FEATURES (a snap rib, a finger: a designed feature fused into a part, in its STL frame) is at
                   least 95 % part material, else FAIL (a feature dropped by the fuse leaves the part valid)
  19. bed chamfer every BED_CHAMFER part (default: every printed part in GEARS), in its PRINT_ORIENT, has its bed
                   face's edges chamfered `size` (0.4, cad/dfm.bed_chamfer): the section 0.05 over the bed lies
-                  >= size - 0.15 inside the section at size + 0.05 (holes too), else FAIL (a first print batch, a first print batch:
-                  the first-layer flare on every bed-side gear face and journal jammed the train until sanded).
+                  >= size - 0.15 inside the section at size + 0.05 (holes too), else FAIL (the
+                  first-layer flare on every bed-side gear face and journal jammed the train until sanded).
                   Runs in --smoke (checks 16-18 are described in their functions)
  21. walk         a spec with WALK walks a few seconds on a table in MuJoCo (`sim/walk.py`, model `sim/mjcf.py`):
                   FAIL if it does not walk forward, tips over, asks more than the motor's stall torque, or two parts
                   touch at a crank angle between the sweep's poses; WARN below 1.5 torque margin, for slipping feet and
                   for parts touching the table besides the feet. Inputs estimated until the robot is weighed and its
-                  motor measured. Skipped by --quick and --smoke (2026-12-18)
+                  motor measured. Skipped by --quick and --smoke
  22. scenarios    a spec with SIM: each behaviour scenario in MuJoCo with its free parts held by contact only
                   (`sim/scenarios.py`): FAIL if a part does not sit, moves or turns past its limit, comes off, or a
                   released leg leaves its pivot; WARN «not evaluated» where the contact model is too coarse (that
-                  question goes to a coupon). Skipped by --quick and --smoke (2026-12-20: coupons c14, c15 and g5 tested
-                  behaviour a simulation shows)
+                  question goes to a coupon). Skipped by --quick and --smoke
 
-Two classes of tolerance (2026-11-23):
+Two classes of tolerance:
   * fits: pairs where a part moves (over MOTION), GEARS, JOINTS, PAIR_GAP pairs, retention, seats, assembly paths:
     checked to their fit as before (cad/fits.py, 0.05-0.1 mm: a print showed 0.1 makes a part jam or go loose)
   * the rest is checked to COARSE (default 0.4 mm, the nozzle's line width): a gap between two fixed parts with no
@@ -122,7 +119,7 @@ Spec file (all names optional except PARTS and poses):
     SEATS = {"gear": {"on": "frame", "dir": [0, 0, -1], "why": "big gear in its pocket"}}   # tol: 0.2 mm default (one layer)
     GEAR_MOTION = [(a, 0) for a in range(0, 31)]   # optional: meshing pairs checked over these steps only (one
                                               # tooth pitch, finer) instead of MOTION; every other pair over MOTION
-    KEEP_IN = {"shell": {"mesh": carcass, "inset": 2.0, "z": (None, 72.5), "parts": ["module"],
+    KEEP_IN = {"shell": {"mesh": shell, "inset": 2.0, "z": (None, 72.5), "parts": ["module"],
                          "allow": {"keel": {"box": ((x0, y0, z0), (x1, y1, z1)), "min_z": 42.7, "why": "..."},
                                    "end": {"box": ..., "inset": 0.0, "why": "inside the shell, not its inner face"}},
                          "bodies": {"nut-1": mesh}, "why": "inside the shell's inner surface"}}
@@ -411,7 +408,7 @@ def check_integrity(spec, meshes, rep, quick, only=None):
         degen = int((m.area_faces < 1e-9).sum())
         if degen and not m.is_watertight:
             bad.append(f"{degen} zero-area faces")
-        elif degen:   # a sliver on a closed mesh: the slicer drops it (2026-11-23: lax on non-critical)
+        elif degen:   # a sliver on a closed mesh: the slicer drops it (lax on non-critical)
             rep.warn(f"{name}: {degen} zero-area faces on a watertight mesh (harmless for slicing)")
         o = m.copy()
         if name in orient:
@@ -1273,7 +1270,7 @@ def check_print(spec, meshes, rep):
 
 def upright_slender(m, min_area=np.pi * 2.0 ** 2, min_height=2.0, dz=0.4):
     """Pegs, posts and pins printed upright with a section under Ø4 (in print orientation), standing for at least
-    min_height: [(z_from, z_to, [x, y], smallest area)]. They break along the layers (base v1, 2026-11-13)."""
+    min_height: [(z_from, z_to, [x, y], smallest area)]. They break along the layers."""
     z0, z1 = m.bounds[0][2], m.bounds[1][2]
     zs = np.arange(z0 + dz, z1 - dz / 2, dz)
     if len(zs) < 2:
@@ -1389,8 +1386,7 @@ def check_min_sections(spec, meshes, rep, only=None):
 def check_features(spec, meshes, rep, only=None):
     """FEATURES: {part: [{"name", "box": [lo, hi]}]} in the part's STL frame: a designed feature fused into the part (a snap rib,
     a finger) must be in its solid: at least 95 % of the box's volume is part material, else FAIL. A feature that floats off the
-    part (a derived position that left its range) is dropped by the fuse and the part still builds, valid and one solid
-    (the snap ribs at S 1.0, 2026-11-28: yw clipped by a constant scan range)."""
+    part (a derived position that left its range) is dropped by the fuse and the part still builds, valid and one solid."""
     ft = getattr(spec, "FEATURES", None)
     if not ft:
         return
@@ -1412,8 +1408,7 @@ def check_features(spec, meshes, rep, only=None):
 
 def check_seats(spec, meshes, rep, only=None):
     """A part that must sit fully home (a gear in its pocket, a block on its ledge) touches its seat: pushed further
-    along its direction it is stopped at once. If it can move further, it floats above its seat as designed (base v1,
-    2026-11-13: the big gear did not go fully into its pocket)."""
+    along its direction it is stopped at once. If it can move further, it floats above its seat as designed."""
     seats = getattr(spec, "SEATS", {})
     if not seats:
         return
@@ -1460,7 +1455,7 @@ def signed_distance(env, env_key, pts):
 
 
 def check_keep_in(spec, meshes, rep, only=None):
-    """Parts that must stay inside an envelope (a carcass shell inset by its wall) do: sampled surface points, signed
+    """Parts that must stay inside an envelope (a shell inset by its wall) do: sampled surface points, signed
     distance to the reference mesh (positive inside) at least `inset`, except inside named, bounded allowances.
     The parts are placed at MOTION[0] only: a listed part that moves over MOTION gets a WARN (check it in a pose
     of its own). "parts" left out: every part that does not move over MOTION. An allowance with no bound (no
@@ -1695,8 +1690,8 @@ def check_closed(spec, meshes, rep, only=None):
 
 
 def check_minimums(spec, meshes, rep, only=None):
-    """MINIMUMS: the smallest features a 0.4 mm nozzle prints well, on the parts listed (a first print batch, 2026-11-24: module
-    0.6 teeth came out wrong, 1.2 walls snapped when touched, Ø0.7 dots could not be seen). Three readings, all from
+    """MINIMUMS: the smallest features a 0.4 mm nozzle prints well, on the parts listed (module
+    0.6 teeth print wrong, 1.2 walls snap when touched, Ø0.7 dots cannot be seen). Three readings, all from
     the parts' meshes, none from a declared number:
       module  every gear in GEAR_GEOM (and every GEARS part listed must have one): read by gear_reading
       wall    local thickness (rays inward from surface samples), outside the gears' teeth, the marks' cuts and
@@ -2198,9 +2193,9 @@ def shared(design_dir):
 def stale(stl):
     """The sources an exported STL is out of date with: its design's build.py (the folder that holds its out/) and the
     project's shared CAD modules. Checks measure the parametric model through its export, so an export older than its
-    model would measure a design that no longer exists (2026-11-20). With the export's stamp (<name>.sources.json,
-    B.export) the contents are compared: a file rewritten unchanged (a checkout, a merge) is not a change (Spider-Bot,
-    2026-12-20: a merge made all 59 STLs «older» and forced an 8-minute rebuild of identical parts). Without one, dates."""
+    model would measure a design that no longer exists. With the export's stamp (<name>.sources.json,
+    B.export) the contents are compared: a file rewritten unchanged (a checkout, a merge) is not a change. Without
+    one, dates."""
     from robotics_harness.cad import build as B
     d = os.path.dirname(os.path.dirname(os.path.abspath(stl)))
     build = os.path.join(d, "build.py")

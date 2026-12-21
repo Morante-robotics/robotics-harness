@@ -55,7 +55,7 @@ error, not a FAIL).
 | full (`--out … --render …`) | once, at the end; in CI on every push | nothing |
 
 `--render DIR` writes `assembly.png`, `assembly-steps.png` (one panel per step, the tool in red) and `section-N.png`:
-look at them (`reference/cad-rules.md` §4). Results are cached in `.cad_verify_cache.pkl` next to the spec.
+look at them ([cad-rules](cad-rules.md) §4). Results are cached in `.cad_verify_cache.pkl` next to the spec.
 
 ## Gotchas
 
