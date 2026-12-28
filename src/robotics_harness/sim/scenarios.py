@@ -23,11 +23,16 @@ itself (rules/cad.md «Coupons», `why_print`).
          "limit": {"move_mm": 0.5, "turn_deg": 3}},                     # while it settles and while loaded
         {"name": "legs guided while walking", "why": "the guide holds each leg's line through its pivot",
          "walk": {"release": ["leg-0", ...], "guides": {"leg-0": ["guide-0"], ...}, "pin_mm": 3,
+                  "pin_tilt": {"leg-0": {"axis": [1, 0, 0], "deg": 11}},   # optional, below
                   "in_air": False},           # guides: one list for every leg, or each leg its own
          "seconds": 3.0, "limit": {"turn_deg": 10},
          "accepted": {"leg-3": "<the owner's reason and date>"}}],   # a part past its limit the owner accepts: WARN
      "refine": 3}                                 # finer decompositions tried before «not evaluated» (mjcf.REFINE,
                                                   # then cells of TILE_MM)
+
+A released leg turns about its crank pin like a hinge, `pin_mm` long. A leg whose line leaves the crank's plane has to
+tilt on its pin too, and a hinge would jam it: `pin_tilt` gives that leg a ball, with the tilt its bore leaves free,
+measured on the parts (`deg`, from the bore's `axis`, robot frame at the leg's pose0). Tilting past it FAILS.
 
 A hold scenario FAILS when a free part settles away from its designed place or moves or turns past its limit under
 the load (past ESCAPE_MM it «comes off»). A walk scenario FAILS when a released leg's line leaves its pivot by more
@@ -84,6 +89,10 @@ def validate(sim, parts, walk=None):
                     err.append(f"SIM {n}: {leg!r} is not a WALK leg")
             if not w.get("release") or not w.get("guides"):
                 err.append(f"SIM {n}: walk needs release (legs) and guides (parts)")
+            for leg, t in w.get("pin_tilt", {}).items():
+                if leg not in w.get("release", []) or not isinstance(t, dict) or not t.get("deg") or \
+                        len(t.get("axis", [])) != 3:
+                    err.append(f"SIM {n}: pin_tilt {leg!r}: a released leg, with its bore's axis and the free tilt deg")
             if "turn_deg" not in lim:
                 err.append(f"SIM {n}: limit.turn_deg (how far a leg's line may leave its pivot)")
         else:
@@ -531,6 +540,9 @@ def run_walk(spec, meshes, sc, hl, cp, deadline=None):
         P, A0 = np.asarray(lg["pivot"], float), np.asarray(lg["pin"], float)
         legs[n] = (model.body(n).id, model.site(f"leg-pin-{n}").id, P * MX.MM, MX.unit(P - A0))
     worst = {n: 0.0 for n in legs}
+    bore = {n: MX.unit(np.asarray(t["axis"], float)) for n, t in rel.get("pin_tilt", {}).items() if n in legs}
+    turn_ax, icr = MX.unit(w["axis"]), {n: model.body(w["legs"][n]["crank"]).id for n in bore}
+    tilt = {n: 0.0 for n in bore}
     forces = {}
     theta0 = None
     for s in range(int(round(float(sc.get("seconds", 3.0)) / dt))):
@@ -547,9 +559,13 @@ def run_walk(spec, meshes, sc, hl, cp, deadline=None):
             ideal = MX.unit(pc + Rc @ P - data.site_xpos[site])
             actual = data.xmat[b].reshape(3, 3) @ u
             worst[n] = max(worst[n], float(np.degrees(np.arccos(np.clip(ideal @ actual, -1, 1)))))
+        for n, c in bore.items():        # the pin (the crank's axis, no sense) seen from the leg, against its bore's axis
+            pin = data.xmat[legs[n][0]].reshape(3, 3).T @ data.xmat[icr[n]].reshape(3, 3) @ turn_ax
+            tilt[n] = max(tilt[n], float(np.degrees(np.arccos(min(1.0, abs(float(pin @ c)))))))
         _pair_forces(model, data, forces)
     turns = abs(float(data.qpos[qa]) - (theta0 or 0.0)) / (2 * np.pi)
-    return {"kind": "walk", "legs": worst, "turns": turns, "forces": forces}
+    return {"kind": "walk", "legs": worst, "turns": turns, "forces": forces,
+            "tilt": {n: (tilt[n], float(rel["pin_tilt"][n]["deg"])) for n in tilt}}
 
 
 # ---------------------------------------------------------------- the check
@@ -643,6 +659,9 @@ def report(spec, results, rep):
         if r["kind"] == "walk":
             if r["turns"] < 0.5:
                 rep.fail(f"{n}: the crank turned {r['turns']:.2f} times with the legs released: the guide jams them")
+            for leg, (deg, free) in sorted(r.get("tilt", {}).items()):
+                line = f"{n}: {leg} tilts {deg:.1f}° on its crank pin (its bore leaves {free:.1f}° free)"
+                rep.fail(line + ": the bore's edge would hold it") if deg > free else rep.ok(line)
             for leg, deg in sorted(r["legs"].items()):
                 line = f"{n}: {leg}'s line leaves its pivot by {deg:.1f}° walking (limit {lim['turn_deg']}°){why}"
                 fail(leg, line) if deg > lim["turn_deg"] else rep.ok(line)

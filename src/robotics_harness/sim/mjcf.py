@@ -245,7 +245,7 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None, release=None, 
     scenario's "walk") (sim/scenarios.py): those legs lose their ideal
     gimbal and slide and keep only what the print gives them, a hinge on their crank pin (two `connect`s on the crank's
     axis) and contact with the guide parts (explicit contact pairs): whether the guide holds the leg's line through its
-    pivot is then the simulation's answer, not the model's assumption. hull_params: {part: CoACD setting} for parts
+    pivot is then the simulation's answer, not the model's assumption. A leg in "pin_tilt" tilts on its pin (a ball). hull_params: {part: CoACD setting} for parts
     whose contact must be finer (mjcf.REFINE). patches: {"hulls": {(part, tag): [(V, F)] in the posed robot frame},
     "pairs": [((part, tag), (part, tag), [(i, j)] optional)]}: contact patches (sim/scenarios.py), fine hulls of the region where two
     parts meet, added to their bodies and touching only their pair; with them a released leg's guides get no
@@ -407,8 +407,9 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None, release=None, 
                  inertial(*props([n]), P), *geom_lines([n], P, n),
                  f'<site name="leg-pin-{n}" pos="{fmt((A0 - P) * MM)}" size="0.0008"/>',
                  f'<site name="foot-{n}" pos="{fmt(md.feet[n] * MM)}" size="0.001"/>', "</body>"]
-        half = float(release.get("pin_mm", 3.0)) / 2
-        for sg in (-1, 1):
+        # a leg listed in «pin_tilt» tilts on its pin (one point, a ball); the scenario checks the tilt its bore allows
+        half = 0.0 if n in release.get("pin_tilt", {}) else float(release.get("pin_mm", 3.0)) / 2
+        for sg in ((-1, 1) if half else (1,)):
             eq.append(f'<connect body1="{n}" body2="{lg["crank"]}" anchor="{fmt((A0 - P + sg * half * ax) * MM)}"/>')
     if release.get("in_air"):            # held in the air (test stage 2, «off the table»): the chassis welded in place
         eq.append('<weld body1="chassis"/>')
@@ -446,6 +447,9 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None, release=None, 
         '<default>',
         f'<geom contype="2" conaffinity="1" condim="3" friction="{mu} 0.005 0.0001" solref="0.002 1" '
         'solimp="0.9 0.95 0.001"/>',
+        # explicit pairs do not take the geoms' values: without these, MuJoCo's friction 1.0 and a far softer contact. Stiffer
+        # than the feet's: a leg weighs grams, and at 0.9-0.95 a guide 0.4 mm too fat presses it with 8 N and lets it through
+        f'<pair friction="{mu} {mu} 0.005 0.0001 0.0001" solref="0.002 1" solimp="0.95 0.99 0.0001"/>',
         '<equality solref="0.001 1" solimp="0.95 0.99 0.001"/>',
         '</default>',
         '<visual><global offwidth="1280" offheight="720"/><quality shadowsize="4096"/></visual>',
