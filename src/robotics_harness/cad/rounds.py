@@ -55,8 +55,10 @@ RUBRICS = os.path.join(TOOLS, "rubrics")
 LEVELS = ("N0", "N1", "N2")
 HOWS = ("verify", "measure", "visual", "owner", "print")
 OWNER = "owner"
+# the first word of each check's heading in the report (verify/base.py `to_dict`)
 VERIFY_CHECKS = ("integrity", "motion", "gears", "retention", "assembly", "print", "keep-out", "access", "joints",
-                 "seats", "keep-in", "marks", "minimums", "strength", "walk", "scenarios")
+                 "seats", "keep-in", "marks", "minimums", "features", "closed", "seat", "openings", "nozzle",
+                 "bed", "strength", "walk", "scenarios")
 # The four kinds of question that reach the owner (skill step-coordinator «Asking the owner»); anything else is
 # engineering, decided by the coordinator and recorded in the plan's alternatives
 ASK_KINDS = ("buy", "looks", "result", "scope")

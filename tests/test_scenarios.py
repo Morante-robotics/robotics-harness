@@ -114,16 +114,21 @@ def rod(a, b, r):
     return trimesh.creation.cylinder(radius=r, segment=[np.asarray(a, float), np.asarray(b, float)], sections=24)
 
 
-def walker(guide):
-    """One crank, one leg on its pin; with `guide`, two posts either side of the leg at its pivot (a slot)."""
+def walker(guide, gap=0.3, aside=0.0):
+    """One crank, one leg on its pin; with `guide`, two posts either side of the leg at its pivot (a slot), `gap` mm a
+    side. `aside`: the pivot that far out of the crank pin's plane, so the leg tilts on its pin as it walks, and two
+    more posts hold it sideways."""
+    P = globals()["P"] + [aside, 0, 0]
     u = (P - A0) / np.linalg.norm(P - A0)
     n = np.cross([1.0, 0, 0], u)
     parts = {"chassis": box((-10, -20, 20), (10, 20, 40)), "crank": rod((8, 0, 30), (11, 0, 30), 9),
              "leg": rod(A0, A0 + 2 * (P - A0), 1.5)}
     if guide:
-        d = 1.5 + 1.0 + 0.3
+        d = 1.5 + 1.0 + gap
         parts["guide"] = trimesh.util.concatenate([rod(P + s * d * n - [3, 0, 0], P + s * d * n + [3, 0, 0], 1.0)
-                                                   for s in (-1, 1)])
+                                                   for s in (-1, 1)] +
+                                                  [rod(P + s * d * np.cross(u, n) - 3 * n, P + s * d * np.cross(u, n) + 3 * n, 1.0)
+                                                   for s in (-1, 1) if aside])
     spec = types.SimpleNamespace(
         PARTS={k: {"mesh": m} for k, m in parts.items()},
         WALK={"axis": [-1.0, 0.0, 0.0], "forward": [0.0, -1.0, 0.0],
@@ -151,6 +156,70 @@ def test_a_released_leg_stays_on_its_pivot_only_with_its_guide(guide):
         assert rep.fails == 0 and res[0]["legs"]["leg"] < 10, text
     else:
         assert rep.fails >= 1 and "leaves its pivot" in text, text
+
+
+def walked(spec, meshes, **walk):
+    spec.SIM["scenarios"][0]["walk"].update(walk)
+    assert S.validate(spec.SIM, spec.PARTS, spec.WALK) == []
+    res = S.run(spec, meshes)
+    rep = Report()
+    S.report(spec, res, rep)
+    return rep.fails, rep.text(), res[0]
+
+
+@pytest.mark.parametrize("gap", [-0.7, -0.4])
+def test_a_guide_too_tight_stops_the_crank(gap):
+    """2026-12-28, Spider-Bot: posts too fat a side let the legs through, because an explicit contact pair does
+    not take the geoms' stiffness and friction, and MuJoCo's own are far softer."""
+    spec, meshes = walker(True, gap=gap)
+    spec.WALK["motor"]["stall"] = 10.0         # with the right gap this motor walks
+    fails, text, r = walked(spec, meshes)
+    assert fails >= 1 and "jams them" in text, text
+    spec, meshes = walker(True)
+    spec.WALK["motor"]["stall"] = 10.0
+    assert walked(spec, meshes)[0] == 0
+
+
+def test_a_guide_drawn_deep_into_the_leg_fails(monkeypatch):
+    """The leg jumps out of it or jams; either way a FAIL, never «not evaluated»."""
+    monkeypatch.setattr(S, "LOST_MM", 0.0)
+    spec, meshes = walker(True, gap=-1.0)
+    spec.WALK["motor"]["stall"] = 10.0
+    fails, text, r = walked(spec, meshes)
+    assert fails >= 1 and "not_evaluated" not in r, text
+
+
+def test_a_leg_inside_its_guide_is_a_lost_contact_not_a_jam(monkeypatch):
+    """2026-12-29, Spider-Bot: a reversed contact normal drew a leg 2 mm into its post at rest, and the check said «jams»."""
+    monkeypatch.setattr(S, "LOST_MM", 0.0)
+    fails, text, r = walked(*walker(True))
+    assert fails == 0 and "lost a contact" in text and "lost" in r["not_evaluated"] and "jams" not in text, text
+
+
+def test_the_collision_that_reversed_normals_is_off():
+    spec, meshes = walker(True)
+    md = S.MX.build(spec, meshes, release=spec.SIM["scenarios"][0]["walk"])
+    assert mujoco.MjModel.from_xml_string(md.xml).opt.disableflags & int(mujoco.mjtDisableBit.mjDSBL_NATIVECCD)
+
+
+def test_released_pairs_touch_as_the_rest_of_the_robot():
+    spec, meshes = walker(True)
+    spec.WALK["friction"] = 0.35
+    md = S.MX.build(spec, meshes, release=spec.SIM["scenarios"][0]["walk"])
+    m = mujoco.MjModel.from_xml_string(md.xml)
+    assert m.npair and np.allclose(m.pair_friction[:, 0], 0.35) and np.allclose(m.pair_solref[:, 0], 0.002)
+
+
+def test_a_leg_that_tilts_on_its_pin_needs_its_bores_tilt():
+    """2026-12-28, Spider-Bot: the hinge jammed legs whose conical bores let them tilt."""
+    cone = lambda deg: {"pin_tilt": {"leg": {"axis": [1.0, 0, 0], "deg": deg}}}  # noqa: E731
+    fails, text, r = walked(*walker(True, aside=6.0), **cone(60))
+    assert fails == 0 and r["turns"] > 0.5 and r["tilt"]["leg"][0] > 2, text
+    fails, text, _ = walked(*walker(True, aside=6.0), **cone(1))
+    assert fails >= 1 and "bore's edge" in text, text
+    spec, _ = walker(True)
+    spec.SIM["scenarios"][0]["walk"]["pin_tilt"] = {"leg": {"deg": 5}}
+    assert any("pin_tilt" in e for e in S.validate(spec.SIM, spec.PARTS, spec.WALK))
 
 
 def test_a_section_pressed_harder_than_the_hand_is_checked_at_that_force():

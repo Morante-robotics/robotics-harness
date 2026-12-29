@@ -23,11 +23,16 @@ itself (rules/cad.md «Coupons», `why_print`).
          "limit": {"move_mm": 0.5, "turn_deg": 3}},                     # while it settles and while loaded
         {"name": "legs guided while walking", "why": "the guide holds each leg's line through its pivot",
          "walk": {"release": ["leg-0", ...], "guides": {"leg-0": ["guide-0"], ...}, "pin_mm": 3,
+                  "pin_tilt": {"leg-0": {"axis": [1, 0, 0], "deg": 11}},   # optional, below
                   "in_air": False},           # guides: one list for every leg, or each leg its own
          "seconds": 3.0, "limit": {"turn_deg": 10},
          "accepted": {"leg-3": "<the owner's reason and date>"}}],   # a part past its limit the owner accepts: WARN
      "refine": 3}                                 # finer decompositions tried before «not evaluated» (mjcf.REFINE,
                                                   # then cells of TILE_MM)
+
+A released leg turns about its crank pin like a hinge, `pin_mm` long. A leg whose line leaves the crank's plane has to
+tilt on its pin too, and a hinge would jam it: `pin_tilt` gives that leg a ball, with the tilt its bore leaves free,
+measured on the parts (`deg`, from the bore's `axis`, robot frame at the leg's pose0). Tilting past it FAILS.
 
 A hold scenario FAILS when a free part settles away from its designed place or moves or turns past its limit under
 the load (past ESCAPE_MM it «comes off»). A walk scenario FAILS when a released leg's line leaves its pivot by more
@@ -51,6 +56,7 @@ SETTLE_S = 0.3           # gravity alone first: where the part comes to rest is 
 RAMP_S = 0.1             # a push is ramped in over this
 ZONE = 1.0               # mm: a contact zone reaches this far past the allowed movement
 INTERFERE_MM = 0.02      # a designed contact overlapping more than this at the design pose is a thread or a press fit
+LOST_MM = 1.0            # a released leg this deep in a guide it clears as designed: the solver lost the contact
 BUDGET_S = 600.0         # a scenario that would run longer stops: «not evaluated (too slow)», never an hour's wait
 NEAR_PTS = 3000          # points sampled on the other part's patch: where contact can happen
 LARGE_MM = 48.0          # a patch larger than this skips the finer whole decompositions and goes to cells
@@ -84,6 +90,10 @@ def validate(sim, parts, walk=None):
                     err.append(f"SIM {n}: {leg!r} is not a WALK leg")
             if not w.get("release") or not w.get("guides"):
                 err.append(f"SIM {n}: walk needs release (legs) and guides (parts)")
+            for leg, t in w.get("pin_tilt", {}).items():
+                if leg not in w.get("release", []) or not isinstance(t, dict) or not t.get("deg") or \
+                        len(t.get("axis", [])) != 3:
+                    err.append(f"SIM {n}: pin_tilt {leg!r}: a released leg, with its bore's axis and the free tilt deg")
             if "turn_deg" not in lim:
                 err.append(f"SIM {n}: limit.turn_deg (how far a leg's line may leave its pivot)")
         else:
@@ -281,6 +291,10 @@ def tiles(m, size, near=None, reach=0.0):
     return out
 
 
+class LostContact(Exception):
+    """a leg inside a guide it clears as designed: that simulation says nothing about the parts"""
+
+
 class TooSlow(Exception):
     pass
 
@@ -389,7 +403,7 @@ def hold_xml(spec, meshes, sc, hl, cp, welds=()):
         f'<mujoco model="{sc["name"]}">',
         '<compiler angle="radian" inertiafromgeom="false" autolimits="true"/>',
         f'<option timestep="{float(sc.get("timestep", 2.5e-4))}" integrator="implicitfast" cone="elliptic" '
-        f'gravity="{MX.fmt(g)}"/>',
+        f'gravity="{MX.fmt(g)}">{MX.CCD}</option>',
         f'<default><geom condim="3" friction="{mu} 0.005 0.0001" solref="0.002 1" solimp="0.9 0.95 0.001"/>'
         f'<pair condim="3" friction="{mu} {mu} 0.005 0.0001 0.0001" solref="0.002 1" solimp="0.9 0.95 0.001"/>'
         '</default>',
@@ -531,14 +545,34 @@ def run_walk(spec, meshes, sc, hl, cp, deadline=None):
         P, A0 = np.asarray(lg["pivot"], float), np.asarray(lg["pin"], float)
         legs[n] = (model.body(n).id, model.site(f"leg-pin-{n}").id, P * MX.MM, MX.unit(P - A0))
     worst = {n: 0.0 for n in legs}
+    bore = {n: MX.unit(np.asarray(t["axis"], float)) for n, t in rel.get("pin_tilt", {}).items() if n in legs}
+    turn_ax, icr = MX.unit(w["axis"]), {n: model.body(w["legs"][n]["crank"]).id for n in bore}
+    tilt = {n: 0.0 for n in bore}
     forces = {}
     theta0 = None
+    leg_ids = [b for b, *_ in legs.values()]
+
+    def deepest():                       # (mm, the two geoms) of the deepest contact of a released leg with another part
+        g = data.contact.geom[:data.ncon]
+        bodies = model.geom_bodyid[g]
+        k = np.flatnonzero(np.isin(bodies, leg_ids).any(axis=1) & (bodies != 0).all(axis=1))
+        if not len(k):
+            return 0.0, ""
+        i = k[data.contact.dist[k].argmin()]
+        return -float(data.contact.dist[i]) / MX.MM, " x ".join(model.geom(j).name for j in g[i])
+    mujoco.mj_forward(model, data)
+    clears = deepest()[0] < 0.1          # a guide drawn too fat is judged as it is: it must FAIL, never «not evaluated»
     for s in range(int(round(float(sc.get("seconds", 3.0)) / dt))):
         data.ctrl[0] = 1.0 if data.time >= settle else 0.0
         mujoco.mj_step(model, data)
         if deadline and s % 200 == 0 and time.time() > deadline:
             raise TooSlow(f"simulating at {data.time:.2f} s of {sc.get('seconds', 3.0)}")
-        if data.time < settle or s % 8:
+        if s % 8:
+            continue
+        deep, where = deepest()
+        if clears and deep > LOST_MM:
+            raise LostContact(f"{where} {deep:.1f} mm into each other at {data.time:.2f} s")
+        if data.time < settle:
             continue
         if theta0 is None:
             theta0 = float(data.qpos[qa])
@@ -547,9 +581,13 @@ def run_walk(spec, meshes, sc, hl, cp, deadline=None):
             ideal = MX.unit(pc + Rc @ P - data.site_xpos[site])
             actual = data.xmat[b].reshape(3, 3) @ u
             worst[n] = max(worst[n], float(np.degrees(np.arccos(np.clip(ideal @ actual, -1, 1)))))
+        for n, c in bore.items():        # the pin (the crank's axis, no sense) seen from the leg, against its bore's axis
+            pin = data.xmat[legs[n][0]].reshape(3, 3).T @ data.xmat[icr[n]].reshape(3, 3) @ turn_ax
+            tilt[n] = max(tilt[n], float(np.degrees(np.arccos(min(1.0, abs(float(pin @ c)))))))
         _pair_forces(model, data, forces)
     turns = abs(float(data.qpos[qa]) - (theta0 or 0.0)) / (2 * np.pi)
-    return {"kind": "walk", "legs": worst, "turns": turns, "forces": forces}
+    return {"kind": "walk", "legs": worst, "turns": turns, "forces": forces,
+            "tilt": {n: (tilt[n], float(rel["pin_tilt"][n]["deg"])) for n in tilt}}
 
 
 # ---------------------------------------------------------------- the check
@@ -597,6 +635,8 @@ def run(spec, meshes, only=None, cache=None):
                 res["pairs"] = sum(len(v) for v in cp.values())
                 res.update(run_walk(spec, meshes, sc, hl, cp, deadline) if "walk" in sc else
                            run_hold(spec, meshes, sc, hl, cp, deadline))
+        except LostContact as e:
+            res["not_evaluated"] = {"lost": str(e)}
         except TooSlow as e:
             res["not_evaluated"] = {"too_slow": str(e), "budget_s": deadline - t}
         res["wall_s"] = time.time() - t
@@ -628,6 +668,10 @@ def report(spec, results, rep):
             else:
                 rep.fail(line)
         why = f" ({r['why']})" if r["why"] else ""
+        if "lost" in r.get("not_evaluated", {}):
+            rep.warn(f"{n}: not evaluated{why}: the solver lost a contact ({r['not_evaluated']['lost']}), which plastic cannot "
+                     f"do: a finer tol_mm or timestep, else its coupon is due (why_print: not_evaluated)")
+            continue
         if "too_slow" in r.get("not_evaluated", {}):
             ne = r["not_evaluated"]
             rep.warn(f"{n}: not evaluated{why}: too slow, stopped at its budget ({ne['budget_s']:.0f} s) while "
@@ -643,6 +687,9 @@ def report(spec, results, rep):
         if r["kind"] == "walk":
             if r["turns"] < 0.5:
                 rep.fail(f"{n}: the crank turned {r['turns']:.2f} times with the legs released: the guide jams them")
+            for leg, (deg, free) in sorted(r.get("tilt", {}).items()):
+                line = f"{n}: {leg} tilts {deg:.1f}° on its crank pin (its bore leaves {free:.1f}° free)"
+                rep.fail(line + ": the bore's edge would hold it") if deg > free else rep.ok(line)
             for leg, deg in sorted(r["legs"].items()):
                 line = f"{n}: {leg}'s line leaves its pivot by {deg:.1f}° walking (limit {lim['turn_deg']}°){why}"
                 fail(leg, line) if deg > lim["turn_deg"] else rep.ok(line)

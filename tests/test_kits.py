@@ -1,5 +1,6 @@
 """kits: the repo's assembly manual is stamped where `rh fresh` looks for it, and its plates follow [project] robot."""
 import os
+import zipfile
 
 import robotics_harness.core.fresh as fresh
 import robotics_harness.core.kits as kits
@@ -37,6 +38,17 @@ def test_plates_follow_the_robot_key(tmp_path):
     spec.parent.mkdir(parents=True)
     spec.write_text("")
     assert kits.print_dir(str(spec)) == os.path.join(str(tmp_path), "print", "walker")
+
+
+def test_a_plate_with_parts_switched_off_is_seen(tmp_path):
+    """2026-12-29, Spider-Bot: the yellow plate was saved with only the five parts the owner lacked."""
+    def plate(*on):
+        p = tmp_path / "p.3mf"
+        with zipfile.ZipFile(p, "w") as z:
+            z.writestr("3D/3dmodel.model", "<build>" + "".join(f'<item objectid="{i}" printable="{v}"/>' for i, v in enumerate(on)))
+        return str(p)
+    assert kits.switched_off(plate(1, 0, 0)) == 2
+    assert kits.switched_off(plate(1, 1)) == 0
 
 
 def test_the_hardware_link_follows_repo_and_branch():

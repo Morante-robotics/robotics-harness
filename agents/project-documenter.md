@@ -38,10 +38,12 @@ background the owner already knows, no repeated explanations. Open items and tab
 The robot's assembly lives in ONE manual, `kits/assembly-manual/` (`uv run rh kit <spec> kits/assembly-manual
 --manual --notes kits/assembly-manual/notes.json`): update and regenerate it when a design or an assembly step
 changes. A step kit is only for what the manual does not cover: coupons, tests, measurements.
+**The manual is always the final version, from zero**: every reader has nothing printed or built. No section, step or
+plate for who is half way, no «new», «old» or «reuse»; what the owner skips goes in your report, for the chat.
 
 1. Write `kits/<NN-step>/notes.json` (NN = the next number in `kits/README.md`; format: `uv run rh kit --help`) from
    the designer's spec and the plater's report: what the print tests and what result means it works; each plate with
-   its purpose, grams and hours; what not to print yet; parts reused; tools; for every assembly step what to do and
+   its purpose, grams and hours; tools; for every assembly step what to do and
    how to know it is right (plain short sentences: the owner reads it at the bench); what to film and from where.
    Part names as the plates and STLs call them. A gear train is turned by hand only before its geared motor goes in.
    **Tests in stages** (`uv run rh rules simulation --section "Tests in stages"`) when the print ends in something that moves:

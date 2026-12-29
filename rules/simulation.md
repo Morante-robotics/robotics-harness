@@ -49,7 +49,8 @@ SIM = {"scenarios": [
      "seconds": 0.8, "limit": {"move_mm": 1.2, "turn_deg": 10}},
     {"name": "legs guided", "why": "the guide holds each leg's line through its pivot",
      "walk": {"release": ["leg-0", "leg-1"], "guides": {"leg-0": ["post-0"], "leg-1": ["post-1"]},  # or one list
-              "pin_mm": 3, "in_air": False},                   # in the air: test stage 2, «off the table»
+              "pin_mm": 3, "in_air": False,                    # in the air: test stage 2, «off the table»
+              "pin_tilt": {"leg-0": {"axis": [1, 0, 0], "deg": 11}}},  # a leg that tilts on its pin: see below
      "seconds": 3.0, "limit": {"turn_deg": 10}}],
  "refine": 3}
 ```
@@ -57,7 +58,13 @@ SIM = {"scenarios": [
 | Kind | What it does | FAIL when |
 |---|---|---|
 | hold (`free`) | gravity alone for 0.3 s (where the part comes to rest is its seat), then the push (ramped in) and the shaking | a free part settles away from its designed place past the limit («it does not sit»), moves or turns past it under the load, or ends over 5 mm away («comes off») |
-| walk (`walk`) | the WALK model with these legs released from their ideal gimbal: each keeps only a hinge on its crank pin and contact with its guides; the motor runs | a leg's line leaves its pivot by more than `turn_deg`, or the crank stops (the guide jams it) |
+| walk (`walk`) | the WALK model with these legs released from their ideal gimbal: each keeps only a hinge on its crank pin and contact with its guides; the motor runs | a leg's line leaves its pivot by more than `turn_deg`, tilts on its pin past `pin_tilt`, or the crank stops (the guide jams it) |
+
+**A leg that tilts on its pin.** A released leg turns about its crank pin like a hinge. When its line leaves the
+crank's plane during the turn, the print lets it tilt in a wider or conical bore, and a hinge jams a walk that turns in
+the hand. `pin_tilt` gives that leg a ball: `deg` is the free tilt **measured on the parts** (turn the pin in its bore
+until it touches), from the bore's `axis` (robot frame, at the leg's `pose0`). Tilting past it FAILS. Prove such a
+scenario with a trap: the guide clearly too fat must stop the crank.
 
 **How close the contact is.** MuJoCo collides convex hulls. A scenario does not decompose whole parts: it cuts each
 part down to the **patch** where its neighbour meets it (the neighbour's box, padded by the allowed movement; for a

@@ -56,6 +56,9 @@ RHO_PLA = Value(float(_MAT.get("density", 1.24)) * 1e-3, "datasheet",
                 "slicer's infill makes the printed part lighter, so this is an upper bound")
 MU_TABLE = Value(0.35, "assumed", "PLA foot on a wooden or laminate table, dry (literature 0.3-0.5); not measured")
 HULL_RATIO = 1.3          # one hull is enough while its volume is at most this x the part's
+# MuJoCo's native convex collision (3.10) at times gives a mesh contact its normal the wrong way round: the force then pulls the
+# two parts into each other. The older one (libccd) gave the direction that separates them
+CCD = '<flag nativeccd="disable"/>'
 SMALL = 300.0             # mm³: parts under this volume always get one hull (screws, LEDs, the shaft)
 COACD = dict(threshold=0.1, max_convex_hull=16, preprocess_resolution=30, mcts_iterations=60, mcts_nodes=12,
              mcts_max_depth=2, resolution=500)      # ~4 s a leg, ~30 s the body on the Mac (2026-12-18)
@@ -245,7 +248,7 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None, release=None, 
     scenario's "walk") (sim/scenarios.py): those legs lose their ideal
     gimbal and slide and keep only what the print gives them, a hinge on their crank pin (two `connect`s on the crank's
     axis) and contact with the guide parts (explicit contact pairs): whether the guide holds the leg's line through its
-    pivot is then the simulation's answer, not the model's assumption. hull_params: {part: CoACD setting} for parts
+    pivot is then the simulation's answer, not the model's assumption. A leg in "pin_tilt" tilts on its pin (a ball). hull_params: {part: CoACD setting} for parts
     whose contact must be finer (mjcf.REFINE). patches: {"hulls": {(part, tag): [(V, F)] in the posed robot frame},
     "pairs": [((part, tag), (part, tag), [(i, j)] optional)]}: contact patches (sim/scenarios.py), fine hulls of the region where two
     parts meet, added to their bodies and touching only their pair; with them a released leg's guides get no
@@ -407,8 +410,9 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None, release=None, 
                  inertial(*props([n]), P), *geom_lines([n], P, n),
                  f'<site name="leg-pin-{n}" pos="{fmt((A0 - P) * MM)}" size="0.0008"/>',
                  f'<site name="foot-{n}" pos="{fmt(md.feet[n] * MM)}" size="0.001"/>', "</body>"]
-        half = float(release.get("pin_mm", 3.0)) / 2
-        for sg in (-1, 1):
+        # a leg listed in «pin_tilt» tilts on its pin (one point, a ball); the scenario checks the tilt its bore allows
+        half = 0.0 if n in release.get("pin_tilt", {}) else float(release.get("pin_mm", 3.0)) / 2
+        for sg in ((-1, 1) if half else (1,)):
             eq.append(f'<connect body1="{n}" body2="{lg["crank"]}" anchor="{fmt((A0 - P + sg * half * ax) * MM)}"/>')
     if release.get("in_air"):            # held in the air (test stage 2, «off the table»): the chassis welded in place
         eq.append('<weld body1="chassis"/>')
@@ -442,10 +446,13 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None, release=None, 
     md.xml = "\n".join([
         f'<mujoco model="{w.get("name", "robot")}">',
         '<compiler angle="radian" inertiafromgeom="false" autolimits="true"/>',
-        f'<option timestep="{dt}" integrator="implicitfast" cone="elliptic"/>',
+        f'<option timestep="{dt}" integrator="implicitfast" cone="elliptic">{CCD}</option>',
         '<default>',
         f'<geom contype="2" conaffinity="1" condim="3" friction="{mu} 0.005 0.0001" solref="0.002 1" '
         'solimp="0.9 0.95 0.001"/>',
+        # explicit pairs do not take the geoms' values: without these, MuJoCo's friction 1.0 and a far softer contact. Stiffer
+        # than the feet's: a leg weighs grams, and at 0.9-0.95 a guide 0.4 mm too fat presses it with 8 N and lets it through
+        f'<pair friction="{mu} {mu} 0.005 0.0001 0.0001" solref="0.002 1" solimp="0.95 0.99 0.0001"/>',
         '<equality solref="0.001 1" solimp="0.95 0.99 0.001"/>',
         '</default>',
         '<visual><global offwidth="1280" offheight="720"/><quality shadowsize="4096"/></visual>',
