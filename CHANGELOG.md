@@ -3,6 +3,34 @@
 Newest first, one line per change ([semantic versioning](CONTRIBUTING.md#release)). Each release's full notes,
 with the steps to move a project to it, are on its [GitHub release](https://github.com/Morante-robotics/robotics-harness/releases).
 
+## 0.10.0 · 2026-12-29
+
+Lessons from Spider-Bot's new drive train: a leg simulation that blamed the robot, and an assembly manual hard to follow.
+
+### Added
+- `pin_tilt` in a `walk` scenario: a released leg's free tilt on its crank pin, measured on the parts. A hinge had
+  stopped a crank whose legs moved freely in the hand. Tilting past it FAILS.
+- `rh sim` says «not evaluated: the solver lost a contact» when a leg goes over 1 mm into a guide it clears as
+  designed, instead of «jams». A guide drawn too fat still FAILS.
+- `rh kit --manual`: a MISSING line for a robot plate with parts switched off («Printable»); more notes keys for a
+  plainer page (`names`, `titles`, `parts`, `before`, `see_through`…: `rh kit --help`).
+- `rh rounds validate`: a plan can name every check `rh verify` reports (features, closed, seat, openings, nozzle, bed).
+
+### Changed
+- The assembly manual and the robot's plates are always the final version, from zero: no section, step or plate for
+  someone half way; what the owner can skip is said in the chat (project-documenter, print-plater, step-coordinator).
+- Step pictures: nearer parts hide farther ones pixel by pixel, the arrow is the whole way in, the end is marked green.
+
+### Fixed
+- Simulations no longer use MuJoCo's native convex collision: some contacts got their normal the wrong way round and
+  drew a leg into its post at rest.
+- Explicit contact pairs take the robot's friction and stiffness; MuJoCo's own let legs through posts far too fat.
+
+### Moving a project from 0.9.x
+In `pyproject.toml` pin `…robotics-harness@v0.10.0`, `uv sync`, `/plugin update robotics-harness@morante-robotics`.
+Run the full `rh verify` again on a design with behaviour scenarios: contacts changed, so a verdict may too. Make the
+assembly manual again (`rh kit … --manual`): its pictures changed, and a plate with parts switched off is MISSING.
+
 ## 0.9.0 · 2026-12-21
 
 Lessons from Spider-Bot's housekeeping: two document checks that WARN, one design review per design.
