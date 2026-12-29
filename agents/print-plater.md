@@ -69,9 +69,9 @@ layer height, walls or infill; those belong to the design.
 
 ## 4. The plate
 
-One plate per colour holds every part of that colour that fits on the bed (the owner picks single parts in the slicer
-when they want them); a colour that does not fit gets the fewest plates. Lay out the chosen
-orientations with `rh plate` (let it arrange; use `:x,y` only when arranging wastes room),
+One plate per colour holds every part of that colour that fits on the bed, all with «Printable» on, as for someone
+starting from zero: never a plate, or parts switched off, for what the owner already has (say it in your report); a
+colour that does not fit gets the fewest plates. Lay out the chosen orientations with `rh plate` (let it arrange; use `:x,y` only when arranging wastes room),
 slice, and run `rh print-report` on the result. Check the plate fits, nothing overhangs the bed, and the totals match
 the per-part slices (± a few grams). Extract the plate preview from the `.3mf` (`Metadata/plate_1.png`, and
 `top_1.png`) next to the plate as `print/<group>/images/<plate-name>.png` and look at it (Read the PNG): the parts

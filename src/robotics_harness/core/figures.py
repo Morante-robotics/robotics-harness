@@ -42,7 +42,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import trimesh  # noqa: E402
-from matplotlib.collections import PolyCollection  # noqa: E402
+from matplotlib import patheffects  # noqa: E402
 
 PALETTE = ["#c0392b", "#2e86c1", "#e2b007", "#27ae60", "#8e44ad", "#e67e22", "#16a085", "#d35400", "#7f8c8d"]
 PLACED = "#d5d5d5"       # parts already in place
@@ -244,62 +244,138 @@ def _smooth_normals(m, edge_angle=30.0, rounds=4):
     return n
 
 
-def draw(ax, items, view=(25, -60), edge_angle=30.0, light=(0.3, 0.4, 1.0), smooth=False):
-    """Draw meshes with correct depth order and visible outlines. Returns proj(points) -> 2D for annotations."""
-    R = camera(*view)
-    toward = R[2]
-    L = np.asarray(light, float) @ R
-    L /= np.linalg.norm(L)
-    polys, cols, depth = [], [], []
-    for it in items:
-        m = it["mesh"]
-        alpha = it.get("alpha", 1.0)
-        n = m.face_normals
-        front = n @ toward > 0
-        tri = m.triangles[front]
-        p = tri @ R.T
-        ns = _smooth_normals(m, edge_angle) if smooth else n
-        shade = 0.55 + 0.45 * np.clip((ns[front] @ R.T) @ L, 0, 1)
-        rgb = np.array(matplotlib.colors.to_rgb(it["color"]))
-        c = np.clip(rgb[None, :] * shade[:, None] + (1 - shade[:, None]) * 0.15, 0, 1)
-        polys.append(p[:, :, :2])
-        cols.append(np.hstack([c, np.full((len(c), 1), alpha)]))
-        depth.append(p[:, :, 2].mean(axis=1))
-    # outlines (sharp edges and silhouettes) go into the same depth sort as the faces, a little nearer the eye than
-    # the faces they border: faces in front of an edge cover it, so hidden edges vanish without any ray casting
-    segs, sdepth = [], []
-    for it in items:
-        if not it.get("edges", True):
-            continue
-        m = it["mesh"]
+def rasterize(tri, rgb, ids, z, col, idb, gx, gy):
+    """Z-buffer for screen triangles. tri (n, 3, 3): x, y in pixels, depth (larger = nearer the eye); rgb (n, 3), ids (n,).
+    z (h*w), col (h*w, 3), idb (h*w) are updated in place; a pixel takes a triangle only where its centre is inside."""
+    if not len(tri):
+        return
+    x, y = tri[:, :, 0], tri[:, :, 1]
+    x0 = np.clip(np.ceil(x.min(1) - 0.5), 0, gx).astype(np.int64)
+    x1 = np.clip(np.floor(x.max(1) - 0.5), -1, gx - 1).astype(np.int64)
+    y0 = np.clip(np.ceil(y.min(1) - 0.5), 0, gy).astype(np.int64)
+    y1 = np.clip(np.floor(y.max(1) - 0.5), -1, gy - 1).astype(np.int64)
+    area = (x[:, 1] - x[:, 0]) * (y[:, 2] - y[:, 0]) - (x[:, 2] - x[:, 0]) * (y[:, 1] - y[:, 0])
+    keep = (x1 >= x0) & (y1 >= y0) & (np.abs(area) > 1e-9)
+    sel = np.nonzero(keep)[0]
+    w = (x1 - x0 + 1)[sel]
+    count = w * (y1 - y0 + 1)[sel]
+    start = 0
+    total = np.cumsum(count)
+    while start < len(sel):                       # in chunks, so memory stays flat
+        done = total[start - 1] if start else 0
+        end = max(start + 1, int(np.searchsorted(total, done + 1_500_000, side="right")))
+        t, n, ww = sel[start:end], count[start:end], w[start:end]
+        owner = np.repeat(np.arange(len(t)), n)
+        k = np.arange(n.sum()) - np.repeat(np.cumsum(n) - n, n)
+        px = x0[t][owner] + k % ww[owner]
+        py = y0[t][owner] + k // ww[owner]
+        i = t[owner]
+        cx, cy = px + 0.5, py + 0.5
+        w1 = ((cx - x[i, 0]) * (y[i, 2] - y[i, 0]) - (x[i, 2] - x[i, 0]) * (cy - y[i, 0])) / area[i]
+        w2 = ((x[i, 1] - x[i, 0]) * (cy - y[i, 0]) - (cx - x[i, 0]) * (y[i, 1] - y[i, 0])) / area[i]
+        inside = (w1 >= -1e-6) & (w2 >= -1e-6) & (w1 + w2 <= 1 + 1e-6)
+        i, px, py, w1, w2 = i[inside], px[inside], py[inside], w1[inside], w2[inside]
+        d = tri[i, 0, 2] * (1 - w1 - w2) + tri[i, 1, 2] * w1 + tri[i, 2, 2] * w2
+        pix = py * gx + px
+        np.maximum.at(z, pix, d)
+        win = d >= z[pix]
+        col[pix[win]] = rgb[i[win]]
+        idb[pix[win]] = ids[i[win]]
+        start = end
+
+
+class Frame:
+    """The pixel grid of a picture: screen coordinates (mm) of the window -> pixels, row 0 at the bottom."""
+
+    def __init__(self, window, px):
+        self.window = window
+        x0, x1, y0, y1 = window
+        self.s = px / max(x1 - x0, y1 - y0)
+        self.w, self.h = max(1, int(round((x1 - x0) * self.s))), max(1, int(round((y1 - y0) * self.s)))
+
+    def buffers(self):
+        n = self.w * self.h
+        return np.full(n, -np.inf), np.ones((n, 3)), np.full(n, -1)
+
+    def add(self, buf, items, R, light, edge_angle=30.0, smooth=False):
+        """Rasterize items' front faces into buffers (ids = index in items)."""
+        L = np.asarray(light, float) @ R
+        L /= np.linalg.norm(L)
+        for j, it in enumerate(items):
+            m = it["mesh"]
+            front = m.face_normals @ R[2] > 0
+            p = m.triangles[front] @ R.T
+            p[:, :, 0] = (p[:, :, 0] - self.window[0]) * self.s
+            p[:, :, 1] = (p[:, :, 1] - self.window[2]) * self.s
+            ns = _smooth_normals(m, edge_angle) if smooth else m.face_normals
+            shade = 0.55 + 0.45 * np.clip((ns[front] @ R.T) @ L, 0, 1)
+            rgb = np.array(matplotlib.colors.to_rgb(it["color"]))
+            c = np.clip(rgb[None, :] * shade[:, None] + (1 - shade[:, None]) * 0.15, 0, 1)
+            rasterize(p, c, np.full(len(c), j), *buf, self.w, self.h)
+
+    def edges(self, buf, m, R, edge_angle=30.0, grey=0.1, width=1, behind=None):
+        """Sharp edges and silhouettes of a mesh, drawn where nothing is in front of them."""
+        z, col, _ = buf
         fa, ea = m.face_adjacency, m.face_adjacency_edges
-        f = m.face_normals[fa] @ toward
+        f = m.face_normals[fa] @ R[2]
         keep = (m.face_adjacency_angles > np.radians(edge_angle)) & ((f[:, 0] > 0) | (f[:, 1] > 0))
         keep |= (f[:, 0] > 0) != (f[:, 1] > 0)
         e = m.vertices[ea[keep]] @ R.T
-        segs.append(e[:, :, :2])
-        sdepth.append(e[:, :, 2].max(axis=1) + 0.3)
-    P, C, D = np.concatenate(polys), np.concatenate(cols), np.concatenate(depth)
-    n_face = len(P)
-    allp = P.reshape(-1, 2)
-    shapes = list(P)
-    ec, fc, lw = list(C), list(C), [0.9 if smooth else 0.25] * n_face
-    if segs:
-        S = np.concatenate(segs)
-        shapes += list(S)
-        D = np.concatenate([D, np.concatenate(sdepth)])
-        ec += [(0.1, 0.1, 0.1, 1.0)] * len(S)
-        fc += [(0, 0, 0, 0)] * len(S)
-        lw += [0.7] * len(S)
-    order = np.argsort(D, kind="stable")
-    ax.add_collection(PolyCollection([shapes[i] for i in order], facecolors=np.array(fc)[order],
-                                     edgecolors=np.array(ec)[order], linewidths=np.array(lw)[order], closed=False))
-    lo, hi = allp.min(axis=0), allp.max(axis=0)
-    pad = 0.06 * (hi - lo).max()
-    ax.set_xlim(lo[0] - pad, hi[0] + pad)
-    ax.set_ylim(lo[1] - pad, hi[1] + pad)
-    ax.set_aspect("equal")
-    ax.set_axis_off()
+        if not len(e):
+            return
+        e[:, :, 0] = (e[:, :, 0] - self.window[0]) * self.s
+        e[:, :, 1] = (e[:, :, 1] - self.window[2]) * self.s
+        n = np.ceil(np.hypot(*(e[:, 1, :2] - e[:, 0, :2]).T) * 1.5).astype(np.int64) + 1
+        owner = np.repeat(np.arange(len(e)), n)
+        t = (np.arange(n.sum()) - np.repeat(np.cumsum(n) - n, n)) / np.maximum(n - 1, 1)[owner]
+        p = e[owner, 0] * (1 - t[:, None]) + e[owner, 1] * t[:, None]
+        slack = 1.5 / self.s + 0.15                      # mm: an edge lies on the faces it borders
+        for dx in range(width + 1):
+            for dy in range(width + 1):
+                px, py = np.floor(p[:, 0] - 0.5 + dx * 0.9).astype(int), np.floor(p[:, 1] - 0.5 + dy * 0.9).astype(int)
+                ok = (px >= 0) & (px < self.w) & (py >= 0) & (py < self.h)
+                pix = py[ok] * self.w + px[ok]
+                vis = p[ok, 2] + slack >= (z if behind is None else behind)[pix]
+                col[pix[vis]] = grey
+
+    def show(self, ax, col):
+        ax.imshow(col.reshape(self.h, self.w, 3), extent=self.window, origin="lower", interpolation="antialiased",
+                  zorder=0)
+        ax.set_xlim(self.window[0], self.window[1])
+        ax.set_ylim(self.window[2], self.window[3])
+        ax.set_aspect("equal")
+        ax.set_axis_off()
+
+
+def window_of(items, R, pad=0.06):
+    pts = np.concatenate([it["mesh"].vertices @ R.T[:, :2] for it in items])
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    p = pad * (hi - lo).max()
+    return (lo[0] - p, hi[0] + p, lo[1] - p, hi[1] + p)
+
+
+def draw(ax, items, view=(25, -60), edge_angle=30.0, light=(0.3, 0.4, 1.0), smooth=False, window=None, px=1400):
+    """Draw meshes with per-pixel depth (nothing shows through anything) and visible outlines. An item with alpha < 1
+    is a see-through part: its nearest face is blended over what is behind it, its outline drawn pale. Returns
+    proj(points) -> 2D for annotations."""
+    R = camera(*view)
+    f = Frame(window or window_of(items, R), px)
+    solid = [it for it in items if it.get("alpha", 1.0) >= 1]
+    ghost = [it for it in items if it.get("alpha", 1.0) < 1]
+    buf = f.buffers()
+    f.add(buf, solid, R, light, edge_angle, smooth)
+    for it in solid:
+        if it.get("edges", True):
+            f.edges(buf, it["mesh"], R, edge_angle)
+    for it in ghost:
+        over = f.buffers()
+        f.add(over, [it], R, light, edge_angle, smooth)
+        on = (over[2] >= 0) & (over[0] >= buf[0])
+        a = it.get("alpha", 1.0)
+        buf[1][on] = buf[1][on] * (1 - a) + over[1][on] * a
+        if it.get("edges", True):
+            f.edges(buf, it["mesh"], R, edge_angle, grey=0.62, width=0, behind=buf[0])
+    f.show(ax, buf[1])
     return lambda pts: (np.atleast_2d(pts) @ R.T)[:, :2]
 
 
@@ -470,41 +546,214 @@ def _subassembly_mesh(spec, tri, names):
     return trimesh.util.concatenate([tri[n] for n in names]), PRINT_HEX.get(sub["colour"], sub["colour"])
 
 
-def _step_panel(ax, spec, ctx, k, lang, number=True):
+GO = "#009e3d"          # the arrow and the place where the new part ends: no printed part has this colour
+HALO = [patheffects.withStroke(linewidth=4, foreground="white")]
+COMPASS = {"en": (("FRONT", (0, -1, 0)), ("RIGHT", (1, 0, 0)), ("UP", (0, 0, 1)))}
+LEGEND = {"en": "green shape: where it ends · green arrow: its way in"}
+
+
+def _waypoints(st, size):
+    """Offsets from the final place that the moving body is drawn along, start first, last (0,0,0). The first leg is
+    stretched so the part is drawn clear of its place; a leg under 0.5 mm is left out, a short one drawn longer."""
+    lift, least = size
+    if st.get("moves"):                                    # a rotation path: drawn as its main approach
+        return [_lift_vec(st) * lift, np.zeros(3)]
+    path = st.get("path")
+    if not path:
+        return [_lift_vec(st) * lift, np.zeros(3)]
+    legs = [np.asarray(m, float) for m in path if np.linalg.norm(m) >= 0.5] or [path[-1]]
+    out = [np.zeros(3)]
+    for i in range(len(legs) - 1, -1, -1):
+        m = legs[i]
+        n = float(np.linalg.norm(m))
+        drawn = max(n, lift if i == 0 else least)
+        out.insert(0, out[0] - m / n * drawn)
+    return out
+
+
+def _clusters(meshes, leg):
+    """The separate places a moving body goes to (two screws, two LEDs): [(centre, half its length along leg)]. Its
+    connected pieces are grouped when their boxes are under 3 mm apart; more than three groups, or one: one arrow."""
+    u = leg / max(float(np.linalg.norm(leg)), 1e-9)
+    boxes = []
+    for m in meshes:
+        for c in (m.split(only_watertight=False) if len(m.faces) < 20000 else [m]):
+            box = c.bounds.copy()
+            for other in [b for b in boxes if np.all(box[0] - b[1] < 3.0) and np.all(b[0] - box[1] < 3.0)]:
+                box = np.array([np.minimum(box[0], other[0]), np.maximum(box[1], other[1])])
+                boxes = [b for b in boxes if b is not other]
+            boxes.append(box)
+    if not 2 <= len(boxes) <= 3:
+        lo = np.min([m.bounds[0] for m in meshes], axis=0)
+        hi = np.max([m.bounds[1] for m in meshes], axis=0)
+        boxes = [np.array([lo, hi])]
+    return [(b.mean(axis=0), u * 0.5 * float(np.abs(u) @ (b[1] - b[0]))) for b in boxes]
+
+
+def _visible(spec, view, approach, target, there, tri, px=260):
+    """How much of the moving body's final place the camera sees: (share seen, {placed part: share it hides})."""
+    R = camera(*view)
+    items = [{"mesh": tri[p], "color": PLACED} for p in there]
+    f = Frame(window_of([{"mesh": m} for m in target], R, pad=0.1), px)
+    t = f.buffers()
+    f.add(t, [{"mesh": m, "color": GO} for m in target], R, (0, 0, 1))
+    b = f.buffers()
+    f.add(b, items, R, (0, 0, 1))
+    on = t[2] >= 0
+    n = max(1, int(on.sum()))
+    hid = on & (b[0] > t[0] + 0.6)
+    who = np.bincount(b[2][hid], minlength=len(there)) / n
+    return 1 - hid.sum() / n, {p: float(who[i]) for i, p in enumerate(there)}
+
+
+def _choose_view(spec, st, approach, target, there, tri):
+    """The step's camera: the spec's STEP_VIEW when given; else the usual one unless the place the part goes to is
+    hidden or its way in comes from the far side; then the candidate that shows most of both."""
+    names = st["names"]
+    views = getattr(spec, "STEP_VIEW", {})
+    for key in (names, names[0], *names):
+        if key in views:
+            return views[key]
+    base = step_view(spec, st)
+    if not there or st["d"] is None:
+        return base
+    face = lambda v: float(camera(*v)[2] @ approach)  # noqa: E731
+    seen = _visible(spec, base, approach, target, there, tri)[0]
+    if seen >= 0.6 and face(base) >= 0.15:
+        return base
+    elevs = (base[0], -55, -35) if base[0] < 0 else (base[0], 45, 65)
+    best = (seen + 0.5 * face(base), base)
+    for e in elevs:
+        for a in (-60, -120, -30, -150, 30, 150, 60, 120):
+            if face((e, a)) < 0.15:
+                continue
+            turn = abs((a - base[1] + 180) % 360 - 180) / 180 + abs(e - base[0]) / 90
+            score = _visible(spec, (e, a), approach, target, there, tri)[0] + 0.5 * face((e, a)) - 0.15 * turn
+            if score > best[0] + 0.05:
+                best = (score, (e, a))
+    return best[1]
+
+
+def _step_panel(ax, spec, ctx, k, lang, number=True, key_ax=None, search=True, px=1400):
     """Step k: on the bench, only its bench parts (grey) and the moving body; in the machine, every part placed by
-    the machine steps before it. A tuple of parts moves as one body, each in its colour, one arrow; a SUBASSEMBLY with a
-    "colour" is one part in that colour. Returns the step's title (name, motion, tool)."""
+    the machine steps before it. A tuple of parts moves as one body, each in its colour; a SUBASSEMBLY with a
+    "colour" is one part in that colour. The body is drawn at the start of its way, a green arrow follows the whole
+    way (every leg of a path), a green shape marks where it ends, and the picture is framed on that. A placed part
+    that hides the place is drawn see-through. key_ax: a strip for the robot's directions. Returns the step's title."""
     from robotics_harness.cad.verify import before_step
     seq = ctx["seq"]
     st = seq[k]
     names, d = st["names"], st["d"]
     tri, col = ctx["tri"], ctx["col"]
-    view = step_view(spec, st)
-    there = before_step(spec, seq, k)
-    ghost = _see_through(spec, st)           # placed parts drawn translucent: they hide the part going in
-    items = [{"mesh": tri[p], "color": PLACED, **({"alpha": 0.22, "edges": False} if p in ghost else {})} for p in there]
-    lift = ctx["lift"]
-    if st["bench"] is not None:          # a small sub-assembly: lift it by its own size
-        b = [tri[p].bounds for p in list(there) + list(names)]
-        lift = max(8.0, 0.6 * float((np.max([x[1] for x in b], axis=0) - np.min([x[0] for x in b], axis=0)).max()))
+    there = list(before_step(spec, seq, k))
     sub = subassembly(spec, names)
     bodies = [_subassembly_mesh(spec, tri, names)] if sub and sub.get("colour") else [(tri[n], col[n]) for n in names]
+    final = [m for m, _ in bodies]
+    lo = np.min([m.bounds[0] for m in final], axis=0)
+    hi = np.max([m.bounds[1] for m in final], axis=0)
+    scene = [tri[p].bounds for p in there] + [np.array([lo, hi])]
+    extent = float((np.max([x[1] for x in scene], axis=0) - np.min([x[0] for x in scene], axis=0)).max())
+    if d is not None:
+        v = _lift_vec(st) / np.linalg.norm(_lift_vec(st))
+        along = float(np.abs(v) @ (hi - lo))              # the body's own length on its way in
+        lift = float(np.clip(2 * along + 8.0, 18.0, max(20.0, 0.45 * extent)))
+        way = _waypoints(st, (lift, 0.35 * lift))
+    else:
+        v, way = np.array([0, 0, 1.0]), [np.zeros(3)]
+    # search: pick the camera and the see-through parts by what can be seen (seconds a step: not for check 8's sheet)
+    view = _choose_view(spec, st, v, final, there, tri) if search else step_view(spec, st)
+    seen, hides = _visible(spec, view, v, final, there, tri) if search and there else (1.0, {})
+    ghost = set(_see_through(spec, st))
+    if seen < 0.6:
+        ghost |= {p for p, share in hides.items() if share > 0.12}
+    if search and d is not None and there:       # the body where it is drawn must be seen too
+        start = [m.copy() for m in final]
+        for m in start:
+            m.apply_translation(way[0])
+        seen0, hides0 = _visible(spec, view, v, start, there, tri)
+        if seen0 < 0.6:
+            ghost |= {p for p, share in hides0.items() if share > 0.12}
+    items = [{"mesh": tri[p], "color": PLACED, **({"alpha": 0.25} if p in ghost else {})} for p in there]
     moving = []
     for m0, c in bodies:
         m = m0.copy()
-        if d is not None:
-            m.apply_translation(_lift_vec(st) * lift)
+        m.apply_translation(way[0])
         moving.append(m)
         items.append({"mesh": m, "color": c})
-    for tm in ctx["tools"].get(k, []):
-        items.append({"mesh": tm, "color": TOOL[:3], "alpha": TOOL[3], "edges": False})
-    proj = draw(ax, items, view)
+    tools = [{"mesh": tm, "color": TOOL[:3], "alpha": TOOL[3], "edges": False} for tm in ctx["tools"].get(k, [])]
+    items += tools
+    R = camera(*view)
+    # framed on the part, its way and its place; never so close that the surroundings are lost
+    pts = np.concatenate([m.vertices for m in final] + [m.vertices for m in moving]) @ R.T[:, :2]
+    plo, phi = pts.min(axis=0), pts.max(axis=0)
+    full = window_of(items, R)
+    # from below the faces are flat and alike: more of the surroundings, or there is nothing to tell the place by
+    side = max((phi - plo).max() * 1.3, (0.75 if view[0] < 0 else 0.42) * max(full[1] - full[0], full[3] - full[2]))
+    mid = 0.5 * (plo + phi)
+    win = (mid[0] - side / 2, mid[0] + side / 2, mid[1] - side / 2, mid[1] + side / 2)
+    if d is None:
+        win = window_of(items, R)
+    below = view[0] < 0
+    proj = draw(ax, items, view, window=win, px=px, light=(0.3, -0.4, -0.6) if below else (0.3, 0.4, 1.0))
     if d is not None:
-        c0 = np.mean([m.bounds.mean(axis=0) for m in moving], axis=0)
-        move_arrow(ax, proj, c0, c0 - _lift_vec(st) * lift * 0.8, bodies[0][1])   # a path: only its approach is drawn
+        # where it ends: a green tint and outline, on top of everything, left out where the part itself is drawn
+        f = Frame(win, px)
+        end, now = f.buffers(), f.buffers()
+        f.add(end, [{"mesh": m, "color": GO} for m in final], R, (0, 0, 1))
+        f.add(now, [{"mesh": m, "color": GO} for m in moving], R, (0, 0, 1))
+        on = (end[2] >= 0).reshape(f.h, f.w)
+        inner = on.copy()
+        for _ in range(4):
+            inner[1:] &= inner[:-1].copy()
+            inner[:-1] &= inner[1:].copy()
+            inner[:, 1:] &= inner[:, :-1].copy()
+            inner[:, :-1] &= inner[:, 1:].copy()
+        free = (now[2] < 0).reshape(f.h, f.w)
+        layer = np.zeros((f.h, f.w, 4))
+        layer[on & free] = (*matplotlib.colors.to_rgb(GO), 0.30)
+        layer[on & ~inner & free] = (*matplotlib.colors.to_rgb(GO), 1.0)
+        ax.imshow(layer, extent=win, origin="lower", interpolation="antialiased", zorder=1)
+        ax.set_xlim(win[0], win[1])
+        ax.set_ylim(win[2], win[3])
+        for c1, half in _clusters(final, way[1] - way[0]):        # an arrow for each place, not one between them
+            line = proj(np.array([c1 + w for w in way]))
+            step = line[1] - line[0]                                # from the body's front face, not from inside it
+            long = float(np.linalg.norm(step))
+            ahead = float(np.linalg.norm(proj(half) - proj((0, 0, 0))))
+            if long > 0:
+                line[0] = line[0] + step / long * min(ahead, 0.45 * long)
+            line[-1] = line[-1] - 0.06 * (line[-1] - line[-2])
+            if len(line) > 2:
+                ax.plot(*line[:-1].T, color=GO, lw=4, solid_capstyle="round", solid_joinstyle="round", zorder=3,
+                        path_effects=[patheffects.withStroke(linewidth=8, foreground="white")])
+            ax.annotate("", xy=line[-1], xytext=line[-2], zorder=4,
+                        arrowprops=dict(arrowstyle="-|>", color=GO, lw=4, mutation_scale=30, shrinkA=0, shrinkB=0,
+                                        path_effects=[patheffects.withStroke(linewidth=8, foreground="white")]))
+    if key_ax is not None:
+        _compass(key_ax, R, lang, d is not None)
     if number:
         badge(ax, k + 1)
     return step_title(st, spec, lang)
+
+
+def _compass(ax, R, lang, moving=True):
+    """Which way the robot's front, right and up point in this picture, and what green means."""
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 16)
+    ax.set_axis_off()
+    for i, (name, axis) in enumerate(COMPASS[lang]):
+        x, y = 8 + 17 * i, 9.5
+        v = R[:2] @ np.asarray(axis, float)
+        n = float(np.linalg.norm(v))
+        if n > 0.2:
+            u = v / n * 5.0
+            ax.annotate("", xy=(x + u[0], y + u[1]), xytext=(x - u[0], y - u[1]),
+                        arrowprops=dict(arrowstyle="-|>", color="#1a1a1a", lw=2, mutation_scale=14))
+        else:
+            ax.text(x, y, "•" if R[2] @ axis > 0 else "×", ha="center", va="center", fontsize=FONT + 6)
+        ax.text(x, 1.2, name, ha="center", va="center", fontsize=FONT - 2, fontweight="bold")
+    if moving:
+        ax.text(99, 8, LEGEND[lang].replace(" · ", "\n"), ha="right", va="center", fontsize=FONT - 1, color=GO)
 
 
 def _lift_vec(st):
@@ -527,7 +776,7 @@ def assembly_steps(spec, meshes, out, lang="en", cols=3, panel=5.0):
     fig, axes = plt.subplots(rows, cols, figsize=(panel * cols, panel * rows), squeeze=False)
     for k in range(len(seq)):
         ax = axes[k // cols][k % cols]
-        put_title(fig, _step_panel(ax, spec, ctx, k, lang), ax=ax, width_px=fig.bbox.width / cols)
+        put_title(fig, _step_panel(ax, spec, ctx, k, lang, search=False, px=700), ax=ax, width_px=fig.bbox.width / cols)
     for k in range(len(seq), rows * cols):
         axes[k // cols][k % cols].set_axis_off()
     fig.tight_layout()
@@ -535,23 +784,51 @@ def assembly_steps(spec, meshes, out, lang="en", cols=3, panel=5.0):
     return out
 
 
-def step_pictures(spec, meshes, outdir, lang="en", size=6.5, prefix="step", manual=False):
-    """One large picture per ASSEMBLY step (kits and manual): <outdir>/<prefix>-01.png, ... Titles are wrapped to the
-    picture and checked (TitleOverflow). manual=True leaves out the translucent tool paths (the title names the tool)."""
+def step_pictures(spec, meshes, outdir, lang="en", size=6.5, prefix="step", manual=False, only=None):
+    """One large picture per ASSEMBLY step (kits and manual): <outdir>/<prefix>-01.png, ... A kit's picture carries its
+    number and title (wrapped and checked, TitleOverflow) and the tool path; manual=True leaves them out (the page says
+    number, title and tool) and adds a strip with the robot's directions. only: step numbers to draw (the others are
+    taken as they are)."""
     from robotics_harness.cad.verify import steps
     seq = steps(spec)
     if not seq:
         return []
     ctx, paths = _context(spec, meshes, manual), []
     for k in range(len(seq)):
-        fig, ax = plt.subplots(figsize=(size, size))
-        title = _step_panel(ax, spec, ctx, k, lang)
-        t = put_title(fig, title)
-        fig.tight_layout(rect=(0, 0, 1, 1 - title_height(fig, t) - (TITLE_TOP_PX + 6) / fig.bbox.height))
         p = os.path.join(outdir, f"{prefix}-{k + 1:02d}.png")
-        _save(fig, p)
         paths.append(p)
+        if only and k + 1 not in only:
+            continue
+        fig = plt.figure(figsize=(size, size * 1.1))
+        ax = fig.add_axes([0.0, 0.1 / 1.1, 1.0, 1.0 / 1.1])
+        key = fig.add_axes([0.0, 0.0, 1.0, 0.1 / 1.1])
+        title = _step_panel(ax, spec, ctx, k, lang, number=not manual, key_ax=key)
+        if not manual:
+            t = put_title(fig, title)
+            top = 1 - title_height(fig, t) - (TITLE_TOP_PX + 6) / fig.bbox.height
+            ax.set_position([0.0, 0.1 / 1.1, 1.0, top - 0.1 / 1.1])
+        _save(fig, p)
     return paths
+
+
+def parts_sheet(spec, meshes, out, entries, cols=3, panel=2.6):
+    """One small picture per kind of part with the name the text uses: entries = [(part or [parts], name)] or
+    [(part, name, [elev, azim])]."""
+    tri, col = _placed(spec, meshes, bench=False), colours(spec)
+    rows = -(-len(entries) // cols)
+    fig, axes = plt.subplots(rows, cols, figsize=(panel * cols, panel * 1.12 * rows), squeeze=False)
+    for ax in axes.flat:
+        ax.set_axis_off()
+    for k, e in enumerate(entries):
+        ax = axes[k // cols][k % cols]
+        parts = [e[0]] if isinstance(e[0], str) else e[0]
+        draw(ax, [{"mesh": tri[n], "color": col[n]} for n in parts],
+             tuple(e[2]) if len(e) > 2 else getattr(spec, "VIEW", (25, -60)), px=500)
+        ax.set_anchor("S")
+        put_title(fig, e[1], fontsize=FONT, ax=ax, width_px=fig.bbox.width / cols)
+    fig.tight_layout()
+    _save(fig, out)
+    return out
 
 
 def _letters(j):

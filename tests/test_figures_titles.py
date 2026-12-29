@@ -48,3 +48,26 @@ def test_motion_words():
     assert figures.step_title(_st(p, d=(0, -1, 0)), sp, "en") == f"idler 1: from above, then slide 1{NB}mm back"
     p = [[0, 0, -30], [-6.531, 0, -0.95]]
     assert figures.step_title(_st(p, d=(1, 0, 0.1)), sp, "en") == f"idler 1: from above, then slide 6.6{NB}mm to the left"
+
+
+def test_nothing_shows_through_a_nearer_part():
+    """Two boxes that a painter's sort draws wrongly (a long face behind a small one): the small near one wins."""
+    import trimesh
+    far = trimesh.creation.box((40, 2, 40))
+    near = trimesh.creation.box((4, 2, 4))
+    near.apply_translation((0, -5, 0))                    # towards the eye at azim -90
+    frame = figures.Frame((-10, 10, -10, 10), 200)
+    buf = frame.buffers()
+    R = figures.camera(0, -90)
+    frame.add(buf, [{"mesh": near, "color": "#ff0000"}, {"mesh": far, "color": "#0000ff"}], R, (0, -1, 0))
+    ids = buf[2].reshape(frame.h, frame.w)
+    assert ids[100, 100] == 0 and ids[20, 20] == 1
+
+
+def test_one_arrow_for_each_place():
+    import trimesh
+    a, b = trimesh.creation.box((4, 4, 4)), trimesh.creation.box((4, 4, 4))
+    b.apply_translation((20, 0, 0))
+    assert len(figures._clusters([a, b], np.array([0, 0, -10.0]))) == 2
+    b.apply_translation((-16, 0, 0))
+    assert len(figures._clusters([a, b], np.array([0, 0, -10.0]))) == 1
