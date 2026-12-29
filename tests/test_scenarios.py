@@ -167,16 +167,39 @@ def walked(spec, meshes, **walk):
     return rep.fails, rep.text(), res[0]
 
 
-def test_a_guide_too_tight_stops_the_crank():
+@pytest.mark.parametrize("gap", [-0.7, -0.4])
+def test_a_guide_too_tight_stops_the_crank(gap):
     """2026-12-28, Spider-Bot: posts too fat a side let the legs through, because an explicit contact pair does
     not take the geoms' stiffness and friction, and MuJoCo's own are far softer."""
-    spec, meshes = walker(True, gap=-1.0)
+    spec, meshes = walker(True, gap=gap)
     spec.WALK["motor"]["stall"] = 10.0         # with the right gap this motor walks
     fails, text, r = walked(spec, meshes)
     assert fails >= 1 and "jams them" in text, text
     spec, meshes = walker(True)
     spec.WALK["motor"]["stall"] = 10.0
     assert walked(spec, meshes)[0] == 0
+
+
+def test_a_guide_drawn_deep_into_the_leg_fails(monkeypatch):
+    """The leg jumps out of it or jams; either way a FAIL, never «not evaluated»."""
+    monkeypatch.setattr(S, "LOST_MM", 0.0)
+    spec, meshes = walker(True, gap=-1.0)
+    spec.WALK["motor"]["stall"] = 10.0
+    fails, text, r = walked(spec, meshes)
+    assert fails >= 1 and "not_evaluated" not in r, text
+
+
+def test_a_leg_inside_its_guide_is_a_lost_contact_not_a_jam(monkeypatch):
+    """2026-12-29, Spider-Bot: a reversed contact normal drew a leg 2 mm into its post at rest, and the check said «jams»."""
+    monkeypatch.setattr(S, "LOST_MM", 0.0)
+    fails, text, r = walked(*walker(True))
+    assert fails == 0 and "lost a contact" in text and "lost" in r["not_evaluated"] and "jams" not in text, text
+
+
+def test_the_collision_that_reversed_normals_is_off():
+    spec, meshes = walker(True)
+    md = S.MX.build(spec, meshes, release=spec.SIM["scenarios"][0]["walk"])
+    assert mujoco.MjModel.from_xml_string(md.xml).opt.disableflags & int(mujoco.mjtDisableBit.mjDSBL_NATIVECCD)
 
 
 def test_released_pairs_touch_as_the_rest_of_the_robot():

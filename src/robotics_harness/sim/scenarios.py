@@ -56,6 +56,7 @@ SETTLE_S = 0.3           # gravity alone first: where the part comes to rest is 
 RAMP_S = 0.1             # a push is ramped in over this
 ZONE = 1.0               # mm: a contact zone reaches this far past the allowed movement
 INTERFERE_MM = 0.02      # a designed contact overlapping more than this at the design pose is a thread or a press fit
+LOST_MM = 1.0            # a released leg this deep in a guide it clears as designed: the solver lost the contact
 BUDGET_S = 600.0         # a scenario that would run longer stops: «not evaluated (too slow)», never an hour's wait
 NEAR_PTS = 3000          # points sampled on the other part's patch: where contact can happen
 LARGE_MM = 48.0          # a patch larger than this skips the finer whole decompositions and goes to cells
@@ -290,6 +291,10 @@ def tiles(m, size, near=None, reach=0.0):
     return out
 
 
+class LostContact(Exception):
+    """a leg inside a guide it clears as designed: that simulation says nothing about the parts"""
+
+
 class TooSlow(Exception):
     pass
 
@@ -398,7 +403,7 @@ def hold_xml(spec, meshes, sc, hl, cp, welds=()):
         f'<mujoco model="{sc["name"]}">',
         '<compiler angle="radian" inertiafromgeom="false" autolimits="true"/>',
         f'<option timestep="{float(sc.get("timestep", 2.5e-4))}" integrator="implicitfast" cone="elliptic" '
-        f'gravity="{MX.fmt(g)}"/>',
+        f'gravity="{MX.fmt(g)}">{MX.CCD}</option>',
         f'<default><geom condim="3" friction="{mu} 0.005 0.0001" solref="0.002 1" solimp="0.9 0.95 0.001"/>'
         f'<pair condim="3" friction="{mu} {mu} 0.005 0.0001 0.0001" solref="0.002 1" solimp="0.9 0.95 0.001"/>'
         '</default>',
@@ -545,12 +550,29 @@ def run_walk(spec, meshes, sc, hl, cp, deadline=None):
     tilt = {n: 0.0 for n in bore}
     forces = {}
     theta0 = None
+    leg_ids = [b for b, *_ in legs.values()]
+
+    def deepest():                       # (mm, the two geoms) of the deepest contact of a released leg with another part
+        g = data.contact.geom[:data.ncon]
+        bodies = model.geom_bodyid[g]
+        k = np.flatnonzero(np.isin(bodies, leg_ids).any(axis=1) & (bodies != 0).all(axis=1))
+        if not len(k):
+            return 0.0, ""
+        i = k[data.contact.dist[k].argmin()]
+        return -float(data.contact.dist[i]) / MX.MM, " x ".join(model.geom(j).name for j in g[i])
+    mujoco.mj_forward(model, data)
+    clears = deepest()[0] < 0.1          # a guide drawn too fat is judged as it is: it must FAIL, never «not evaluated»
     for s in range(int(round(float(sc.get("seconds", 3.0)) / dt))):
         data.ctrl[0] = 1.0 if data.time >= settle else 0.0
         mujoco.mj_step(model, data)
         if deadline and s % 200 == 0 and time.time() > deadline:
             raise TooSlow(f"simulating at {data.time:.2f} s of {sc.get('seconds', 3.0)}")
-        if data.time < settle or s % 8:
+        if s % 8:
+            continue
+        deep, where = deepest()
+        if clears and deep > LOST_MM:
+            raise LostContact(f"{where} {deep:.1f} mm into each other at {data.time:.2f} s")
+        if data.time < settle:
             continue
         if theta0 is None:
             theta0 = float(data.qpos[qa])
@@ -613,6 +635,8 @@ def run(spec, meshes, only=None, cache=None):
                 res["pairs"] = sum(len(v) for v in cp.values())
                 res.update(run_walk(spec, meshes, sc, hl, cp, deadline) if "walk" in sc else
                            run_hold(spec, meshes, sc, hl, cp, deadline))
+        except LostContact as e:
+            res["not_evaluated"] = {"lost": str(e)}
         except TooSlow as e:
             res["not_evaluated"] = {"too_slow": str(e), "budget_s": deadline - t}
         res["wall_s"] = time.time() - t
@@ -644,6 +668,10 @@ def report(spec, results, rep):
             else:
                 rep.fail(line)
         why = f" ({r['why']})" if r["why"] else ""
+        if "lost" in r.get("not_evaluated", {}):
+            rep.warn(f"{n}: not evaluated{why}: the solver lost a contact ({r['not_evaluated']['lost']}), which plastic cannot "
+                     f"do: a finer tol_mm or timestep, else its coupon is due (why_print: not_evaluated)")
+            continue
         if "too_slow" in r.get("not_evaluated", {}):
             ne = r["not_evaluated"]
             rep.warn(f"{n}: not evaluated{why}: too slow, stopped at its budget ({ne['budget_s']:.0f} s) while "

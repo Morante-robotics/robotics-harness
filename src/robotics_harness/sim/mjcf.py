@@ -56,6 +56,9 @@ RHO_PLA = Value(float(_MAT.get("density", 1.24)) * 1e-3, "datasheet",
                 "slicer's infill makes the printed part lighter, so this is an upper bound")
 MU_TABLE = Value(0.35, "assumed", "PLA foot on a wooden or laminate table, dry (literature 0.3-0.5); not measured")
 HULL_RATIO = 1.3          # one hull is enough while its volume is at most this x the part's
+# MuJoCo's native convex collision (3.10) at times gives a mesh contact its normal the wrong way round: the force then pulls the
+# two parts into each other. The older one (libccd) gave the direction that separates them
+CCD = '<flag nativeccd="disable"/>'
 SMALL = 300.0             # mm³: parts under this volume always get one hull (screws, LEDs, the shaft)
 COACD = dict(threshold=0.1, max_convex_hull=16, preprocess_resolution=30, mcts_iterations=60, mcts_nodes=12,
              mcts_max_depth=2, resolution=500)      # ~4 s a leg, ~30 s the body on the Mac (2026-12-18)
@@ -443,7 +446,7 @@ def build(spec, meshes=None, cache=None, geoms=True, visual=None, release=None, 
     md.xml = "\n".join([
         f'<mujoco model="{w.get("name", "robot")}">',
         '<compiler angle="radian" inertiafromgeom="false" autolimits="true"/>',
-        f'<option timestep="{dt}" integrator="implicitfast" cone="elliptic"/>',
+        f'<option timestep="{dt}" integrator="implicitfast" cone="elliptic">{CCD}</option>',
         '<default>',
         f'<geom contype="2" conaffinity="1" condim="3" friction="{mu} 0.005 0.0001" solref="0.002 1" '
         'solimp="0.9 0.95 0.001"/>',
