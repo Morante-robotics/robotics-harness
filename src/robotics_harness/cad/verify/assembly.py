@@ -137,7 +137,7 @@ def sweep_poses(me, others, moves, reach=2.0, names=None):
 
 def check_assembly(spec, meshes, rep):
     seq = steps(spec)
-    rep.head("5 assembly order")
+    rep.head("assembly")
     if not seq:
         rep.warn("no ASSEMBLY order in the spec: cannot tell whether the parts can be put together")
         return
@@ -232,8 +232,20 @@ def access_step(seq, at):
             return k
     return None
 
+def tool_hits(tools, placed_parts, names):
+    """{part: mm³} of the parts in `names` that a hand's or a tool's shape (one mesh, or several) runs into."""
+    hits = {}
+    for tl in tools:
+        tm = to_manifold(tl)
+        for n in names:
+            if boxes_near(mbox(tm), mbox(placed_parts[n]), 0.5):
+                v = overlap(tm, placed_parts[n])
+                if v > EPS_VOL:
+                    hits[n] = hits.get(n, 0.0) + v
+    return hits
+
 def check_access(spec, meshes, rep):
-    rep.head("8 access: can a finger or tool reach each fastener when it goes in?")
+    rep.head("access")
     seq = steps(spec)
     acc = getattr(spec, "ACCESS", [])
     hw_steps = [k for k, st in enumerate(seq) if st["d"] is not None and
@@ -259,15 +271,10 @@ def check_access(spec, meshes, rep):
             continue
         skip = set(a.get("except", [])) | set(seq[k]["names"])
         before = [n for n in before_step(spec, seq, k) if n not in skip]
-        tm = to_manifold(a["tool"])
-        hits = []
-        for n in before:
-            if boxes_near(mbox(tm), mbox(ms[n]), 0.5):
-                v = overlap(tm, ms[n])
-                if v > EPS_VOL:
-                    hits.append(f"{n} ({v:.0f} mm³)")
+        hits = tool_hits([a["tool"]], ms, before)
         if hits:
-            rep.fail(f"{label}: the tool ({a.get('why', '')}) hits {', '.join(hits)}")
+            rep.fail(f"{label}: the tool ({a.get('why', '')}) hits "
+                     f"{', '.join(f'{n} ({v:.0f} mm³)' for n, v in hits.items())}")
         else:
             rep.ok(f"{label}: reachable ({a.get('why', '')})")
 
@@ -285,7 +292,7 @@ def check_operate(spec, meshes, rep, only=None):
     ACCESS asks it while assembling: a switch pushed home by a finger inside the open shell passes there, and its lever
     can still end in a slot no finger enters. Every part is at MOTION[0]; each entry's tool (one, or a list that makes
     one hand: nail and fingertip) must hit no part, end within OPERATE_REACH of its part, and come from outside: its
-    far end is not in a cavity (80 % of the directions from it meet a part, as in check 17)."""
+    far end is not in a cavity (80 % of the directions from it meet a part, as in check «openings»)."""
     ops = getattr(spec, "OPERATE", [])
     parts = getattr(spec, "PARTS", {})
     told = {o["at"] for o in ops}
@@ -293,7 +300,7 @@ def check_operate(spec, meshes, rep, only=None):
     ops = [o for o in ops if involves(only, o["at"])]
     if not ops and not silent:
         return
-    rep.head("23 operate: is what a person works reached from outside, with everything closed?")
+    rep.head("operate")
     for n in silent:
         rep.warn(f"{n}: worked by hand? No OPERATE entry: add the finger that works it from outside, or "
                  f"\"tool\": None and why nobody does")
@@ -310,15 +317,8 @@ def check_operate(spec, meshes, rep, only=None):
             continue
         tools = o["tool"] if isinstance(o["tool"], (list, tuple)) else [o["tool"]]
         closed = [n for n in ms if n not in {at, *o.get("except", [])}]
-        hits, short = {}, np.inf
-        for tl in tools:
-            tm = to_manifold(tl)
-            short = min(short, tm.min_gap(ms[at], 50.0))
-            for n in closed:
-                if boxes_near(mbox(tm), mbox(ms[n]), 0.5):
-                    v = overlap(tm, ms[n])
-                    if v > EPS_VOL:
-                        hits[n] = hits.get(n, 0.0) + v
+        hits = tool_hits(tools, ms, closed)
+        short = min(to_manifold(tl).min_gap(ms[at], 50.0) for tl in tools)
         if hits:
             rep.fail(f"{at}: the finger or tool ({why}) hits {', '.join(f'{n} ({v:.1f} mm³)' for n, v in hits.items())}")
         elif short > OPERATE_REACH:

@@ -47,6 +47,7 @@ import shutil
 import subprocess
 import sys
 
+from robotics_harness.cad import checks
 from robotics_harness.core import config
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -55,15 +56,12 @@ RUBRICS = os.path.join(TOOLS, "rubrics")
 LEVELS = ("N0", "N1", "N2")
 HOWS = ("verify", "measure", "visual", "owner", "print")
 OWNER = "owner"
-# the first word of each check's heading in the report (verify/base.py `to_dict`)
-VERIFY_CHECKS = ("integrity", "motion", "gears", "retention", "assembly", "print", "keep-out", "access", "joints",
-                 "seats", "keep-in", "marks", "minimums", "features", "closed", "seat", "openings", "nozzle",
-                 "bed", "strength", "walk", "scenarios", "operate")
+VERIFY_CHECKS = checks.NAMES          # what `rh verify` reports, under the names a plan uses
 # The four kinds of question that reach the owner (skill step-coordinator «Asking the owner»); anything else is
 # engineering, decided by the coordinator and recorded in the plan's alternatives
 ASK_KINDS = ("buy", "looks", "result", "scope")
 # What only a print can show: the one reason a coupon is printed (rules/cad.md «Coupons»). Behaviour (held, guided, seated,
-# no collision, tipping, torque) is a scenario of `rh sim` (check 22) instead
+# no collision, tipping, torque) is a scenario of `rh sim` (check «scenarios») instead
 WHY_PRINT = ("fit", "snap", "layers", "surface", "thread", "first_layer", "friction", "cycles", "not_evaluated")
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 BOUGHT_SOURCE = re.compile(r"^(https?://\S+|owned: *\S.*)$")   # a bought part's listing, or where it is already

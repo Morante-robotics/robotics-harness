@@ -8,7 +8,7 @@ What broke or would not go together in the owner's hands, and the check that now
 | A first print batch: a leg snapped at a tube -> rod junction, a 1.9 mm2 plane where the rod only butted the tube's rim | hand load on a section |
 | A snap coupon: a slit tube would not go over its pin at 0.10-0.46 mm of interference a side; 0.05 went on | snap strain, calibrated |
 
-Four checks, each a function here and one section of `cad/verify.py` check 20 «strength»:
+Four checks, each a function here and one section of `cad/verify.py` check «strength»:
 
 - **Snaps** (`snap_check`): the bending strain of the flexing part as it passes the catch. Two shapes:
   `cantilever` (a finger or lip, Bayer: e = 1.5 t y / L2) and `c-ring` (a slit tube opening over a bead: e = t d /
@@ -384,12 +384,12 @@ def fea_bend(step, origin, axis, s_load, s_fix, radius, force=HAND.force, size=0
     return worst
 
 
-# ---------------------------------------------------------------- the check (`cad/verify.py`, check 20)
+# ---------------------------------------------------------------- the check (`cad/verify.py`, check «strength»)
 
 
 def worst_sections(meshes, secs, orient, inv=lambda names: True, hand=HAND):
     """{(part, why): (section_check result, s, cos to the print's up)}: the weakest plane of every SECTION_MIN entry
-    under `hand` (the assembly hand by default; a behaviour scenario's contact force in check 22)."""
+    under `hand` (the assembly hand by default; a behaviour scenario's contact force in check «scenarios»)."""
     from shapely.geometry import Point
     worst = {}
     for e in secs:
@@ -435,9 +435,8 @@ def check(spec, meshes, rep, only=None, fea=True, spec_dir="."):
     st = st or {}
     orient = {**getattr(spec, "PRINT_ORIENT", {}), **st.get("orient", {})}
     inv = lambda names: only is None or any(n in only for n in names)
-    rep.head(f"20 strength: snaps against their coupons, gear teeth at the motor's stall, sections and junctions under "
-             f"a hand ({HAND.force:g} N at {HAND.lever:g} mm); PLA {S_XY.value:g} MPa in the layers, {S_Z:g} across "
-             f"(assumed x{LAYER_FACTOR.value:g}); SF >= {SF_TARGET:g}")
+    rep.head("strength", f"hand {HAND.force:g} N at {HAND.lever:g} mm; PLA {S_XY.value:g} MPa in the layers, {S_Z:g} "
+                         f"across, assumed x{LAYER_FACTOR.value:g}; SF >= {SF_TARGET:g}")
     lv = {"ok": rep.ok, "warn": rep.warn, "fail": rep.fail}
     for sn in st.get("snaps", []):
         if not inv(sn["parts"]):

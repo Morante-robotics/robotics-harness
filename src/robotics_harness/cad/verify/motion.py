@@ -233,7 +233,7 @@ def scan_pairs_parallel(spec, meshes, steps, only, gmax, which="all", skip=froze
     return [r for p in parts for r in p[0]], sum(p[1] for p in parts), sum(p[2] for p in parts)
 
 def check_motion(spec, meshes, rep, only=None, sweep=None):
-    rep.head("2 motion: overlaps and gaps at every step   3 gears: backlash")
+    rep.head("motion")
     motion = list(getattr(spec, "MOTION", [0]))
     min_gap = getattr(spec, "MIN_GAP", 0.2)
     gmin, gmax = getattr(spec, "GEAR_GAP", (0.08, 0.5))
@@ -299,6 +299,8 @@ def check_motion(spec, meshes, rep, only=None, sweep=None):
             rep.info(f"{' × '.join(sorted(k))}: gap {g:.2f} mm (closest at {t})")
     for k, reason in allowed.items():
         rep.info(f"{' × '.join(sorted(k))}: contact allowed ({reason})")
+    if gear_gap:
+        rep.head("gears")
     for k, (lo, hi, tlo, thi) in sorted(gear_gap.items(), key=lambda x: sorted(x[0])):
         pair = " × ".join(sorted(k))
         if k in gear_overlap:
@@ -312,7 +314,7 @@ def check_motion(spec, meshes, rep, only=None, sweep=None):
             rep.ok(f"gears {pair}: gap {lo:.2f}–{hi:.2f} mm over the motion")
 
 def check_retention(spec, meshes, rep, quick, only=None):
-    rep.head("4 retention: can a part fall, lift or tip out?")
+    rep.head("retention")
     retain = getattr(spec, "RETAIN", {})
     motion = list(getattr(spec, "MOTION", [0]))
     samples = motion[:1] if quick else motion[:: max(1, len(motion) // 3)][:3]
@@ -392,7 +394,7 @@ def check_keep_out(spec, meshes, rep, only=None):
     zones = getattr(spec, "KEEP_OUT", {})
     if not zones:
         return
-    rep.head("7 keep-out zones (moving with their part, at every step)")
+    rep.head("keep-out")
     motion = list(getattr(spec, "MOTION", [0]))
     worst = {z: {} for z in zones}
     closest = {z: (np.inf, None, None) for z in zones}

@@ -1,4 +1,4 @@
-"""sim: the walk gate's verdicts (check 21) from a simulation result, and the mass properties MuJoCo is given."""
+"""sim: the walk gate's verdicts (check «walk») from a simulation result, and the mass properties MuJoCo is given."""
 import numpy as np
 import pytest
 import trimesh

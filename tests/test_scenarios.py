@@ -1,4 +1,4 @@
-"""Behaviour scenarios (check 22, sim/scenarios.py): a part held by contact only, loaded as use loads it. Each case is
+"""Behaviour scenarios (check «scenarios», sim/scenarios.py): a part held by contact only, loaded as use loads it. Each case is
 a question a coupon used to answer (2026-12-16 to 20: coupons c14, c15 and g5 asked whether the body stays on the
 base and whether a leg spins), with the design that fails it and the one that passes."""
 import types

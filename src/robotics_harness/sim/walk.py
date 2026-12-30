@@ -3,7 +3,7 @@
     rh walk cad/robot/verify.py [--seconds 4] [--json walk.json] [--reverse]
     rh walk cad/robot/verify.py --compare      # after the robot is built: the simulation next to the real robot
 
-What it answers, which the 24-pose kinematic sweep (check 2) cannot:
+What it answers, which the 24-pose kinematic sweep (check «motion») cannot:
   * does it walk forward, how fast (mm/s) and how far per crank turn, against the quasi-static stride of the same
     legs (the body moves by minus the lowest foot) and, when the spec gives one, a reference stride
     (WALK["reference_stride"]: mm per crank turn from the project's own leg model, at the robot's scale);
@@ -12,7 +12,7 @@ What it answers, which the 24-pose kinematic sweep (check 2) cannot:
     it, after the printed train's estimated efficiency (spec WALK["train_efficiency"], not modelled in the sim);
   * which parts touch the table besides the feet (the base dragging, a knee), and which parts touch each other at
     crank angles between the sweep's 24 poses (screened on the convex hulls over one crank turn, then confirmed
-    on the real meshes with manifold3d, like check 2).
+    on the real meshes with manifold3d, like check «motion»).
 
 The joints are ideal (no play), so the parts move against each other only as the crank turns: part-part contacts
 here are the sweep's question asked at every degree. The inputs are computed, not measured on the robot: the
@@ -157,7 +157,7 @@ def reference_stride(w):
 
 def screen_parts(model, md, spec, meshes, states, only=None):
     """Part pairs whose hulls interpenetrate at some crank angle, confirmed on the real meshes. Skips pairs on one
-    body, the meshing gears (check 3 reads them finer, GEARS) and each leg with its own crank (the pin in its bore: the
+    body, the meshing gears (check «gears» reads them finer, GEARS) and each leg with its own crank (the pin in its bore: the
     MuJoCo joint); only: just the pairs with one of these parts. Returns ({pair: (angle, overlap mm³)} confirmed, screened count, confirmations run)."""
     import mujoco
     import robotics_harness.cad.verify as CV
@@ -225,7 +225,7 @@ def screen_parts(model, md, spec, meshes, states, only=None):
 
 
 def run(spec, meshes, seconds=None, cache=None, reverse=False, screen=True):
-    """Everything check 21 reports, as a dict."""
+    """Everything check «walk» reports, as a dict."""
     w = spec.WALK
     t0 = time.perf_counter()
     model, data, md, rec = simulate(spec, meshes, seconds, cache, reverse)
@@ -367,10 +367,10 @@ def report(res, rep):
 
 
 def check(spec, meshes, rep, only=None, spec_dir="."):
-    """cad_verify check 21: only for a spec with WALK, and only on a whole-robot run (no --only)."""
+    """cad_verify check «walk»: only for a spec with WALK, and only on a whole-robot run (no --only)."""
     if not hasattr(spec, "WALK"):
         return
-    rep.head("21 walk: MuJoCo, a few seconds on a table (inputs computed: `sim/walk.py`)")
+    rep.head("walk", "a few seconds; inputs computed: `sim/walk.py`")
     if only:
         rep.lines.append("  skipped: --only (the walk needs the whole robot)")
         return
@@ -410,7 +410,7 @@ def main():
         print("\n".join(compare_lines(rows)))
         sys.exit(0 if all(r["ok"] for r in rows) else 1)
     rep = CV.Report()
-    rep.head("21 walk")
+    rep.head("walk")
     report(res, rep)
     print("\n".join(rep.lines))
     if a.json:

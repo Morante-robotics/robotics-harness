@@ -65,7 +65,7 @@ tool is named in the step's title (ACCESS "tool_en"). Needs: --print-dir (defaul
     (no axis names); without it the MARKS text is shown.
     rh kit <spec.py> <out dir> --manual --notes notes.json [--print-dir print/<robot>]
 
-Spec fields used (see `rh verify --help` and figures.py): PARTS (with "label" for hardware, e.g. "M2×6 Allen"),
+Spec fields used (see `rh rules checks` and figures.py): PARTS (with "label" for hardware, e.g. "M2×6 Allen"),
 ASSEMBLY, ACCESS, MARKS, MEASURE, LABELS["en"] (part names; without them the file names are used), PRINT_COLOUR,
 SUBASSEMBLY, WIRING (figures.py docstring).
 

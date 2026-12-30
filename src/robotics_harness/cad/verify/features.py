@@ -8,14 +8,14 @@ from manifold3d import Manifold
 
 from . import settings
 from .base import (
-    COARSE, EPS_VOL, involves, mesh_hash, name_dir, overlap, placed, poses_at, rel_key, static_parts, to_manifold,
-    wall_thickness,
+    COARSE, EPS_VOL, in_box, in_teeth, involves, mesh_hash, name_dir, overlap, placed, poses_at, rel_key, static_parts,
+    to_manifold, wall_exceptions, wall_thickness,
 )
 from .motion import DISK, NEW
 
 
 def check_integrity(spec, meshes, rep, quick, only=None):
-    rep.head("1 integrity (printed parts)")
+    rep.head("integrity")
     bed = np.array(getattr(spec, "BED", (256, 256, 256)))
     min_wall = getattr(spec, "MIN_WALL", 0.8)
     orient = getattr(spec, "PRINT_ORIENT", {})
@@ -63,7 +63,7 @@ def check_integrity(spec, meshes, rep, quick, only=None):
 
 def check_joints(spec, meshes, rep, only=None):
     joints = getattr(spec, "JOINTS", {})
-    rep.head("9 joints: every fit at least its measured clearance, at every step")
+    rep.head("joints")
     if not joints:
         rep.warn("no JOINTS in the spec: fits are not checked against the measured values (cad/fits.py)")
         return
@@ -120,7 +120,7 @@ def check_min_sections(spec, meshes, rep, only=None):
     items = getattr(spec, "SECTION_MIN", [])
     if not items:
         return
-    rep.head("9b junction sections: no thin plane through a neck")
+    rep.head("sections")
     for e in items:
         if not involves(only, e["part"]):
             continue
@@ -149,7 +149,7 @@ def check_features(spec, meshes, rep, only=None):
     ft = getattr(spec, "FEATURES", None)
     if not ft:
         return
-    rep.head("15 features: designed features present in the part's solid")
+    rep.head("features")
     for n, items in ft.items():
         if n not in meshes or not involves(only, n):
             continue
@@ -170,7 +170,7 @@ def check_seats(spec, meshes, rep, only=None):
     seats = getattr(spec, "SEATS", {})
     if not seats:
         return
-    rep.head("11 seats: does each part sit fully home?")
+    rep.head("seats")
     motion = list(getattr(spec, "MOTION", [0]))
     ms = placed(spec, meshes, motion[0])
     for name, st in seats.items():
@@ -212,7 +212,7 @@ def check_keep_in(spec, meshes, rep, only=None):
     envs = getattr(spec, "KEEP_IN", {})
     if not envs:
         return
-    rep.head("12 keep-in: does every part stay inside its envelope?")
+    rep.head("keep-in")
     motion = list(getattr(spec, "MOTION", [0]))
     pose = spec.poses(motion[0]) if hasattr(spec, "poses") else {}
     static = set(static_parts(spec))
@@ -299,7 +299,7 @@ def check_keep_in(spec, meshes, rep, only=None):
                        if len(chk) else f"{label}: every sample in an allowance")
 
 def check_marks(spec, rep, only=None):
-    rep.head("10 marks: can each part that must be lined up be lined up?")
+    rep.head("marks")
     marks = getattr(spec, "MARKS", {})
     need = {n for pair in getattr(spec, "GEARS", []) for n in pair} | \
         {n for n, p in spec.PARTS.items() if p.get("phased")}
@@ -360,7 +360,7 @@ def check_closed(spec, meshes, rep, only=None):
     cl = getattr(spec, "CLOSED", [])
     if not cl:
         return
-    rep.head("14 closed: windows that must be shut")
+    rep.head("closed")
     motion = list(getattr(spec, "MOTION", [0]))
     pose = spec.poses(motion[0]) if hasattr(spec, "poses") else {}
     for e in cl:
@@ -446,7 +446,7 @@ def check_minimums(spec, meshes, rep, only=None):
     mn = getattr(spec, "MINIMUMS", None)
     if not mn:
         return
-    rep.head("13 minimums: printable features (gear module, walls, marks)")
+    rep.head("minimums")
     parts = [n for n in mn["parts"] if n in spec.PARTS and involves(only, n)]
     for n in sorted(set(mn["parts"]) - set(spec.PARTS)):
         rep.fail(f"MINIMUMS lists {n}, which is not in PARTS")
@@ -506,7 +506,6 @@ def check_minimums(spec, meshes, rep, only=None):
                      f"< {k_min:.1f}: it cannot be read on the print")
         else:
             rep.ok(f"{n}: mark cut, {len(bodies)} bodies, each ≥ {sizes[0]:.1f} mm (≥ {k_min:.1f})")
-    exc = mn.get("except", [])
     frac_max = mn.get("wall_frac", 0.01)
     for n in parts:
         if spec.PARTS[n].get("hardware"):
@@ -514,19 +513,14 @@ def check_minimums(spec, meshes, rep, only=None):
         m = meshes[n]
         pts, t = wall_thickness(m, n=int(np.clip(m.area / 2, 2000, 20000)))
         keep = np.ones(len(pts), bool)
-        for o, ax, hw, rr in teeth_zone.get(n, []):
-            d = pts - o
-            s = d @ ax
-            keep &= ~((np.abs(s) <= hw) & (np.linalg.norm(d - np.outer(s, ax), axis=1) >= rr))
+        keep &= ~in_teeth(pts, teeth_zone.get(n, []))
         if n in cutters:
             b = cutters[n].bounds
-            keep &= ~np.all((pts >= b[0] - 0.6) & (pts <= b[1] + 0.6), axis=1)
-        for e in exc:
-            if e["part"] == n:
-                b0, b1 = np.asarray(e["box"][0], float), np.asarray(e["box"][1], float)
-                inside = np.all((pts >= b0) & (pts <= b1), axis=1)
-                rep.info(f"{n}: {inside.mean():.1%} of its surface excepted from the wall minimum: {e['why']}")
-                keep &= ~inside
+            keep &= ~in_box(pts, (b[0] - 0.6, b[1] + 0.6))
+        for e in wall_exceptions(spec, n):
+            inside = in_box(pts, e["box"])
+            rep.info(f"{n}: {inside.mean():.1%} of its surface excepted from the wall minimum: {e['why']}")
+            keep &= ~inside
         tk = t[keep]
         if not len(tk):
             rep.warn(f"{n}: every wall sample is excepted: no wall minimum checked")
@@ -557,7 +551,7 @@ def check_seat_fit(spec, meshes, rep, only=None):
     seat = getattr(spec, "SEAT", [])
     if not seat:
         return
-    rep.head("16 seat fit: fixed parts touch, they do not interpenetrate")
+    rep.head("seat")
     motion = list(getattr(spec, "MOTION", [0]))
     for e in seat:
         a, b = e["pair"]

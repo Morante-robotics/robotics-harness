@@ -660,7 +660,7 @@ def _step_panel(ax, spec, ctx, k, lang, number=True, key_ax=None, search=True, p
         way = _waypoints(st, (lift, 0.35 * lift))
     else:
         v, way = np.array([0, 0, 1.0]), [np.zeros(3)]
-    # search: pick the camera and the see-through parts by what can be seen (seconds a step: not for check 8's sheet)
+    # search: pick the camera and the see-through parts by what can be seen (seconds a step: not for check «access»'s sheet)
     view = _choose_view(spec, st, v, final, there, tri) if search else step_view(spec, st)
     seen, hides = _visible(spec, view, v, final, there, tri) if search and there else (1.0, {})
     ghost = set(_see_through(spec, st))

@@ -1,14 +1,14 @@
 # Simulation
 
 **Maturity: 🟡 one mechanism class, any part held by contact.** The harness simulates what its first project needed:
-the crank walker's walk (check 21) and behaviour scenarios for any parts (check 22); each new kind of robot adds its
+the crank walker's walk (check «walk») and behaviour scenarios for any parts (check «scenarios»); each new kind of robot adds its
 model and its gate here. **Simulation before coupons**: what a scenario can show is not printed to find out.
 
 ## What exists: the crank walker
 
 A crank walker is one motor driving a gear train, cranks on that train, and legs whose pin rides on a crank while
 the leg slides through a pivot on the body. `rh mjcf` builds its MuJoCo model from the verify spec's `WALK` block;
-`rh walk` (check 21 of `rh verify`, full runs only) lets it walk a few seconds on a table.
+`rh walk` (check «walk» of `rh verify`, full runs only) lets it walk a few seconds on a table.
 
 | WALK key | What |
 |---|---|
@@ -31,7 +31,7 @@ Worked example: [spider-bot-replica](https://github.com/Morante-robotics/spider-
 `WALK`, `sim/`), the project this gate was built for. The harness has no crank-walker example of its own yet: the
 walk gate's tests live in that repo.
 
-## Behaviour scenarios: `rh sim` (check 22)
+## Behaviour scenarios: `rh sim` (check «scenarios»)
 
 The walk holds its mechanism with ideal joints: it answers whether the robot walks, not whether each part stays where
 the design puts it. A **behaviour scenario** takes that assumption away: its free parts are bodies held only by their
@@ -86,7 +86,7 @@ failing, so it does not block the print and stays in every report. The reason is
 
 **Masses** come from `SIM["mass"]` (`{part: (grams, source)}`), else the walk's (the sliced plates, datasheets), else
 the part's volume in the project's material (steel for a bought part). **Strength under use**: the largest contact
-force at each pair is kept in `out/scenarios.json`; where it presses a part harder than check 20's assembly hand, the
+force at each pair is kept in `out/scenarios.json`; where it presses a part harder than check «strength»'s assembly hand, the
 part's `SECTION_MIN` planes are checked again at that force.
 
 Worked example: `examples/boxed-block` (the block upside down and shaken). Tests: `tests/test_scenarios.py` (a block
@@ -127,7 +127,7 @@ WALK["measured"] = {"mass_g": (312, "kitchen scale, 2026-12-22"),
 ```
 
 Each reading also gets its row in `measurements.csv`. `rh walk <spec> --compare` prints the model next to the robot
-and exits 1 when a value is more than 25 % off (`walk.TOL`); check 21 WARNs the same. A gap is a lesson for
+and exits 1 when a value is more than 25 % off (`walk.TOL`); check «walk» WARNs the same. A gap is a lesson for
 step-close: which estimate was wrong (the slicer's grams, the motor's datasheet, the friction, the train's
 efficiency), and whether it is this robot's number or a rule any project wants.
 
@@ -137,7 +137,7 @@ efficiency), and whether it is this robot's number or a rule any project wants.
 WebAssembly build, the Python pin's version): the robot walks, can be pushed with the mouse or a finger, slowed down,
 run on another floor (wood, the model's friction; glass and carpet, estimated) or motor voltage, and stopped at any of
 the 24 crank poses. Every part is its real STL; the FAIL rows of the design's `rh verify` report, and its fit
-warnings (checks 2 and 9), are numbered markers that follow their part as it walks.
+warnings (checks «motion» and «joints»), are numbered markers that follow their part as it walks.
 
 Nothing in the page belongs to one robot: the parts' names are `LABELS["en"]`, their colours `PRINT_COLOUR`, the
 shells «See inside» hides are the printed parts of `OPENINGS["parts"]`, the moving parts are `WALK`'s, the voltage is

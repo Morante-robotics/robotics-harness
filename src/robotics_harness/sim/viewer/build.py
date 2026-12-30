@@ -1,4 +1,4 @@
-"""Live viewer: the robot's MuJoCo model (the one check 21 walks, `rh mjcf`) running in the browser, every part drawn
+"""Live viewer: the robot's MuJoCo model (the one check «walk» walks, `rh mjcf`) running in the browser, every part drawn
 from its real STL and the warnings of `rh verify`'s report marked on their parts. It walks, can be pushed, slowed
 down, run on another floor or motor voltage, and stopped at any of the 24 crank poses. Needs a spec with WALK.
 
@@ -22,7 +22,7 @@ Everything the page shows comes from the spec and the profile, nothing from a pa
   forward   WALK["forward"] (default -Y, the model's frame): distance and speed count along it
   crank     qpos at every 1° of crank (rh mjcf's qpos_at), so the pose slider needs no physics; crank pose k is the
             walking-turn angle that `rh walk` calls pose k
-  warnings  the FAIL rows of the report and its WARN rows from checks 2 (motion) and 9 (joints), each anchored where
+  warnings  the FAIL rows of the report and its WARN rows from checks «motion» and «joints», each anchored where
             its two parts come closest at pose 0, in that part's body frame
   title     harness.toml [project] name
 """
@@ -43,7 +43,7 @@ from robotics_harness.core import config
 from robotics_harness.sim import mjcf as MX
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WEB_TIMESTEP = 1e-3        # s: the browser keeps up at 1 ms; check 21 uses the spec's (default 0.25 ms)
+WEB_TIMESTEP = 1e-3        # s: the browser keeps up at 1 ms; check «walk» uses the spec's (default 0.25 ms)
 SELFTEST_S = 2.0           # s of walking recorded in viewer.json for smoke.mjs to repeat in the browser engine
 MUJOCO_VERSION = "3.10.0"  # the same as the Python pin (pyproject.toml, extra «sim»)
 MUJOCO_TGZ = (f"https://registry.npmjs.org/@mujoco/mujoco/-/mujoco-{MUJOCO_VERSION}.tgz",
@@ -53,7 +53,7 @@ THREE_FILES = [("build/three.min.js", "f34446bf875b5fb0dcd93819ffe1d9e182d46634e
                ("examples/js/controls/OrbitControls.js", "b4c6e53f98538535b11fd6655627d47fb5877b3ad972568bff0a7026c4b6d5c4"),
                ("examples/js/environments/RoomEnvironment.js", "251b4e779abb5b432f99a326878fe239747c1fe55f390933085fc3deb20d2cea"),
                ("examples/js/utils/BufferGeometryUtils.js", "4067811f8e298eab9c49c981f3f3b7db322df21ad523b6b2c26488158cc0cb24")]
-FIT_CHECKS = (2, 9)        # the report's checks whose WARN rows are fit problems a builder wants to see on the part
+FIT_CHECKS = ("motion", "joints")     # the report's checks whose WARN rows are fit problems a builder wants to see on the part
 
 WEB_NOTE = """web viewer model: made by rh viewer from the published model (rh mjcf --publish). Two attributes differ, nothing
  else: timestep 1 ms and the motor's ctrlrange -1..1 (it was 0..1). ctrl = supply voltage / rated voltage; a negative
@@ -127,15 +127,15 @@ def colour(n, spec):
 # ---- the report's warnings
 def parse_report(path):
     """(head, rows): the «cad_verify:» line of an `rh verify` report and its FAIL/WARN rows as (level, check, text)."""
+    from robotics_harness.cad.verify import Report
     if not path or not os.path.exists(path):
         return "", []
     txt = open(path).read().splitlines()
     head = next((ln for ln in txt if ln.startswith("cad_verify:")), "")
     sec, raw = None, []
     for ln in txt:
-        m = re.match(r"== (\d+) ", ln)
-        if m:
-            sec = int(m.group(1))
+        if ln.startswith("== "):
+            sec = Report.section(ln)
             continue
         m = re.match(r"\s+(FAIL|WARN)\s+(.*)", ln)
         if m:

@@ -8,6 +8,17 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 ### Added
 - CI: the `retry` workflow runs again an `install` job GitHub cancelled in the queue, for want of a macOS runner.
 
+### Changed
+- One list of checks, `cad/checks.py`: the report, the runs, the names a plan may use and `rules/checks.md` come from it or
+  are tested against it (it was kept by hand in six places that no longer agreed).
+- The checks have names and eight families, no numbers (1 integrity, 2 motion, 3 gears, 4 retention, 5 assembly, 6 print,
+  7 keep-out, 8 access, 9 joints, 9b sections, 10 marks, 11 seats, 12 keep-in, 13 minimums, 14 closed, 15 features, 16 seat,
+  17 openings, 18 nozzle, 19 bed, 20 strength, 21 walk, 22 scenarios, 23 operate). Spec fields and verdicts are the same.
+- Every spec field is documented once, by family, in `rh rules checks`; `rh verify --help` fits a screen.
+
+### Fixed
+- `gears` has its own section in the report: a plan's must checked by it stayed pending, its lines sat in «motion».
+
 ## 0.11.0 · 2026-12-30
 
 A lesson from Spider-Bot's first closed robot: its switch went in well, and nobody could work it.

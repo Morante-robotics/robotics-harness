@@ -3,11 +3,11 @@
 import numpy as np
 import trimesh
 
-from .base import COARSE, involves, wall_thickness
+from .base import COARSE, in_box, involves, wall_exceptions, wall_thickness
 
 
 def check_print(spec, meshes, rep):
-    rep.head("6 print (overhangs over 45°, in print orientation)")
+    rep.head("print")
     orient = getattr(spec, "PRINT_ORIENT", {})
     for name, p in spec.PARTS.items():
         if p.get("hardware"):
@@ -30,9 +30,7 @@ def check_print(spec, meshes, rep):
         trapped = m.area_faces[idx[on_part]].sum()
         msg = f"{name}: {a:.0f} mm² of overhang needing support"
         slender = upright_slender(m)
-        for e in (getattr(spec, "MINIMUMS", None) or {}).get("except", []):      # a declared exception (MINIMUMS["except"], the part's STL frame) covers its stubs too
-            if e["part"] != name:
-                continue
+        for e in wall_exceptions(spec, name):                 # a declared thin wall covers its stubs too
             cs = np.array([[x, y, z] for x in (e["box"][0][0], e["box"][1][0]) for y in (e["box"][0][1], e["box"][1][1]) for z in (e["box"][0][2], e["box"][1][2])], float)
             if name in orient:
                 cs = (np.c_[cs, np.ones(len(cs))] @ np.asarray(orient[name]).T)[:, :3]
@@ -111,7 +109,7 @@ def check_openings(spec, meshes, rep, only=None):
     op, leds = getattr(spec, "OPENINGS", None), getattr(spec, "LED_VISIBLE", [])
     if not op and not leds:
         return
-    rep.head("17 openings: every opening has a function; LEDs are seen")
+    rep.head("openings")
     motion = list(getattr(spec, "MOTION", [0]))
     pose = spec.poses(motion[0]) if hasattr(spec, "poses") else {}
 
@@ -235,13 +233,12 @@ def check_nozzle(spec, meshes, rep, only=None):
     nzl = getattr(spec, "NOZZLE", None)
     if nzl is None:
         return
-    rep.head("18 nozzle: no region thinner than the nozzle's line")
+    rep.head("nozzle")
     import scipy.sparse as sp
     import scipy.sparse.csgraph as cg
     from scipy.spatial import cKDTree
     tmin, amax, skip, dens = nzl.get("min", 0.4), nzl.get("area", 5.0), nzl.get("skip", 0.05), nzl.get("density", 0.25)
     sp_ = dens ** 0.5
-    exc = (getattr(spec, "MINIMUMS", None) or {}).get("except", [])
     names = nzl.get("parts") or [n for n, p in spec.PARTS.items() if not p.get("hardware") and not p.get("bench")]
     for n in names:
         if n not in spec.PARTS or not involves(only, n):
@@ -249,10 +246,8 @@ def check_nozzle(spec, meshes, rep, only=None):
         m = meshes[n]
         pts, t = wall_thickness(m, n=int(np.clip(m.area / dens, 2000, 400000)))
         thin = (t >= skip) & (t < tmin)
-        for e in exc:
-            if e["part"] == n:
-                b0, b1 = np.asarray(e["box"][0], float), np.asarray(e["box"][1], float)
-                thin &= ~np.all((pts >= b0) & (pts <= b1), axis=1)
+        for e in wall_exceptions(spec, n):
+            thin &= ~in_box(pts, e["box"])
         P, tt = pts[thin], t[thin]
         bad = 0
         if len(P) >= 6:
@@ -337,7 +332,7 @@ def check_bed_chamfer(spec, meshes, rep, only=None):
         return
     size, holes = float(bc.get("size", BED_CHAMFER_SIZE)), bc.get("holes", True)
     need = size - BED_CHAMFER_Z - BED_CHAMFER_TOL
-    rep.head(f"19 bed chamfer: bed-side edges chamfered {size:g} mm against the first-layer flare ({why})")
+    rep.head("bed", f"{size:g} mm; {why}")
     orient = getattr(spec, "PRINT_ORIENT", {})
     for n in names:
         m = meshes[n].copy()

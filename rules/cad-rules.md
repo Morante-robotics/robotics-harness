@@ -30,7 +30,7 @@ failed; new ones arrive through the `harness-lesson` skill.
 - Snaps: in a prototype prefer screw, pin or slide-and-lock. Every snap goes in the spec's `STRENGTH["snaps"]` with
   the coupon of its kind; `rh strength` computes its strain, and the 2 % rule is a floor, not a proof (a slit tube
   at 1.1 % never went on).
-- The spec declares what takes force (check 20, `rh strength`): every neck and junction a hand pushes as a
+- The spec declares what takes force (check «strength», `rh strength`): every neck and junction a hand pushes as a
   `SECTION_MIN` plane, every snap, the gear train, and an `STRENGTH["fea"]` entry for a junction no formula fits.
 - Features from a decorative or scanned mesh are not joints: replace them with a designed one.
 
@@ -74,7 +74,7 @@ corners. Seats print without support inside. Locate against designed faces, not 
 
 ### 3.7 Gears
 
-- Every meshing pair in `GEARS` (check 3 turns it at its real angle over a full turn).
+- Every meshing pair in `GEARS` (check «gears» turns it at its real angle over a full turn).
 - Backlash +0.1–0.2 mm centre distance or thinned teeth; zero binds. ≥ 12 teeth without shift, module ≥ 1, print flat.
 - Spinning face next to a still printed face: ≥ 0.8 mm axial at the worst position; locate covers positively, check
   with `KEEP_OUT`.

@@ -373,20 +373,3 @@ def test_ready_for_coupons_fails_a_coupon_test_without_its_print_reason():
     p["acceptance"][-1]["why_print"] = "friction"
     items = r.ready_items(p, [], None, {}, [], {}, None, coupons=True)
     assert ("PASS", "coupon tests without a print reason (why_print): none") in items
-
-
-def test_a_plan_can_name_every_check_rh_verify_runs():
-    """2026-12-28, Spider-Bot: features, closed, seat and openings could not be named, so five musts went to the
-    image judge, who cannot see them, and stayed unverified. The names are the ones the gates' json carries."""
-    import glob
-    import os
-    import re
-    from robotics_harness.cad.verify import Report
-    src = os.path.dirname(os.path.dirname(os.path.abspath(r.__file__)))
-    heads = [h for f in glob.glob(os.path.join(src, "**", "*.py"), recursive=True)
-             for h in re.findall(r'rep\.head\(f?"([^"]+)"', open(f, encoding="utf-8").read())]
-    rep = Report()
-    for h in heads:
-        rep.head(h)
-    names = {k for k in rep.to_dict()["checks"] if not re.match(r"\d", k)}
-    assert len(names) > 18 and names <= set(r.VERIFY_CHECKS), names - set(r.VERIFY_CHECKS)

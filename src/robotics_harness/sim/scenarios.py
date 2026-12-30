@@ -1,8 +1,8 @@
-"""Behaviour scenarios (check 22, `rh sim`): what parts do under the loads of use, in MuJoCo, held by contact only.
+"""Behaviour scenarios (check «scenarios», `rh sim`): what parts do under the loads of use, in MuJoCo, held by contact only.
 
     rh sim cad/robot/verify.py [--only <scenario>] [--json out.json]
 
-The walk gate (check 21) holds the mechanism with ideal joints: it can say whether the robot walks, not whether a
+The walk gate (check «walk») holds the mechanism with ideal joints: it can say whether the robot walks, not whether a
 part stays where the design puts it. A scenario takes that assumption away. Its free parts are bodies held only by
 their contacts with the parts around them (convex hulls of the real STLs, `sim/mjcf.py` `hulls`), and the scenario
 loads them as use does: gravity in any direction (on its side, upside down), a push at a point, the shaking of the
@@ -722,7 +722,7 @@ def report(spec, results, rep):
 
 
 def section_loads(spec, meshes, results, rep):
-    """Strength under use: where a scenario pressed a part harder than the assembly hand (check 20's HAND), its
+    """Strength under use: where a scenario pressed a part harder than the assembly hand (check «strength»'s HAND), its
     SECTION_MIN planes are checked again at that contact force, at the hand's lever."""
     from robotics_harness.cad import strength as ST
     secs = getattr(spec, "SECTION_MIN", [])
@@ -745,10 +745,10 @@ def section_loads(spec, meshes, results, rep):
 
 
 def check(spec, meshes, rep, only=None, spec_dir="."):
-    """cad_verify check 22: only for a spec with SIM."""
+    """cad_verify check «scenarios»: only for a spec with SIM."""
     if not hasattr(spec, "SIM"):
         return
-    rep.head("22 scenarios: behaviour in MuJoCo, held by contact only (`sim/scenarios.py`)")
+    rep.head("scenarios")
     errs = validate(spec.SIM, spec.PARTS, getattr(spec, "WALK", None))
     for e in errs:
         rep.fail(e)
@@ -782,7 +782,7 @@ def main():
     d = os.path.dirname(os.path.abspath(a.spec))
     rep = CV.Report()
     only = a.only.split(",") if a.only else None
-    rep.head("22 scenarios")
+    rep.head("scenarios")
     errs = validate(spec.SIM, spec.PARTS, getattr(spec, "WALK", None))
     for e in errs:
         rep.fail(e)

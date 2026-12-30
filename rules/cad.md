@@ -95,7 +95,7 @@ a small coupon with steps of its clearance or size, on one plate.
 | Self-tapping M3 pilot | Ø2.4 / 2.6 / 2.8 | `cots/m3.py` `PILOT_D` |
 | Block in a window | 0.3 / 0.4 / 0.5 mm a side | `fits.WINDOW` |
 | Two fixed parts side by side | 0.05 / 0.10 / 0.15 | `fits.NEIGHBOUR` |
-| Snap (finger or slit tube) | interference 0.05 / 0.10 / 0.15 | `fits.SNAP_CAL` (strength check 20) |
+| Snap (finger or slit tube) | interference 0.05 / 0.10 / 0.15 | `fits.SNAP_CAL` (check «strength») |
 | Gear pair, module 1, in a pocket | tip room 0.25 / 0.40 / 0.50 | `fits.GEAR_TIP`, `fits.GEAR_BACKLASH`, `dfm.MODULE_MIN` |
 | Loaded wall | 1.2 / 1.6 / 2.0 mm | `fits.WALL_MIN` |
 | Engraved marks and digits | 0.4 / 0.6 mm deep, 2 / 3 mm high | `dfm.MARK_MIN` |
@@ -159,7 +159,7 @@ first layer's flare that jams gears and journals. Check 19 «bed chamfer» fails
 
 ## Strength: `rh strength`
 
-What breaks, checked before printing (check 20 «strength»; `rh strength <spec> --fea` alone). Fast formulas first:
+What breaks, checked before printing (check «strength»; `rh strength <spec> --fea` alone). Fast formulas first:
 each snap's bending strain against the coupon that calibrates its kind (`SNAP_CAL` in the project's `cad/fits.py`; a
 kind with no coupon is held to the 2 % rule and warned), Lewis bending of every gear tooth at the motor's stall, and
 a hand (`strength.HAND`, 10 N at 5 mm) on every `SECTION_MIN` plane. Then linear FEA (scikit-fem + gmsh, P1
@@ -171,7 +171,7 @@ declares it in `STRENGTH = {"snaps", "gears", "hand", "orient", "fea"}`.
 
 ## Simulation: `rh walk`
 
-Whether the whole robot walks, checked before printing (check 21 «walk», full check only; `rh walk <spec>` alone):
+Whether the whole robot walks, checked before printing (check «walk», full check only; `rh walk <spec>` alone):
 MuJoCo walks the model of `rh mjcf` for a few seconds on a table. Today it covers one mechanism class, the **crank
 walker** (one motor, a gear train, cranks, legs on crank pins); the spec declares it in `WALK`. `rh viewer` runs
 the same model live in the browser, the check's warnings marked on their parts. More in

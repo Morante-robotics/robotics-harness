@@ -31,7 +31,7 @@ run a command you expect to take over ~60 s inside the loop of fixes.
   function (what worked carries over).
 - The method, only the section a decision needs: `uv run rh rules cad` (rounds, coupons, bought parts, DFM, strength,
   fast builds), `uv run rh rules checks` (the checks, spec fields, runs), `uv run rh rules cad-rules --section 3.1`
-  and its neighbours (the design rules). Spec format: `uv run rh verify --help`.
+  and its neighbours (the design rules).
 - Long files at the section you need (`grep -n`, then `Read` with offset); a verify report by `grep` for one part.
 
 ## Ground rules
@@ -95,12 +95,11 @@ polish, and the refine rounds make exactly that. Coupons are listed in the plan,
 ## 4. Verify before returning
 
 1. **Build** every part; STEP and STL exist and match.
-2. **Spec** `verify.py` (`uv run rh verify --help`): every part (hardware as `rod(...)` at its real place), one
-   `fixed`, motion every ≤ 10° over a full turn, and every field the design needs: `GEARS`, `RETAIN` (every
-   non-ground part), `ASSEMBLY` (every part and fastener, in order), `ACCESS` (a `tool(...)` per fastener),
-   `OPERATE` (the finger, from outside, on each switch, button or port),
-   `PRINT_ORIENT`, `SECTIONS` through every joint, `KEEP_OUT`, `JOINTS`, `MARKS`, hardware `label`s («M3 × 12 socket
-   head»), `LABELS = {"en": {...}}` for every part, `MEASURE` (what the owner checks with the caliper).
+2. **Spec** `verify.py`: every part (hardware as `rod(...)` at its real place), one `fixed`, motion every ≤ 10° over a
+   full turn. Then go through the eight families of `uv run rh rules checks` and declare every field whose question
+   this design raises: every non-ground part held, every part and fastener in the assembly with its tool, every joint
+   with its fit. For the kit: hardware `label`s («M3 × 12 socket head»), `LABELS = {"en": {...}}` for every part,
+   `SECTIONS` through every joint, `MEASURE` (what the owner checks with the caliper).
    `ALLOWED_CONTACT` and `PAIR_GAP` only for designed contacts, with the reason.
 3. **Run** as `uv run rh rules checks --section Runs` says; the full run once at the end with `--out
    <design>/verify-result.txt --render <design>/images/verify`.

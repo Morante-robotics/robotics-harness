@@ -150,7 +150,7 @@ def nail_and_fingertip(x=2.6):
 
 
 def test_switch_nobody_can_work_from_outside_fails():
-    # Spider-Bot, 2026-12-30: the switch went in well from inside (check 8 ok), and its lever sat in a slot no finger
+    # Spider-Bot, 2026-12-30: the switch went in well from inside (check «access» ok), and its lever sat in a slot no finger
     # entered: the owner scraped the hole by hand
     slot = switch_spec(False, [cv.tool("finger", [2.6, 19.2, 0], [0, 1, 0], d=2.5, reach=25)])
     assert run(cv.check_access, slot).fails == 0
@@ -515,21 +515,19 @@ def test_pair_close_last_time_is_scanned_step_by_step(tmp_path):
     assert "0 close last time" in txt and "arm × post" not in txt, txt
 
 
-def test_smoke_skips_assembly_access_and_print():
+def test_each_run_takes_the_checks_its_level_says(monkeypatch):
+    import robotics_harness.cad.verify.run as cv_run
     calls = []
-    names = ("check_integrity", "check_motion", "check_retention", "check_assembly", "check_print", "check_keep_out",
-             "check_access", "check_joints", "check_seats", "check_keep_in", "check_marks")
-    import robotics_harness.cad.verify.run as cv_run      # run_checks looks the checks up in its own module
-    saved = {n: getattr(cv_run, n) for n in names}
-    try:
-        for n in names:
-            setattr(cv_run, n, lambda *a, _n=n, **k: calls.append(_n))
-        cv.run_checks(None, None, None, SimpleNamespace(quick=True, smoke=True), None)
-    finally:
-        for n, f in saved.items():
-            setattr(cv_run, n, f)
-    assert not {"check_assembly", "check_print", "check_access"} & set(calls)
-    assert "check_motion" in calls
+    monkeypatch.setattr(cv_run, "check_function", lambda c: lambda rep: calls.append(c.name))
+
+    def ran(**k):
+        calls.clear()
+        cv.run_checks(None, None, None, SimpleNamespace(**{"quick": False, "smoke": False, **k}), None)
+        return set(calls)
+    monkeypatch.setattr(cv_run.settings, "JOBS", 1)
+    full, quick, smoke = ran(), ran(quick=True), ran(quick=True, smoke=True)
+    assert full - quick == {"walk", "scenarios"} and quick - smoke == {"assembly", "access", "print"}
+    assert "motion" in smoke
 
 
 def test_keep_in_distances_come_from_the_disk_cache(tmp_path, monkeypatch):
