@@ -115,3 +115,24 @@ def test_the_weighed_mass_scales_every_part():
     assert md.mass_computed_g == pytest.approx(100.0)
     assert sum(g for _, g, _ in md.masses) == pytest.approx(150.0)
     assert all("robot weighed 150 g: kitchen scale" in src for _, _, src in md.masses)
+
+
+def test_needle_triangles_never_reach_coacd(monkeypatch):
+    """2026-12-30, Spider-Bot with manifold3d 4.0: a cut left triangles with no height, CoACD aborted the process and
+    `rh verify` ended with no report."""
+    import coacd
+    box = trimesh.creation.box
+    cross = trimesh.boolean.union([box((20, 20, 2)), box((2, 20, 20))], engine="manifold")
+    a, b = (int(x) for x in cross.faces[0][:2])
+    n = len(cross.vertices)                                   # a corner 1e-8 mm along the edge a-b: two needles at a
+    v = np.vstack([cross.vertices, cross.vertices[a] + (cross.vertices[b] - cross.vertices[a]) * 1e-9])
+    f = []
+    for t in cross.faces.tolist():
+        f += [[n if x == b else x for x in t], [n if x == a else x for x in t]] if a in t and b in t else [t]
+    bad = trimesh.Trimesh(v, f, process=False)
+    assert bad.is_volume and np.degrees(bad.face_angles.min()) < 1e-6
+    got = []
+    monkeypatch.setattr(coacd, "run_coacd", lambda m, **k: got.append(m) or [(m.vertices, m.indices)])
+    mjcf.hulls("part", bad)
+    clean = trimesh.Trimesh(got[0].vertices, got[0].indices, process=False)
+    assert clean.is_volume and np.degrees(clean.face_angles.min()) > 0.1 and abs(clean.volume - cross.volume) < 0.01

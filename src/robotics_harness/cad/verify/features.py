@@ -21,6 +21,7 @@ def check_integrity(spec, meshes, rep, quick, only=None):
     orient = getattr(spec, "PRINT_ORIENT", {})
     mn = getattr(spec, "MINIMUMS", None) or {}
     stricter = set(mn.get("parts", [])) if mn.get("wall", 2.0) >= min_wall else set()    # «minimums» measures these walls
+    excepted = []                       # (share, part, thinnest): thin where «minimums» is told not to look, one WARN for all
     for name, p in spec.PARTS.items():
         if p.get("hardware") or not involves(only, name):
             continue
@@ -50,18 +51,27 @@ def check_integrity(spec, meshes, rep, quick, only=None):
             rep.fail(f"{name}: " + "; ".join(bad))
             continue
         msg = f"{name}: closed solid, {m.volume:.0f} mm³, {' × '.join(f'{s:.1f}' for s in size)} mm"
-        if quick or name in stricter:
-            rep.ok(msg + ("" if quick else "; walls: see minimums"))
+        if quick:
+            rep.ok(msg)
             continue
         pts, t = wall_thickness(m)
         thin = (t < min_wall) & ~in_teeth(pts, gear_teeth(spec, meshes, name))
+        if name in stricter:
+            thin &= np.any([in_box(pts, e["box"]) for e in wall_exceptions(spec, name)] or [np.zeros(len(pts), bool)], axis=0)
         frac = thin.mean()
-        if frac > 0.005:
+        if name in stricter:
+            rep.ok(f"{msg}; walls: see minimums")
+            if frac > 0.005:
+                excepted.append((frac, name, t[thin].min()))
+        elif frac > 0.005:
             where = pts[thin][:3].round(1).tolist()
             rep.warn(f"{msg}; {frac:.1%} of the surface is thinner than {min_wall} mm "
                      f"(thinnest {t.min():.2f} mm, e.g. at {where})")
         else:
             rep.ok(f"{msg}; walls ≥ {min_wall} mm")
+    if excepted:
+        rep.warn(f"walls under {min_wall} mm where MINIMUMS[\"except\"] lets them be thinner than its own minimum: "
+                 + ", ".join(f"{n} {f:.1%} of its surface (thinnest {w:.2f})" for f, n, w in sorted(excepted, reverse=True)))
 
 def check_joints(spec, meshes, rep, only=None):
     joints = getattr(spec, "JOINTS", {})

@@ -250,6 +250,8 @@ def test_integrity_leaves_teeth_and_walls_measured_by_minimums_alone():
     assert len(warns(GEAR_GEOM=[])) == 2                                     # nothing says it is a gear
     mn = {"parts": ["plate"], "wall": 2.0}
     assert not warns(MINIMUMS=mn) and len(warns(MINIMUMS={**mn, "wall": 0.5})) == 1     # a laxer minimum does not count
+    free = {**mn, "except": [{"part": "plate", "box": ((-99,) * 3, (99,) * 3), "why": "looks"}]}
+    assert len(warns(MINIMUMS=free)) == 1 and "except" in warns(MINIMUMS=free)[0]      # 2.0 is waived there, 0.8 is not
     assert run(cv.check_minimums, SimpleNamespace(**{**vars(s), "MINIMUMS": mn, "MARK_GEOM": {}, "GEARS": []})).fails
 
 

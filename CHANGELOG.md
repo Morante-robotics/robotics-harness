@@ -25,7 +25,8 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
   template too. Every library installs on Intel and Apple Macs and on Linux (`required-environments`), so MuJoCo stays at
   3.10 and CoACD at 1.0.7, the last ones for Intel Macs; build123d waits at 0.13 for the next bd-warehouse.
 - Fewer warnings, none turned from a FAIL: `integrity` leaves gear teeth and the walls «minimums» measures to their own
-  check; thin uprights and support on the part itself take one line a part, with every upright named up to six.
+  check (where «minimums» is told not to look, `MIN_WALL` still counts, in one line for all parts); a part's thin uprights
+  take one line, up to six named; support on the parts themselves, one line for all.
 - A lesson first widens the check that should have seen it, and reaches the harness when seen twice or when it spoiled a
   print; at most one release per closed step (`CONTRIBUTING.md`, harness-lesson, step-close).
 - Step kits (coupons, tests) live in the private folder until their entry is written; the repo keeps the assembly manual only.
@@ -37,6 +38,8 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 - Thin uprights were not checked on a part with no overhang, and only the first three were named.
 - On macOS the second process of `rh verify` could crash in the system's maths library and the report said FAIL: its checks
   now run in the first one.
+- `rh verify` and `rh sim` could end with no report: CoACD aborts on the needle-thin triangles a cut leaves (manifold3d 4.0
+  made one in Spider-Bot's leg). They are merged away first, moving nothing over 0.001 mm.
 - `usage_report.py` finds the sessions opened from a parent folder: it goes by the folder each message ran in.
 - `gears` has its own section in the report: a plan's must checked by it stayed pending, its lines sat in «motion».
 
