@@ -20,6 +20,7 @@ its build-log entry exists; writing it empties both.
 
 Both also WARN, without failing, when a datasheet's §0 «Decided, not planned yet» holds more than SECTION0_MAX entries:
 it holds only the owner's decisions no plan carries yet (skill step-close, step 2), not a journal.
+So does a build-log entry over ENTRY_MAX words (rules/style.md «Length»).
 
 Standard library only: CI runs it without installing the CAD libraries.
 """
@@ -164,6 +165,27 @@ def journals(root=ROOT):
     return out
 
 
+ENTRY_MAX = 900          # words a reader sees in one build-log entry (rules/style.md «Length»)
+UNSEEN = re.compile(r"<!--.*?-->|```.*?```|<details>.*?</details>|<[^>]+>|(?<=\])\([^)]*\)|https?://\S+", re.S)
+
+
+def long_entries(root=ROOT):
+    """[(build-log file, entry, words)] of every `### ` entry over ENTRY_MAX words. Tags, link targets, code and folded
+    details do not count."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(root, "build-log", "*.md"))):
+        if path.endswith("STYLE.md"):
+            continue
+        with open(path, encoding="utf-8") as f:
+            text = UNSEEN.sub(" ", f.read())
+        for part in re.split(r"^(?=#{1,3} )", text, flags=re.M):
+            title, _, body = part.partition("\n")
+            n = len(re.findall(r"\w[^\s|]*", body))
+            if title.startswith("### ") and n > ENTRY_MAX:
+                out.append((os.path.relpath(path, root).replace(os.sep, "/"), title[4:].strip(), n))
+    return out
+
+
 def check(root=ROOT, inbox=None):
     bad = 0
     for name, t in TARGETS.items():
@@ -184,6 +206,8 @@ def check(root=ROOT, inbox=None):
     for path, n in journals(root):                      # a WARN: it does not fail the check, the gate or CI
         print(f"WARN  {path} §0 holds {n} entries (> {SECTION0_MAX}): only the owner's decisions no plan carries yet; "
               "what is planned or done goes to the plan, the datasheet's status or the build log (step-close, step 2)")
+    for path, title, n in long_entries(root):           # a WARN too
+        print(f"WARN  {path} «{title}» is {n} words long (> {ENTRY_MAX}): prune it (rh rules style --section Length)")
     return bad
 
 

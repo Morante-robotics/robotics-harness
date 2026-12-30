@@ -81,3 +81,22 @@ def test_a_datasheet_section0_grown_into_a_journal_warns(tmp_path, monkeypatch, 
     assert fresh.journals(str(tmp_path)) == [("cad/arm/datasheet.md", 21)]
     sheet.write_text(_datasheet("").replace("## Status", f"## 1. Notes\n\n{notes}\n## Status"))
     assert fresh.journals(str(tmp_path)) == []
+
+
+def test_a_build_log_entry_that_grew_too_long_warns(tmp_path, monkeypatch, capsys):
+    """Spider-Bot, 2026-12-30: a file of the build log had grown to 6,500 words and nothing said so. Only what a reader
+    sees counts: not link targets, tags, code or folded details."""
+    monkeypatch.setattr(fresh, "TARGETS", {})
+    log = tmp_path / "build-log"
+    log.mkdir()
+    unseen = ("<details><summary>Data</summary>\n\n" + "row " * 500 + "\n</details>\n```\n" + "cmd " * 500 + "\n```\n"
+              + '<img src="a.jpg" alt="' + "alt " * 500 + '">\n')
+    entry = log / "2-arm.md"
+    entry.write_text("# Arm\n\n## Arm\n\n" + "story " * 1000 + "\n\n### Short\n\n" + "word " * 900 + unseen
+                     + "\n### Long\n\n#### Steps\n\n" + "word " * 901)
+    (log / "STYLE.md").write_text("### Own style\n\n" + "word " * 1000)
+    assert fresh.long_entries(str(tmp_path)) == [("build-log/2-arm.md", "Long", 902)]      # «Steps» is a word too
+    assert fresh.check(str(tmp_path)) == 0                                                 # it does not fail
+    assert "WARN  build-log/2-arm.md «Long» is 902 words long (> 900)" in capsys.readouterr().out
+    entry.write_text("### Long\n\n" + "word " * 300)
+    assert fresh.long_entries(str(tmp_path)) == []

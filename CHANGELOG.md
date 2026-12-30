@@ -7,6 +7,10 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 
 ### Added
 - CI: the `retry` workflow runs again an `install` job GitHub cancelled in the queue, for want of a macOS runner.
+- `rh fresh check` WARNs, without failing, when a build-log entry is over 900 words: Spider-Bot's final-assembly log had
+  grown to 6,500 words, a quarter of them about versions of the harness.
+- `rh rules style` «Length»: an entry is about the robot (tool versions get none), how long each text is, and what to drop
+  when an entry closes; `step-close` prunes the entry it closes.
 - CI: the `versions` workflow. A release pull request is red while a library or an action has a newer version that fits; its
   button puts them up on a branch, with the tests and a pull request. Dependabot does it for the repo's own actions.
 - Tests cap the number of checks and the size of each `rules/` page, as they did the prompts': raising a cap needs its reason here.
