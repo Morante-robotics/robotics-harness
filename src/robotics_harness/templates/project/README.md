@@ -19,7 +19,7 @@ One paragraph: what this robot is, what it does, and a picture of the goal.
 |---|---|
 | [`cad/`](cad/) | every printed part as code, its checks and plans |
 | [`print/`](print/) | print plates (.3mf) that were printed |
-| [`kits/`](kits/) | workshop kits and the assembly manual |
+| [`kits/`](kits/) | the assembly manual |
 | [`sim/`](sim/) | simulation models and notes |
 | [`build-log/`](build-log/) | the build log's topics |
 

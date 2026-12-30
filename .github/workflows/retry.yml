@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4        # the default branch's script, never the run's code
+      - uses: actions/checkout@v7        # the default branch's script, never the run's code
       - run: .github/retry_unstarted.sh "$RUN_ID"
         env:
           GH_TOKEN: ${{ github.token }}

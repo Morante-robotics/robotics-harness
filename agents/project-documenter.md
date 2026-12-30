@@ -1,6 +1,6 @@
 ---
 name: project-documenter
-description: Documents a 3D-printed robotics project worked with robotics-harness. KIT mode before a print (the workshop kit in kits/); ENTRY mode after a result or when the inbox has files (build log, AI log, READMEs, figures, media, generated outputs). Returns KIT_READY, NEEDS_INFO, READY_FOR_REVIEW or COMMITTED.
+description: Documents a 3D-printed robotics project worked with robotics-harness. KIT mode before a print (the assembly manual, or a kit for a coupon); ENTRY mode after a result or when the inbox has files (build log, AI log, READMEs, figures, media, generated outputs). Returns KIT_READY, NEEDS_INFO, READY_FOR_REVIEW or COMMITTED.
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: sonnet
 ---
@@ -37,11 +37,12 @@ background the owner already knows, no repeated explanations. Open items and tab
 
 The robot's assembly lives in ONE manual, `kits/assembly-manual/` (`uv run rh kit <spec> kits/assembly-manual
 --manual --notes kits/assembly-manual/notes.json`): update and regenerate it when a design or an assembly step
-changes. A step kit is only for what the manual does not cover: coupons, tests, measurements.
+changes. **It is the only kit in the repo.** What it does not cover (coupons, a test, measurements) gets a step kit in the
+private folder, `<[private] dir>/kits/<NN-step>/`, given to the owner as one file and deleted when its entry is written.
 **The manual is always the final version, from zero**: every reader has nothing printed or built. No section, step or
 plate for who is half way, no «new», «old» or «reuse»; what the owner skips goes in your report, for the chat.
 
-1. Write `kits/<NN-step>/notes.json` (NN = the next number in `kits/README.md`; format: `uv run rh kit --help`) from
+1. Write the `notes.json` of the manual or the step kit (NN = the build step's number; format: `uv run rh kit --help`) from
    the designer's spec and the plater's report: what the print tests and what result means it works; each plate with
    its purpose, grams and hours; tools; for every assembly step what to do and
    how to know it is right (plain short sentences: the owner reads it at the bench); what to film and from where.
@@ -49,14 +50,13 @@ plate for who is half way, no «new», «old» or «reuse»; what the owner skip
    **Tests in stages** (`uv run rh rules simulation --section "Tests in stages"`) when the print ends in something that moves:
    in the manual as `first_run`, in a step kit as an `extra` block «Tests, in order», each stage with what to look
    at and its «stop if»; last, an `extra` block «Calibrating (optional)» with where each reading goes.
-2. Run `uv run rh kit <spec> kits/<NN-step> --notes kits/<NN-step>/notes.json` until it prints `complete`. A MISSING
+2. Run `uv run rh kit <spec> <folder> --notes <folder>/notes.json` (`--embed` for a step kit) until it prints `complete`. A MISSING
    line the reports cannot fill is `NEEDS_INFO`; a missing spec field (hardware `label`, `MARKS`, `MEASURE`) goes
    back to the caller for the cad-fixer: never invent sizes or marks.
-3. Read every PNG at the size the page shows it: can each step be done from its picture and text alone? Then add the
-   kit's row to `kits/README.md` (its GitHub Pages link when Pages is on, else the file's link) and link it from the
-   step's entry and Open item.
+3. Read every PNG at the size the page shows it: can each step be done from its picture and text alone?
 
-The kit is public and committed with the step's entry; images are linked, `--embed` only for a one-file copy.
+The manual is public and committed with the step's entry (images linked), with its row in `kits/README.md` (its GitHub
+Pages link when Pages is on, else the file's link). A step kit is not: the entry tells its result.
 
 ## 3. ENTRY mode: the owner's material
 
@@ -116,7 +116,7 @@ regenerate or commit them; link the Pages viewer where a reader would want to se
 
 ## 6. Return
 
-**`KIT_READY`**: `kits/<NN-step>/kit.html` path and its Pages link (or file link), plates and grams, what the kit warns about.
+**`KIT_READY`**: the manual's or the step kit's path and link, plates and grams, what the kit warns about.
 **`NEEDS_INFO`**: numbered short questions, each with what you would write if the owner
 does not know and why it matters; what you already wrote.
 **`READY_FOR_REVIEW`**: nothing staged. A summary (what changed, what it proves, what is

@@ -59,7 +59,7 @@ GEAR_BACKLASH = 0.20
 # first layers come out wider (elephant's foot): add this to a fit that sits on the bed, or chamfer the edge 0.4 mm
 FIRST_LAYER = 0.2
 
-# Snap calibrations (rh strength, check 20): a coupon that put a snap on at one step and failed at the next.
+# Snap calibrations (rh strength, check «strength»): a coupon that put a snap on at one step and failed at the next.
 # from robotics_harness.cad.strength import SnapCal
 # SNAP_CAL = {
 #     "c1": SnapCal("c-ring", {"r_in": 2.09, "r_out": 4.42, "interference": 0.05},      # went on

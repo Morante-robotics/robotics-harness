@@ -7,7 +7,7 @@ import numpy as np
 import trimesh
 from manifold3d import Manifold, Mesh
 
-
+from robotics_harness.cad import checks
 
 EPS_VOL = 1e-3          # mm³: anything below is numerical noise
 
@@ -89,8 +89,9 @@ class Report:
     def __init__(self):
         self.lines, self.fails, self.warns, self.partial = [], 0, 0, False
 
-    def head(self, s):
-        self.lines += ["", f"== {s}"]
+    def head(self, name, note=""):
+        """Start a check's section: its name in `cad/checks.py` (any other title is written as it is)."""
+        self.lines += ["", f"== {checks.heading(name, note) if name in checks.BY_NAME else name}"]
 
     def ok(self, s):
         self.lines.append(f"  ok    {s}")
@@ -111,13 +112,17 @@ class Report:
             ("PARTIAL PASS" if not self.fails else "PARTIAL FAIL")
         return "\n".join([f"cad_verify: {verdict} ({self.fails} failures, {self.warns} warnings)"] + self.lines) + "\n"
 
+    @staticmethod
+    def section(line):
+        """The check a «== ...» line starts: its name, without the number reports before 0.12.0 carried."""
+        return re.sub(r"^\d+b?\s+", "", re.split(r"[:(]", line[3:])[0].strip()).split()[0]
+
     def to_dict(self):
         """The report as data, for `cad/rounds.py`: the verdict, and per check its ok / WARN / FAIL counts and lines."""
-        checks, sec = {}, None
+        found, sec = {}, None
         for ln in self.lines:
             if ln.startswith("== "):
-                sec = checks.setdefault(re.sub(r"^\d+\s+", "", re.split(r"[:(]", ln[3:])[0].strip()).split()[0],  # plan key
-                                        {"ok": 0, "warn": 0, "fail": 0, "fails": [], "warns": []})
+                sec = found.setdefault(self.section(ln), {"ok": 0, "warn": 0, "fail": 0, "fails": [], "warns": []})
             elif sec is not None:
                 if ln.startswith("  ok "):
                     sec["ok"] += 1
@@ -129,7 +134,7 @@ class Report:
                     sec["fails"].append(ln.strip()[6:])
         verdict = self.text().splitlines()[0].split(": ", 1)[1].split(" (")[0]
         return {"verdict": verdict, "partial": self.partial, "fails": self.fails, "warns": self.warns,
-                "checks": checks, "fail_lines": [ln.strip()[6:] for ln in self.lines if ln.startswith("  FAIL")],
+                "checks": found, "fail_lines": [ln.strip()[6:] for ln in self.lines if ln.startswith("  FAIL")],
                 "warn_lines": [ln.strip()[6:] for ln in self.lines if ln.startswith("  WARN")]}
 
     def summary(self, full_path, n_gaps=5, width=300):
@@ -172,6 +177,24 @@ def wall_thickness(mesh, n=3000):
     t = np.full(len(pts), np.inf)
     t[idx] = np.linalg.norm(locs - origins[idx], axis=1)
     return pts, t
+
+def in_box(pts, box):
+    """Which points lie in a box ((x0, y0, z0), (x1, y1, z1))."""
+    b0, b1 = np.asarray(box[0], float), np.asarray(box[1], float)
+    return np.all((pts >= b0) & (pts <= b1), axis=1)
+
+def wall_exceptions(spec, part):
+    """The MINIMUMS["except"] entries of a part: where a thin wall is meant (a snap finger), in the part's STL frame."""
+    return [e for e in (getattr(spec, "MINIMUMS", None) or {}).get("except", []) if e["part"] == part]
+
+def in_teeth(pts, zones):
+    """Which points lie on a gear's teeth: zones is [(origin, axis, half width, root radius)]."""
+    hit = np.zeros(len(pts), bool)
+    for o, ax, hw, rr in zones:
+        d = pts - o
+        s = d @ ax
+        hit |= (np.abs(s) <= hw) & (np.linalg.norm(d - np.outer(s, ax), axis=1) >= rr)
+    return hit
 
 _BASE = {}      # id(mesh) -> (mesh, its manifold): each mesh becomes a manifold once per run, not once a step
 

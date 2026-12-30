@@ -1,4 +1,4 @@
-"""Behaviour scenarios (check 22, sim/scenarios.py): a part held by contact only, loaded as use loads it. Each case is
+"""Behaviour scenarios (check «scenarios», sim/scenarios.py): a part held by contact only, loaded as use loads it. Each case is
 a question a coupon used to answer (2026-12-16 to 20: coupons c14, c15 and g5 asked whether the body stays on the
 base and whether a leg spins), with the design that fails it and the one that passes."""
 import types
@@ -309,3 +309,85 @@ def test_a_designed_interference_is_fastened_not_a_preload():
     assert "fastened as designed" in rep.text()
     rep, r = go({})                                               # undeclared: the block falls off its plate
     assert rep.fails >= 1 and r["fastened"] == []
+
+
+# ---------------------------------------------------------------- reuse of an identical simulation
+
+@pytest.fixture
+def project(tmp_path, monkeypatch):
+    """A project with one design, and `S.run` counted instead of simulated."""
+    from robotics_harness.cad import verify as cv
+    d = tmp_path / "cad" / "arm"
+    d.mkdir(parents=True)
+    (tmp_path / "cad" / "fits.py").write_text("TURN = 0.25\n")
+    (d / "build.py").write_text("L = 10\n")
+    ran = []
+
+    def fake(spec, meshes, only=None, cache=None):
+        sc = spec.SIM["scenarios"][0]
+        ran.append(sc["name"])
+        extra = {"not_evaluated": {"too_slow": "x", "budget_s": 1}} if sc["name"] == "slow" else {}
+        return [{"name": sc["name"], "why": "", "kind": "hold", "limit": sc["limit"], "tol_mm": 0.2, "wall_s": 500.0,
+                 "seat": {"block": (0, 0)}, "loaded": {"block": (0, 0)}, **extra}]
+    monkeypatch.setattr(S, "run", fake)
+
+    def spec(**sim):
+        sc = {"name": "t", "free": ["block"], "limit": {"move_mm": 0.5, "turn_deg": 3}, **sim.pop("sc", {})}
+        return types.SimpleNamespace(PARTS=cup(), SIM={"scenarios": [sc], **sim}, MOTION=[0])
+
+    def verify(sp, meshes=None, keep=True):
+        """One `rh verify` run: the cache read, the check, the cache written. Returns (scenarios simulated, report)."""
+        meshes = meshes or {n: p["mesh"] for n, p in sp.PARTS.items()}
+        ran.clear()
+        cv.DISK.clear(), cv.NEW.clear()
+        f = cv.load_cache(str(d / "verify.py"), meshes) if keep else None
+        rep = Report()
+        S.check(sp, meshes, rep, spec_dir=str(d))
+        if f:
+            cv.save_cache(f)
+        return len(ran), rep.text()
+    yield types.SimpleNamespace(dir=d, spec=spec, verify=verify)
+    cv.DISK.clear(), cv.NEW.clear()
+
+
+def test_an_identical_simulation_is_reused_and_says_so(project):
+    """Spider-Bot, 2026-12-30: 19 of the full check's 26 minutes simulated the same legs again, nothing changed."""
+    assert project.verify(project.spec())[0] == 1
+    n, text = project.verify(project.spec())
+    assert n == 0 and "reused, nothing it depends on changed; simulated 20" in text and "block stays within" in text
+    assert project.verify(project.spec(), keep=False)[0] == 1          # --no-cache simulates again
+
+
+@pytest.mark.parametrize("change", ["part", "sim", "limit", "code", "shared", "walk", "plate", "simulator"])
+def test_any_change_simulates_again(project, change, monkeypatch):
+    sp = project.spec()
+    if change == "plate":                                 # the parts' masses are read from it
+        plate = project.dir / "plate.3mf"
+        plate.write_text("0.2 mm")
+        sp.WALK = {"sliced": [str(plate)]}
+    project.verify(sp)
+    assert project.verify(sp)[0] == 0
+    if change == "part":
+        sp.PARTS["cup"]["mesh"].apply_translation([0.01, 0, 0])
+    elif change == "sim":
+        sp = project.spec(friction=0.2)
+    elif change == "limit":
+        sp = project.spec(sc={"limit": {"move_mm": 0.4, "turn_deg": 3}})
+    elif change == "code":
+        (project.dir / "build.py").write_text("L = 11\n")
+    elif change == "shared":
+        (project.dir.parent / "fits.py").write_text("TURN = 0.30\n")
+    elif change == "walk":
+        sp.WALK = {"motor": {"stall": 30.0}}
+    elif change == "plate":
+        plate.write_text("0.28 mm")
+    else:
+        import importlib.metadata as im
+        real = im.version
+        monkeypatch.setattr(im, "version", lambda m: "0.0.0" if m == "mujoco" else real(m))
+    assert project.verify(sp)[0] == 1
+
+
+def test_a_scenario_not_evaluated_is_never_reused(project):
+    slow = {"sc": {"name": "slow"}}
+    assert project.verify(project.spec(**slow))[0] == 1 and project.verify(project.spec(**slow))[0] == 1

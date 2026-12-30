@@ -1,0 +1,63 @@
+name: versions
+
+# Is everything at its newest version? (.github/versions.py)
+# - On every release pull request (branch release/*): red, with the list, while a library or an action could go up.
+# - By its button (Actions, versions, «Run workflow», on main or on the release branch): puts the libraries up on a branch
+#   updates/<date>, starts the tests there and opens its pull request, or leaves the link to open it.
+# The actions of this repo's own workflows GitHub lets only Dependabot or a person change: .github/dependabot.yml.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - run: |
+          set -o pipefail
+          python3 .github/versions.py | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  update:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BASE: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - name: Put the versions up
+        run: |
+          python3 .github/versions.py update | tee notes.md | tee -a "$GITHUB_STEP_SUMMARY"
+          git checkout -q -- .github         # not ours to push: Dependabot's
+      - name: Branch, tests and pull request
+        run: |
+          mv notes.md "$RUNNER_TEMP/"
+          if git diff --quiet; then echo "Nothing to put up." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          b="updates/$(date +%Y-%m-%d)-$GITHUB_RUN_NUMBER"
+          git switch -q -c "$b"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qam "Newest versions of the libraries"
+          git push -q origin "$b"
+          # a pull request made with this token starts no workflow by itself
+          gh workflow run ci.yml --ref "$b"
+          gh workflow run install.yml --ref "$b"
+          gh pr create --base "$BASE" --head "$b" --title "Newest versions" --body-file "$RUNNER_TEMP/notes.md" ||
+            echo "Open its pull request: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$BASE...$b?expand=1" | tee -a "$GITHUB_STEP_SUMMARY"

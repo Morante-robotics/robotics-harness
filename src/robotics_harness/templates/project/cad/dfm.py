@@ -8,7 +8,7 @@ fits.py are imported from it, not repeated.
     part = dfm.bed_chamfer(part, bed_normal=(-1, 0, 0))     # the face printed on the bed is the part's -x face
 
 The bed chamfer: the first layer's flare («elephant's foot») jams gears and journals that sit on the bed; `rh verify`
-check 19 «bed chamfer» fails a GEARS part (or one listed in a spec's BED_CHAMFER) whose bed outline is not inset by it.
+check «bed» fails a GEARS part (or one listed in a spec's BED_CHAMFER) whose bed outline is not inset by it.
 """
 import numpy as np
 

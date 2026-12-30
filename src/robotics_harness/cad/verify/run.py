@@ -1,6 +1,8 @@
 """Loading a spec and its meshes, the pictures, and the run of every check (`rh verify`)."""
 import argparse
+import importlib
 import importlib.util
+import inspect
 import json
 import os
 import sys
@@ -9,15 +11,11 @@ import time
 import numpy as np
 import trimesh
 
+from robotics_harness.cad import checks
+
 from . import settings
 from .base import Report, placed
-from .motion import check_keep_out, check_motion, check_retention, load_cache, save_cache
-from .assembly import check_access, check_assembly, check_operate
-from .printing import check_bed_chamfer, check_nozzle, check_openings, check_print
-from .features import (
-    check_closed, check_features, check_integrity, check_joints, check_keep_in, check_marks, check_min_sections,
-    check_minimums, check_scenarios, check_seat_fit, check_seats, check_strength, check_walk,
-)
+from .motion import load_cache, save_cache
 
 
 def render(spec, meshes, outdir):
@@ -132,7 +130,8 @@ def main():
     ap.add_argument("--only", help="comma-separated parts or GROUPS names from the spec: check only what involves "
                                    "them (while iterating)")
     ap.add_argument("--no-cache", action="store_true",
-                    help="ignore and do not write .cad_verify_cache.pkl")
+                    help="ignore and do not write .cad_verify_cache.pkl: everything is computed and simulated again "
+                         "(the run before a print)")
     ap.add_argument("--per-pose", action="store_true",
                     help="no swept envelopes: every pair is computed at every motion step (the old mode)")
     args = ap.parse_args()
@@ -181,51 +180,34 @@ def main():
         render(spec, meshes, args.render)
     sys.exit(1 if rep.fails else 0)
 
-CHILD_SECTIONS = ("retention", "print")       # run in a second process when JOBS > 1 (the other half: assembly, motion...)
+def check_function(c):
+    """A check's function: `cad/checks.py` names it as «module.function» of this package."""
+    module, name = c.run.split(".")
+    return getattr(importlib.import_module(f"{__package__}.{module}"), name)
 
 def run_checks(spec, meshes, rep, args, only):
-    """Every check, in its section order. With JOBS > 1 the CHILD_SECTIONS run in a forked process at the same time
-    (each section writes its own report; they are joined in order, so the report is the same as in one process)."""
+    """Every check of `cad/checks.py` this run includes, in its order. With JOBS > 1 the `child` ones run in a forked
+    process at the same time (each writes its own report; they are joined in order, the same as in one process)."""
     smoke = getattr(args, "smoke", False)
-    sections = [("integrity", lambda r: check_integrity(spec, meshes, r, args.quick, only)),
-                ("motion", lambda r: check_motion(spec, meshes, r, only)),
-                ("retention", lambda r: check_retention(spec, meshes, r, args.quick, only)),
-                ("assembly", None if smoke else lambda r: check_assembly(spec, meshes, r)),
-                ("print", None if smoke else lambda r: check_print(spec, meshes, r)),
-                ("keep-out", lambda r: check_keep_out(spec, meshes, r, only)),
-                ("access", None if smoke else lambda r: check_access(spec, meshes, r)),
-                ("joints", lambda r: (check_joints(spec, meshes, r, only), check_min_sections(spec, meshes, r, only))),
-                ("seats", lambda r: check_seats(spec, meshes, r, only)),
-                ("keep-in", lambda r: check_keep_in(spec, meshes, r, only)),
-                ("marks", lambda r: check_marks(spec, r, only)),
-                ("minimums", lambda r: check_minimums(spec, meshes, r, only)),
-                ("features", lambda r: check_features(spec, meshes, r, only)),
-                ("closed", lambda r: check_closed(spec, meshes, r, only)),
-                ("seat-fit", lambda r: check_seat_fit(spec, meshes, r, only)),
-                ("openings", lambda r: check_openings(spec, meshes, r, only)),
-                ("nozzle", lambda r: check_nozzle(spec, meshes, r, only)),
-                ("bed-chamfer", lambda r: check_bed_chamfer(spec, meshes, r, only)),
-                ("strength", lambda r: check_strength(spec, meshes, r, only, fea=not args.quick)),
-                ("walk", None if args.quick else lambda r: check_walk(spec, meshes, r, only)),
-                ("scenarios", None if args.quick else lambda r: check_scenarios(spec, meshes, r, only)),
-                ("operate", lambda r: check_operate(spec, meshes, r, only))]
-    sections = [(lb, fn) for lb, fn in sections if fn is not None]
+    given = {"spec": spec, "meshes": meshes, "quick": args.quick, "only": only, "fea": not args.quick}
+    todo = checks.in_run(smoke, args.quick)
 
     def run(names):
         out = {}
-        for lb, fn in sections:
-            if lb not in names:
+        for c in todo:
+            if c.name not in names:
                 continue
             r, t0 = Report(), time.perf_counter()
-            fn(r)
-            out[lb] = (r.lines, r.fails, r.warns)
-            print(f"[{lb} {time.perf_counter() - t0:.0f} s]", file=sys.stderr, flush=True)
+            fn = check_function(c)
+            wants = inspect.signature(fn).parameters
+            fn(**{k: v for k, v in {**given, "rep": r}.items() if k in wants})
+            out[c.name] = (r.lines, r.fails, r.warns)
+            print(f"[{c.name} {time.perf_counter() - t0:.0f} s]", file=sys.stderr, flush=True)
         return out
 
     # No fork (Windows): every section in this process, the same report, only slower
-    child = ([lb for lb, _ in sections if lb in CHILD_SECTIONS] if settings.JOBS > 1 and not smoke and hasattr(os, "fork")
-             else [])
-    res, pid, path = {}, None, None
+    child = [c.name for c in todo if c.child] if settings.JOBS > 1 and not smoke and hasattr(os, "fork") else []
+    res, pid, path, lost = {}, None, None, []
     if child:
         import pickle
         import tempfile
@@ -235,13 +217,13 @@ def run_checks(spec, meshes, rep, args, only):
             try:
                 with open(path, "wb") as f:
                     pickle.dump(run(child), f)
-            except BaseException:                     # say why on stderr: the parent only sees an empty file
+            except BaseException:                     # say why on stderr: the parent only sees an empty file and does them itself
                 import traceback
                 traceback.print_exc()
             finally:
                 os._exit(0)
     try:
-        res.update(run([lb for lb, _ in sections if lb not in child]))
+        res.update(run([c.name for c in todo if c.name not in child]))
     finally:
         if pid:
             os.waitpid(pid, 0)
@@ -250,9 +232,12 @@ def run_checks(spec, meshes, rep, args, only):
                 with open(path, "rb") as f:
                     res.update(pickle.load(f))
             except (OSError, EOFError, pickle.UnpicklingError):
-                rep.fail(f"the checks run in a second process ({', '.join(child)}) did not finish: run with --jobs 1")
+                # macOS's own maths libraries can crash a forked process: no verdict on the part, so do its checks here
+                print(f"the second process stopped: {', '.join(child)} run again in this one", file=sys.stderr, flush=True)
+                lost = child
             os.unlink(path)
-    for lb, _ in sections:
-        if lb in res and rep is not None:
-            lines, fails, warns = res[lb]
+    res.update(run(lost))
+    for c in todo:
+        if c.name in res and rep is not None:
+            lines, fails, warns = res[c.name]
             rep.lines += lines; rep.fails += fails; rep.warns += warns

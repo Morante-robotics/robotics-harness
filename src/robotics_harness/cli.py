@@ -19,13 +19,13 @@ COMMANDS = {
     "kit": ("robotics_harness.core.kits", "the workshop kit (or --manual: the assembly manual) for the bench"),
     "rounds": ("robotics_harness.cad.rounds", "design rounds: init, validate, check, round, score, status, ready"),
     "verify": ("robotics_harness.cad.verify", "every check of a design from its verify.py spec"),
-    "strength": ("robotics_harness.cad.strength", "snaps, gear teeth, hand loads and FEA (check 20) alone"),
+    "strength": ("robotics_harness.cad.strength", "snaps, gear teeth, hand loads and FEA (check «strength») alone"),
     "mesh": ("robotics_harness.cad.mesh_ref", "a reference mesh: info, sections, compare, source, views"),
     "plate": ("robotics_harness.fab.plate", "lay STL parts on a slicer plate, slice, save the .3mf"),
     "print-report": ("robotics_harness.fab.print_report", "grams of part and support per object of a sliced .3mf"),
     "mjcf": ("robotics_harness.sim.mjcf", "MuJoCo model of a crank walker from its verify spec (WALK)"),
-    "walk": ("robotics_harness.sim.walk", "the walk gate (check 21) alone: MuJoCo on a table"),
-    "sim": ("robotics_harness.sim.scenarios", "behaviour scenarios (check 22) alone: parts held by contact only"),
+    "walk": ("robotics_harness.sim.walk", "the walk gate (check «walk») alone: MuJoCo on a table"),
+    "sim": ("robotics_harness.sim.scenarios", "behaviour scenarios (check «scenarios») alone: parts held by contact only"),
     "viewer": ("robotics_harness.sim.viewer.build", "the robot's MuJoCo model live in the browser (WALK): a web page"),
 }
 

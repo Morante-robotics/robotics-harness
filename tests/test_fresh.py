@@ -24,28 +24,22 @@ def test_only_a_milestone_commit_needs_them_current():
     """The viewer and the manual are remade per milestone (a plate, a kit, a build-log entry)."""
     assert not fresh.is_milestone(["cad/robot/shells.py", "tools/cad_verify.py"])
     assert fresh.is_milestone(["cad/robot/shells.py", "print/robot/robot-red-1.3mf"])
-    assert fresh.is_milestone(["kits/05-c14-joint/kit.html"]) and not fresh.is_milestone(["kits/README.md"])
+    assert fresh.is_milestone(["kits/assembly-manual/manual.html"]) and not fresh.is_milestone(["kits/README.md"])
     assert fresh.is_milestone(["build-log/5-final-assembly.md"]) and fresh.is_milestone(["build-log.md"])
 
 
-def test_a_printed_kit_or_an_inbox_file_needs_its_entry(tmp_path):
+def test_a_step_kit_or_an_inbox_file_left_in_the_private_folder_needs_its_entry(tmp_path):
     """2026-12-18: kit 05 and the Inbox of 2026-12-15/16 went two days with no build-log entry and nothing said so."""
-    kit = tmp_path / "kits" / "05-c14-joint"
-    kit.mkdir(parents=True)
-    (kit / "notes.json").write_text("{}")
-    (tmp_path / "kits" / "assembly-manual").mkdir()
-    (tmp_path / "build-log").mkdir()
-    (tmp_path / "build-log" / "STYLE.md").write_text("kits/05-c14-joint")
-    inbox = tmp_path / "Inbox"
-    inbox.mkdir()
-    (inbox / "_para-subir").mkdir()
+    kits, inbox = tmp_path / "kits", tmp_path / "Inbox"
+    (kits / "05-c14-joint").mkdir(parents=True)
+    (inbox / "_to-upload").mkdir(parents=True)
     photo = inbox / "2026-12-16-c14.jpg"
     photo.write_text("")
-    assert fresh.untold(str(tmp_path), str(inbox), days=-1) == ["kit 05-c14-joint", "inbox 2026-12-16-c14.jpg"]
-    assert fresh.untold(str(tmp_path), str(inbox), days=3) == []          # fresh: printed, result not back yet
-    (tmp_path / "build-log" / "5-final-assembly.md").write_text("[kit 05](../kits/05-c14-joint/kit.html)")
+    assert fresh.untold(str(inbox), str(kits), days=-1) == ["kit 05-c14-joint", "inbox 2026-12-16-c14.jpg"]
+    assert fresh.untold(str(inbox), str(kits), days=3) == []              # fresh: printed, result not back yet
+    (kits / "05-c14-joint").rmdir()                                       # its entry is written: both are emptied
     photo.unlink()
-    assert fresh.untold(str(tmp_path), str(inbox), days=-1) == []
+    assert fresh.untold(str(inbox), str(kits), days=-1) == [] and fresh.untold(None, None, days=-1) == []
 
 
 def _datasheet(section0):
@@ -87,3 +81,22 @@ def test_a_datasheet_section0_grown_into_a_journal_warns(tmp_path, monkeypatch, 
     assert fresh.journals(str(tmp_path)) == [("cad/arm/datasheet.md", 21)]
     sheet.write_text(_datasheet("").replace("## Status", f"## 1. Notes\n\n{notes}\n## Status"))
     assert fresh.journals(str(tmp_path)) == []
+
+
+def test_a_build_log_entry_that_grew_too_long_warns(tmp_path, monkeypatch, capsys):
+    """Spider-Bot, 2026-12-30: a file of the build log had grown to 6,500 words and nothing said so. Only what a reader
+    sees counts: not link targets, tags, code or folded details."""
+    monkeypatch.setattr(fresh, "TARGETS", {})
+    log = tmp_path / "build-log"
+    log.mkdir()
+    unseen = ("<details><summary>Data</summary>\n\n" + "row " * 500 + "\n</details>\n```\n" + "cmd " * 500 + "\n```\n"
+              + '<img src="a.jpg" alt="' + "alt " * 500 + '">\n')
+    entry = log / "2-arm.md"
+    entry.write_text("# Arm\n\n## Arm\n\n" + "story " * 1000 + "\n\n### Short\n\n" + "word " * 900 + unseen
+                     + "\n### Long\n\n#### Steps\n\n" + "word " * 901)
+    (log / "STYLE.md").write_text("### Own style\n\n" + "word " * 1000)
+    assert fresh.long_entries(str(tmp_path)) == [("build-log/2-arm.md", "Long", 902)]      # «Steps» is a word too
+    assert fresh.check(str(tmp_path)) == 0                                                 # it does not fail
+    assert "WARN  build-log/2-arm.md «Long» is 902 words long (> 900)" in capsys.readouterr().out
+    entry.write_text("### Long\n\n" + "word " * 300)
+    assert fresh.long_entries(str(tmp_path)) == []

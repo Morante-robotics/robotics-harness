@@ -3,8 +3,8 @@
 
     python3 ${CLAUDE_PLUGIN_ROOT}/scripts/usage_report.py [--project PATH] [--days 7] [--top 15]
 
---project is the folder the sessions ran in (default: the current folder); its transcripts are under
-~/.claude/projects/<the path with every character other than a letter or digit replaced by «-»>.
+--project is the folder worked in (default: the current folder). A session counts when any of its messages ran there,
+wherever it was opened: one started in a parent folder keeps its transcript under that folder's name.
 
 Per session: title, start, duration, model calls, tokens (input + cache read + cache write + output), the largest
 context seen (input + cache of one call, i.e. how full the conversation got), and per subagent the same plus its
@@ -16,13 +16,15 @@ import datetime as dt
 import glob
 import json
 import os
-import re
 
-PROJ = None
+TRANSCRIPTS = os.path.expanduser("~/.claude/projects")
 
 
-def project_dir(path):
-    return os.path.expanduser("~/.claude/projects/" + re.sub(r"[^A-Za-z0-9]", "-", os.path.abspath(path)))
+def worked_in(path, project):
+    """Did any message of this transcript run in the project's folder or under it?"""
+    marks = [f'"cwd":{json.dumps(project)[:-1]}{end}' for end in ('"', "/")]
+    with open(path, errors="ignore") as f:
+        return any(m in line for line in f for m in marks)
 
 
 def scan(path):
@@ -66,8 +68,8 @@ def scan(path):
     return dict(calls=calls, tok=tok, out=out, peak=peak, mins=mins, start=t0, tools=tools, prompt=first_prompt)
 
 
-def title(sid):
-    f = os.path.join(PROJ, sid, "custom-title.json")
+def title(folder):
+    f = os.path.join(folder, "custom-title.json")
     try:
         return json.load(open(f)).get("title", "")[:40]
     except (OSError, ValueError):
@@ -80,28 +82,29 @@ def main():
     ap.add_argument("--days", type=float, default=7)
     ap.add_argument("--top", type=int, default=15)
     a = ap.parse_args()
-    global PROJ
-    PROJ = project_dir(a.project)
-    if not os.path.isdir(PROJ):
-        raise SystemExit(f"no transcripts for {a.project} (looked in {PROJ})")
+    project = os.path.abspath(a.project)
     since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=a.days)
     rows = []
-    for f in glob.glob(os.path.join(PROJ, "*.jsonl")):
+    for f in glob.glob(os.path.join(TRANSCRIPTS, "*", "*.jsonl")):
         if dt.datetime.fromtimestamp(os.path.getmtime(f), dt.timezone.utc) < since:
             continue
-        sid = os.path.basename(f)[:-6]
+        if not worked_in(f, project):
+            continue
+        sid, folder = os.path.basename(f)[:-6], f[:-6]
         s = scan(f)
-        subs = [(os.path.basename(g)[:-6], scan(g)) for g in glob.glob(os.path.join(PROJ, sid, "subagents", "*.jsonl"))]
-        rows.append((sid, s, subs))
+        subs = [(os.path.basename(g)[:-6], scan(g)) for g in glob.glob(os.path.join(folder, "subagents", "*.jsonl"))]
+        rows.append((title(folder) or sid[:8], s, subs))
     rows.sort(key=lambda r: -(r[1]["tok"] + sum(x["tok"] for _, x in r[2])))
+    if not rows:
+        raise SystemExit(f"no session of the last {a.days:g} days worked in {project} (looked in {TRANSCRIPTS})")
     M = 1e6
     print(f"sessions in the last {a.days:g} days: {len(rows)}; total "
           f"{sum(r[1]['tok'] + sum(x['tok'] for _, x in r[2]) for r in rows) / M:.1f} M tokens (cache reads included)")
-    print(f"{'session':10s} {'title':40s} {'start':11s} {'min':>5s} {'calls':>5s} {'Mtok':>6s} {'peak k':>6s} "
+    print(f"{'session':40s} {'start':11s} {'min':>5s} {'calls':>5s} {'Mtok':>6s} {'peak k':>6s} "
           f"{'agents':>6s} {'agent Mtok':>10s}")
     for sid, s, subs in rows[:a.top]:
         st = s["start"].strftime("%m-%d %H:%M") if s["start"] else ""
-        print(f"{sid[:8]:10s} {title(sid):40s} {st:11s} {s['mins']:5.0f} {s['calls']:5d} {s['tok'] / M:6.1f} "
+        print(f"{sid:40s} {st:11s} {s['mins']:5.0f} {s['calls']:5d} {s['tok'] / M:6.1f} "
               f"{s['peak'] / 1e3:6.0f} {len(subs):6d} {sum(x['tok'] for _, x in subs) / M:10.1f}")
         for aid, x in sorted(subs, key=lambda t: -t[1]["tok"])[:6]:
             top = ", ".join(f"{k} {v}" for k, v in x["tools"].most_common(4))

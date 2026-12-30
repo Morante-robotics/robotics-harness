@@ -81,6 +81,20 @@ def mesh_key(m, params=None):
     return h.hexdigest()[:16]
 
 
+def tidy(mesh, tol=1e-3):
+    """The mesh with what a cut leaves merged away, nothing moved over `tol` mm: triangles with no height (CoACD aborts the
+    whole process on one) and crumbs with no volume (they have no hull). None if nothing solid is left."""
+    from manifold3d import Error, Manifold, Mesh
+    m = Manifold(Mesh(np.asarray(mesh.vertices, np.float32), np.asarray(mesh.faces, np.uint32)))
+    if m.status() != Error.NoError:        # not a closed solid: as it came
+        return mesh
+    m = m.simplify(tol)
+    if m.is_empty():
+        return None
+    out = m.to_mesh()
+    return trimesh.Trimesh(out.vert_properties[:, :3].astype(float), out.tri_verts, process=False)
+
+
 def hulls(name, mesh, cache=None, params=None):
     """Convex pieces [(V, F)] of a part (mm, its own frame): one hull, or CoACD where one is too coarse. params: a
     finer CoACD setting (REFINE), which always decomposes. A mesh of separate bodies (a test's boxes, a cut patch) is
@@ -101,7 +115,8 @@ def hulls(name, mesh, cache=None, params=None):
         return [(z[f"v{i}"], z[f"f{i}"]) for i in range(int(z["n"]))]
     import coacd
     coacd.set_log_level("error")
-    parts = coacd.run_coacd(coacd.Mesh(np.asarray(mesh.vertices), np.asarray(mesh.faces)), **(params or COACD))
+    clean = tidy(mesh) or mesh
+    parts = coacd.run_coacd(coacd.Mesh(np.asarray(clean.vertices), np.asarray(clean.faces)), **(params or COACD))
     out = []
     for v, fc in parts:
         t = trimesh.Trimesh(v, fc).convex_hull

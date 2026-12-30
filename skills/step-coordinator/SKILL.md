@@ -99,10 +99,10 @@ The owner settles the product once, in the brief (`harness.toml` `[product]`), a
 | 6 | looks-judge → coordinator | `judgment.json`, then `rh rounds score WS 0` | — |
 | 7 | cad-fixer | refine rounds | `rh rounds status` says STOP |
 | 8 | coordinator → owner | the final shape: best round next to the reference, score, acceptance table | their yes or a re-plan |
-| 9 | cad-designer / fixer | full `rh verify` PASS, coupons, print notes | `verify-result.txt` |
+| 9 | cad-designer / fixer | full `rh verify --no-cache` PASS, coupons, print notes | `verify-result.txt` |
 | 10 | print-plater | PASS plate (or NEEDS_REDESIGN → 9) | support rule |
 | 11 | design-reviewer | pre-print gate | APPROVE |
-| 12 | project-documenter | KIT mode: the assembly manual updated (a step kit only for coupons and tests) | 0 MISSING |
+| 12 | project-documenter | KIT mode: the assembly manual updated; for a coupon or test, a kit outside the repo | 0 MISSING |
 | 13 | coordinator → owner | «print» + the kit (its link) | — |
 | 14 | owner, with the kit | prints, assembles, tests in stages (`uv run rh rules simulation --section "Tests in stages"`) | each stage's «stop if» |
 | 15 | project-documenter | ENTRY mode: build-log entry, then the step-close skill | their go-ahead to commit |
@@ -110,16 +110,17 @@ The owner settles the product once, in the brief (`harness.toml` `[product]`), a
 Mesh parts: step 1 is `rh rounds init --mesh` (`--view above|below` when the inside is not kept), step 5 is
 mesh-to-cad, skip 2–4. A small fix: skip 2–4. N1: steps 1, 2, 5–8. **Whatever is printed passes step 11.**
 Simulation before coupons: what a behaviour scenario can show is proved in MuJoCo (`rh sim`); a coupon only for what
-depends on the print (`uv run rh rules cad --section Coupons`).
+depends on the print (`uv run rh rules cad --section Coupons`). A test the owner is asked for uses only what the workshop
+has (`hardware.md`), takes apart nothing that does not come apart, and looks for a fault one part at a time.
 
-**Ready to print:** `uv run rh rounds ready cad/<design> --kit kits/<NN-step>/kit.html` (`--coupons` for coupons). Say
+**Ready to print:** `uv run rh rounds ready cad/<design> --kit <its .html>` (`--coupons` for coupons). Say
 «print» only on PASS plus its two HAND items (reviewer APPROVE with every WARN explained; plater PASS with grams and
 hours). A commit touching a plate, a kit or the build log carries the assembly manual and every `[outputs.*]` current
 (`rh fresh gate`, run by CI and the pre-commit hook); CAD iterations need neither.
 
 ## What the owner gets unasked
 
-- Before printing: the assembly manual, or the step kit for a coupon or test (a link; `--embed` for a one-file copy).
+- Before printing: the assembly manual (a link), or the kit of a coupon or test (one file).
 - After a result or when the inbox has files: the build-log entry.
 - With every report that closes an approval (steps 4, 8, 13): the **Decided** list, one line per engineering choice
   since the last («X, because Y; also considered Z»).

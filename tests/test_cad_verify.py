@@ -150,7 +150,7 @@ def nail_and_fingertip(x=2.6):
 
 
 def test_switch_nobody_can_work_from_outside_fails():
-    # Spider-Bot, 2026-12-30: the switch went in well from inside (check 8 ok), and its lever sat in a slot no finger
+    # Spider-Bot, 2026-12-30: the switch went in well from inside (check «access» ok), and its lever sat in a slot no finger
     # entered: the owner scraped the hole by hand
     slot = switch_spec(False, [cv.tool("finger", [2.6, 19.2, 0], [0, 1, 0], d=2.5, reach=25)])
     assert run(cv.check_access, slot).fails == 0
@@ -221,6 +221,38 @@ def test_thin_upright_peg_warns():
     thin = join(base, cv.rod(3.0, 8, [0, 0, 2], [0, 0, 1]))
     thick = join(base, cv.rod(5.0, 8, [0, 0, 2], [0, 0, 1]))
     assert cv.upright_slender(thin) and not cv.upright_slender(thick)
+
+
+def test_thin_uprights_are_one_line_a_part_and_none_is_hidden():
+    """2026-12-28, Spider-Bot: a cap's thin uprights were 3 lines among 100 warnings, the other 3 left out; an ear of that
+    cap split between layers the next day. A surface's tip under one printed line is not a peg."""
+    base = box([60, 20, 2], (0, 0, 1))
+    pegs = join(base, *[cv.rod(3.0, 8, [x, 0, 2], [0, 0, 1]) for x in (-20, -10, 0, 10, 20)])
+    tip = join(base, cv.rod(0.4, 8, [0, 0, 2], [0, 0, 1]))
+    rep = cv.Report()
+    cv.check_print(spec(PARTS={"cap": {"mesh": pegs}, "skin": {"mesh": tip}}), {"cap": pegs, "skin": tip}, rep)
+    warns = [ln for ln in rep.lines if "WARN" in ln]
+    assert len(warns) == 1 and "cap: 5 upright" in warns[0] and warns[0].count("mm² at") == 5, rep.text()
+    assert "skin: 1 upright tip" in rep.text()
+
+
+def test_integrity_leaves_teeth_and_walls_measured_by_minimums_alone():
+    g, thin = spur(14, 0.5, bore=1.5), plate(0.6)          # teeth 0.6 mm wide at the tip
+    geom = [{"part": "gear", "origin": [0, 0, 0], "axis": [1, 0, 0], "teeth": 14}]
+    s = spec(PARTS={"gear": {"mesh": g}, "plate": {"mesh": thin}}, GEAR_GEOM=geom)
+    meshes = {"gear": g, "plate": thin}
+
+    def warns(**k):
+        rep = cv.Report()
+        cv.check_integrity(SimpleNamespace(**{**vars(s), **k}), meshes, rep, False)
+        return [ln for ln in rep.lines if "WARN" in ln]
+    assert len(warns()) == 1 and "plate" in warns()[0]                       # the teeth's tips are not thin walls
+    assert len(warns(GEAR_GEOM=[])) == 2                                     # nothing says it is a gear
+    mn = {"parts": ["plate"], "wall": 2.0}
+    assert not warns(MINIMUMS=mn) and len(warns(MINIMUMS={**mn, "wall": 0.5})) == 1     # a laxer minimum does not count
+    free = {**mn, "except": [{"part": "plate", "box": ((-99,) * 3, (99,) * 3), "why": "looks"}]}
+    assert len(warns(MINIMUMS=free)) == 1 and "except" in warns(MINIMUMS=free)[0]      # 2.0 is waived there, 0.8 is not
+    assert run(cv.check_minimums, SimpleNamespace(**{**vars(s), "MINIMUMS": mn, "MARK_GEOM": {}, "GEARS": []})).fails
 
 
 def test_gear_motion_checks_gears_on_their_own_steps():
@@ -515,21 +547,19 @@ def test_pair_close_last_time_is_scanned_step_by_step(tmp_path):
     assert "0 close last time" in txt and "arm × post" not in txt, txt
 
 
-def test_smoke_skips_assembly_access_and_print():
+def test_each_run_takes_the_checks_its_level_says(monkeypatch):
+    import robotics_harness.cad.verify.run as cv_run
     calls = []
-    names = ("check_integrity", "check_motion", "check_retention", "check_assembly", "check_print", "check_keep_out",
-             "check_access", "check_joints", "check_seats", "check_keep_in", "check_marks")
-    import robotics_harness.cad.verify.run as cv_run      # run_checks looks the checks up in its own module
-    saved = {n: getattr(cv_run, n) for n in names}
-    try:
-        for n in names:
-            setattr(cv_run, n, lambda *a, _n=n, **k: calls.append(_n))
-        cv.run_checks(None, None, None, SimpleNamespace(quick=True, smoke=True), None)
-    finally:
-        for n, f in saved.items():
-            setattr(cv_run, n, f)
-    assert not {"check_assembly", "check_print", "check_access"} & set(calls)
-    assert "check_motion" in calls
+    monkeypatch.setattr(cv_run, "check_function", lambda c: lambda rep: calls.append(c.name))
+
+    def ran(**k):
+        calls.clear()
+        cv.run_checks(None, None, None, SimpleNamespace(**{"quick": False, "smoke": False, **k}), None)
+        return set(calls)
+    monkeypatch.setattr(cv_run.settings, "JOBS", 1)
+    full, quick, smoke = ran(), ran(quick=True), ran(quick=True, smoke=True)
+    assert full - quick == {"walk", "scenarios"} and quick - smoke == {"assembly", "access", "print"}
+    assert "motion" in smoke
 
 
 def test_keep_in_distances_come_from_the_disk_cache(tmp_path, monkeypatch):

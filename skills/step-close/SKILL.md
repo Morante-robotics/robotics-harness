@@ -10,7 +10,7 @@ Run in order; each line ends with something you can show. Paths: the project's r
 
 1. **Documented.** The step's entry exists and links its kit; `uv run rh fresh check` passes (no kit without an
    entry, no inbox file older than three days, the manual and every `[outputs.*]` current). Open items hold only what
-   is left.
+   is left. An entry that closes is pruned (`uv run rh rules style --section Length`).
 2. **Decisions placed.** Every «Decided, not planned yet» item of the step in `datasheet.md` §0 is in a plan or still
    open in Open items; §0 says only where things stand (`uv run rh fresh check` WARNs when it reads as a journal).
 3. **Intervention log.** Every `routine` row of the step in `interventions.csv` has its `covered by` filled with the
@@ -19,14 +19,13 @@ Run in order; each line ends with something you can show. Paths: the project's r
    `asked-routine`; every `asked-routine` row (engineering the owner was asked) is a lesson like a `routine` one: the
    rule, brief key or agent line that would have let the coordinator decide it.
 4. **Harness lessons.** Tag each `routine` row and each print failure of the step: *project* (a fit, a spec entry, a
-   number: it stays in this repo) or *harness* (a rule, a check, an agent or skill line that any project would want).
+   number: it stays in this repo) or *harness* (any project would want it, and it was seen twice or spoiled a print; seen once, it stays here).
    Every *harness* one goes to the `robotics-harness:harness-lesson` skill, which turns it into a change of the
    harness on a branch. List them for the owner in the report; nothing upstream is pushed without their go-ahead.
 5. **Prune.** Checks and fits whose design or measurement is gone leave `cad/fits.py` and the specs; an `assumed`
    fit takes the nearest measured one.
 6. **Tracking** (`tracking.md` in the private folder): the phase's state, «done when» ticked with
-   the evidence in a few words, pending = Open items, a metrics row (days, routine, product, questions asked and how many were
-   routine, prints until it works, coupons and behaviour scenarios, agent hours, harness lessons sent). Purchases and study items are the owner's.
+   the evidence in a few words, pending = Open items, a metrics row (days, routine and product corrections, prints until it works). Purchases and study items are the owner's.
 7. **Commit** the repo (each change with its reason) on the owner's go-ahead; push; read CI (the `verify-report`
    artifact, not the badge).
 8. **Memory**: only a preference or decision of the owner's found nowhere else; correct any memory the step made

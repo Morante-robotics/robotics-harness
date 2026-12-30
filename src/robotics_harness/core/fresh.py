@@ -14,13 +14,13 @@ pre-commit hook (.githooks/pre-commit) and CI run `gate` with the commit's files
     rh fresh stamp viewer     # written by viewer/src/export.py when it finishes
     rh fresh stamp manual     # written by `rh kit --manual` (the repo's copy)
 
-`check` also names what is printed but not told: a step kit (kits/<NN-step>/) whose last commit is over
-DOC_DAYS old and that no build-log entry (build-log/*.md) links to, and, when harness.local.toml [private].inbox (or
-$HARNESS_INBOX) names the private inbox folder, the files left in it over DOC_DAYS (a step is not finished until its entry exists). `gate` does not:
-a kit is committed before its print, and its entry comes after the result.
+`check` also names what is printed or sent but not told, on the computer that has the private folder: a step kit left in
+[private].dir/kits/ and a file left in [private].inbox (or $HARNESS_INBOX) for over DOC_DAYS. A step is not finished until
+its build-log entry exists; writing it empties both.
 
 Both also WARN, without failing, when a datasheet's §0 «Decided, not planned yet» holds more than SECTION0_MAX entries:
 it holds only the owner's decisions no plan carries yet (skill step-close, step 2), not a journal.
+So does a build-log entry over ENTRY_MAX words (rules/style.md «Length»).
 
 Standard library only: CI runs it without installing the CAD libraries.
 """
@@ -29,7 +29,6 @@ import hashlib
 import json
 import os
 import re
-import subprocess
 import sys
 import time
 
@@ -67,7 +66,7 @@ MILESTONE = ("print/", "kits/", "build-log/", "build-log.md")
 
 
 def is_milestone(paths):
-    """A kit is its folder (kits/<NN-step>/...): kits/README.md alone is an index, not a milestone."""
+    """The manual is its folder (kits/assembly-manual/...): kits/README.md alone is an index, not a milestone."""
     norm = [p.replace(os.sep, "/") for p in paths]
     return any(p.startswith(MILESTONE) and not (p.startswith("kits/") and p.count("/") < 2) for p in norm)
 
@@ -107,33 +106,13 @@ def stale(name, root=ROOT):
 DOC_DAYS = 3
 
 
-def _age_days(path, root):
-    """Days since the last commit that touched path (its file time when git has none)."""
-    try:
-        out = subprocess.run(["git", "log", "-1", "--format=%ct", "--", path], cwd=root, capture_output=True,
-                             text=True, timeout=10).stdout.strip()
-        when = int(out) if out else os.path.getmtime(os.path.join(root, path))
-    except (OSError, ValueError, subprocess.SubprocessError):
-        when = os.path.getmtime(os.path.join(root, path))
-    return (time.time() - when) / 86400
-
-
-def untold(root=ROOT, inbox=None, days=DOC_DAYS):
+def untold(inbox=None, kits=None, days=DOC_DAYS):
     """What was printed or sent but has no build-log entry yet: ["kit 05-c14-joint", "inbox x.jpg"]."""
-    entries = ""
-    for path in sorted(glob.glob(os.path.join(root, "build-log", "*.md"))):
-        if not path.endswith("STYLE.md"):
-            with open(path, encoding="utf-8") as f:
-                entries += f.read()
     out = []
-    for kit in sorted(glob.glob(os.path.join(root, "kits", "[0-9]*"))):
-        name = os.path.basename(kit)
-        if os.path.isdir(kit) and f"kits/{name}" not in entries and _age_days(f"kits/{name}", root) > days:
-            out.append(f"kit {name}")
-    if inbox and os.path.isdir(inbox):
-        for path in sorted(glob.glob(os.path.join(inbox, "*"))):
-            if os.path.isfile(path) and (time.time() - os.path.getmtime(path)) / 86400 > days:
-                out.append(f"inbox {os.path.basename(path)}")
+    for what, folder, wanted in (("kit", kits, os.path.isdir), ("inbox", inbox, os.path.isfile)):
+        for path in sorted(glob.glob(os.path.join(folder, "*"))) if folder else []:
+            if wanted(path) and (time.time() - os.path.getmtime(path)) / 86400 > days:
+                out.append(f"{what} {os.path.basename(path)}")
     return out
 
 
@@ -186,6 +165,27 @@ def journals(root=ROOT):
     return out
 
 
+ENTRY_MAX = 900          # words a reader sees in one build-log entry (rules/style.md «Length»)
+UNSEEN = re.compile(r"<!--.*?-->|```.*?```|<details>.*?</details>|<[^>]+>|(?<=\])\([^)]*\)|https?://\S+", re.S)
+
+
+def long_entries(root=ROOT):
+    """[(build-log file, entry, words)] of every `### ` entry over ENTRY_MAX words. Tags, link targets, code and folded
+    details do not count."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(root, "build-log", "*.md"))):
+        if path.endswith("STYLE.md"):
+            continue
+        with open(path, encoding="utf-8") as f:
+            text = UNSEEN.sub(" ", f.read())
+        for part in re.split(r"^(?=#{1,3} )", text, flags=re.M):
+            title, _, body = part.partition("\n")
+            n = len(re.findall(r"\w[^\s|]*", body))
+            if title.startswith("### ") and n > ENTRY_MAX:
+                out.append((os.path.relpath(path, root).replace(os.sep, "/"), title[4:].strip(), n))
+    return out
+
+
 def check(root=ROOT, inbox=None):
     bad = 0
     for name, t in TARGETS.items():
@@ -195,7 +195,9 @@ def check(root=ROOT, inbox=None):
             print(f"STALE {name}: {', '.join(changed[:8])}{' …' if len(changed) > 8 else ''}\n  make it again: {t['make']}")
         else:
             print(f"ok    {name}")
-    todo = untold(root, inbox if inbox is not None else config.inbox_dir(root))
+    private = config.get("private", "dir", "", root)
+    todo = untold(inbox if inbox is not None else config.inbox_dir(root),
+                  os.path.join(private, "kits") if private else None)
     if todo:
         bad += 1
         print(f"UNTOLD {', '.join(todo)}\n  write the build-log entry (project-documenter, ENTRY mode)")
@@ -204,6 +206,8 @@ def check(root=ROOT, inbox=None):
     for path, n in journals(root):                      # a WARN: it does not fail the check, the gate or CI
         print(f"WARN  {path} §0 holds {n} entries (> {SECTION0_MAX}): only the owner's decisions no plan carries yet; "
               "what is planned or done goes to the plan, the datasheet's status or the build log (step-close, step 2)")
+    for path, title, n in long_entries(root):           # a WARN too
+        print(f"WARN  {path} «{title}» is {n} words long (> {ENTRY_MAX}): prune it (rh rules style --section Length)")
     return bad
 
 

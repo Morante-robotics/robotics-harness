@@ -59,7 +59,7 @@ gap: `rh doctor` WARNs, and a plan question for the owner names the key it fills
 | `printer.bed` | `[220, 220, 250]` | the plater, the designer (parts must fit lying their best way) |
 | `printer.nozzle`, `printer.layer` | `0.4`, `0.2` | the designer's printability rules |
 | `material.name` | `"PLA"` | strength reports |
-| `material.strength_mpa` | `39.0` | check 20: the strength in the layers (across them: half, until a coupon) |
+| `material.strength_mpa` | `39.0` | check «strength»: the strength in the layers (across them: half, until a coupon) |
 | `material.density` | `1.24` | g/cm³, solid: masses in the MuJoCo model (`rh mjcf`, `rh walk`) for a part not on a sliced plate yet |
 
 ## `[slicer]`

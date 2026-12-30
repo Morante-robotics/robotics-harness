@@ -1,8 +1,8 @@
-# Workshop kits
+# Assembly manual
 
-One page per print-and-assemble step, read on a computer at the bench: what to print, what you need, the assembly in
-pictures, what to measure. Made by `uv run rh kit` from a design's verify spec and a notes file; the robot's assembly
-lives in one manual (`assembly-manual/`), step kits only for coupons and tests.
+`assembly-manual/`: the whole robot from zero, read on a computer at the bench: what to print, what you need, the assembly
+in pictures. Made by `uv run rh kit --manual` from the robot's verify spec and a notes file. Kits for coupons and tests are
+not kept here: the build log tells their results.
 
-| Kit | Step |
+| Manual | Robot |
 |---|---|

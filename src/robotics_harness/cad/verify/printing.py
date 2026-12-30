@@ -3,18 +3,41 @@
 import numpy as np
 import trimesh
 
-from .base import COARSE, involves, wall_thickness
+from .base import COARSE, in_box, involves, wall_exceptions, wall_thickness
 
+
+TIP_AREA = 0.16             # mm²: one 0.4 mm line square; an upright section under it is a surface's tip, not a peg
 
 def check_print(spec, meshes, rep):
-    rep.head("6 print (overhangs over 45°, in print orientation)")
+    rep.head("print")
     orient = getattr(spec, "PRINT_ORIENT", {})
+    on_itself = []                      # (mm², part, where): one WARN for all, the plater measures it in grams
     for name, p in spec.PARTS.items():
         if p.get("hardware"):
             continue
         m = meshes[name].copy()
         if name in orient:
             m.apply_transform(orient[name])
+        slender = upright_slender(m)
+        for e in wall_exceptions(spec, name):                 # a declared thin wall covers its stubs too
+            cs = np.array([[x, y, z] for x in (e["box"][0][0], e["box"][1][0]) for y in (e["box"][0][1], e["box"][1][1]) for z in (e["box"][0][2], e["box"][1][2])], float)
+            if name in orient:
+                cs = (np.c_[cs, np.ones(len(cs))] @ np.asarray(orient[name]).T)[:, :3]
+            lo, hi = cs.min(0), cs.max(0)
+            hit = [t for t in slender if lo[0] <= t[2][0] <= hi[0] and lo[1] <= t[2][1] <= hi[1] and t[0] >= lo[2] - 1e-6 and t[1] <= hi[2] + 1e-6]
+            for t in hit:
+                rep.info(f"{name}: upright feature {t[3]:.1f} mm² at {t[2]} excepted: {e['why']}")
+            slender = [t for t in slender if t not in hit]
+        tips = [t for t in slender if t[3] < TIP_AREA]
+        slender = [t for t in slender if t[3] >= TIP_AREA]
+        if tips:
+            rep.info(f"{name}: {len(tips)} upright tip(s) under one printed line ({TIP_AREA:g} mm²), not pegs: "
+                     f"{', '.join(str(t[2]) for t in tips[:3])}")
+        if slender:
+            rep.warn(f"{name}: {len(slender)} upright feature(s) thinner than Ø4 break along the layers: "
+                     + "; ".join(f"{a_:.1f} mm² at {c}, {z1_ - z0_:.1f} mm tall" for z0_, z1_, c, a_ in slender[:6])
+                     + (" …" if len(slender) > 6 else "") + " (print orientation): make each Ø4 or more, lay it down, "
+                     "or use a steel pin")
         z0 = m.bounds[0][2]
         nz = m.face_normals[:, 2]
         zc = m.triangles_center[:, 2]
@@ -29,30 +52,17 @@ def check_print(spec, meshes, rep):
         on_part = m.ray.intersects_any(origins, np.tile([0.0, 0.0, -1.0], (len(idx), 1)))
         trapped = m.area_faces[idx[on_part]].sum()
         msg = f"{name}: {a:.0f} mm² of overhang needing support"
-        slender = upright_slender(m)
-        for e in (getattr(spec, "MINIMUMS", None) or {}).get("except", []):      # a declared exception (MINIMUMS["except"], the part's STL frame) covers its stubs too
-            if e["part"] != name:
-                continue
-            cs = np.array([[x, y, z] for x in (e["box"][0][0], e["box"][1][0]) for y in (e["box"][0][1], e["box"][1][1]) for z in (e["box"][0][2], e["box"][1][2])], float)
-            if name in orient:
-                cs = (np.c_[cs, np.ones(len(cs))] @ np.asarray(orient[name]).T)[:, :3]
-            lo, hi = cs.min(0), cs.max(0)
-            hit = [t for t in slender if lo[0] <= t[2][0] <= hi[0] and lo[1] <= t[2][1] <= hi[1] and t[0] >= lo[2] - 1e-6 and t[1] <= hi[2] + 1e-6]
-            for t in hit:
-                rep.info(f"{name}: upright feature {t[3]:.1f} mm² at {t[2]} excepted: {e['why']}")
-            slender = [t for t in slender if t not in hit]
-        for z0_, z1_, c, a_ in slender[:3]:
-            rep.warn(f"{name}: upright feature thinner than Ø4 ({a_:.1f} mm² section) from z {z0_:.1f} to {z1_:.1f} at "
-                     f"{c} in print orientation: it breaks along the layers; make it Ø4 or more, lay it down, or use a "
-                     f"steel pin")
         if trapped > 5:
             pts = m.triangles_center[idx[on_part]]
             where = [round(float(v), 1) for v in pts[np.argmax(m.area_faces[idx[on_part]])]]
-            rep.warn(f"{msg}, {trapped:.0f} mm² of it over the part itself (support standing in a pocket or under a "
-                     f"bridge, or printed over air with «On build plate only»; largest near {where} in print "
-                     f"orientation): open it, split the part, or give the reason in the design review")
+            rep.info(f"{msg}, {trapped:.0f} mm² of it over the part itself, largest near {where} in print orientation")
+            on_itself.append((trapped, name))
         else:
             rep.info(f"{msg}, all of it over the bed")
+    if on_itself:
+        rep.warn("support over the part itself (standing in a pocket or under a bridge, or printed over air with «On "
+                 "build plate only»): " + ", ".join(f"{n} {a:.0f} mm²" for a, n in sorted(on_itself, reverse=True))
+                 + ": open it, split the part, or give the reason in the design review")
 
 def upright_slender(m, min_area=np.pi * 2.0 ** 2, min_height=2.0, dz=0.4):
     """Pegs, posts and pins printed upright with a section under Ø4 (in print orientation), standing for at least
@@ -111,7 +121,7 @@ def check_openings(spec, meshes, rep, only=None):
     op, leds = getattr(spec, "OPENINGS", None), getattr(spec, "LED_VISIBLE", [])
     if not op and not leds:
         return
-    rep.head("17 openings: every opening has a function; LEDs are seen")
+    rep.head("openings")
     motion = list(getattr(spec, "MOTION", [0]))
     pose = spec.poses(motion[0]) if hasattr(spec, "poses") else {}
 
@@ -235,13 +245,12 @@ def check_nozzle(spec, meshes, rep, only=None):
     nzl = getattr(spec, "NOZZLE", None)
     if nzl is None:
         return
-    rep.head("18 nozzle: no region thinner than the nozzle's line")
+    rep.head("nozzle")
     import scipy.sparse as sp
     import scipy.sparse.csgraph as cg
     from scipy.spatial import cKDTree
     tmin, amax, skip, dens = nzl.get("min", 0.4), nzl.get("area", 5.0), nzl.get("skip", 0.05), nzl.get("density", 0.25)
     sp_ = dens ** 0.5
-    exc = (getattr(spec, "MINIMUMS", None) or {}).get("except", [])
     names = nzl.get("parts") or [n for n, p in spec.PARTS.items() if not p.get("hardware") and not p.get("bench")]
     for n in names:
         if n not in spec.PARTS or not involves(only, n):
@@ -249,10 +258,8 @@ def check_nozzle(spec, meshes, rep, only=None):
         m = meshes[n]
         pts, t = wall_thickness(m, n=int(np.clip(m.area / dens, 2000, 400000)))
         thin = (t >= skip) & (t < tmin)
-        for e in exc:
-            if e["part"] == n:
-                b0, b1 = np.asarray(e["box"][0], float), np.asarray(e["box"][1], float)
-                thin &= ~np.all((pts >= b0) & (pts <= b1), axis=1)
+        for e in wall_exceptions(spec, n):
+            thin &= ~in_box(pts, e["box"])
         P, tt = pts[thin], t[thin]
         bad = 0
         if len(P) >= 6:
@@ -337,7 +344,7 @@ def check_bed_chamfer(spec, meshes, rep, only=None):
         return
     size, holes = float(bc.get("size", BED_CHAMFER_SIZE)), bc.get("holes", True)
     need = size - BED_CHAMFER_Z - BED_CHAMFER_TOL
-    rep.head(f"19 bed chamfer: bed-side edges chamfered {size:g} mm against the first-layer flare ({why})")
+    rep.head("bed", f"{size:g} mm; {why}")
     orient = getattr(spec, "PRINT_ORIENT", {})
     for n in names:
         m = meshes[n].copy()

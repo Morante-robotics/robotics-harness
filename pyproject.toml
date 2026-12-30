@@ -1,6 +1,6 @@
 [project]
 name = "robotics-harness"
-version = "0.11.0"
+version = "0.12.0"
 description = "Checks and tools for 3D-printed robots worked by AI agents: design rounds, assembly and motion verification, strength, MuJoCo export, print plates, workshop kits"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -8,10 +8,10 @@ license = "MIT"
 authors = [{ name = "Morante" }]
 dependencies = [
     "build123d>=0.13",      # parametric CAD (STEP and STL out)
-    "trimesh>=5.2",         # meshes: sections, rays, stable poses
+    "trimesh>=5.2.6",       # meshes: sections, rays, stable poses
     "manifold3d>=3.5",      # fast booleans and gaps
     "rtree>=1.4",
-    "numpy>=2.5",
+    "numpy>=2.6.0",
     "scipy>=1.18",
     "shapely>=2.2",
     "networkx>=3.7",
@@ -25,8 +25,9 @@ dependencies = [
 
 [project.optional-dependencies]
 # strength: linear FEA of junctions (gmsh has no Linux ARM wheel: no FEA there, `rh doctor` says so)
-fea = ["scikit-fem>=12.0.2", "gmsh>=5.0.0; sys_platform != 'linux' or platform_machine == 'x86_64'", "meshio>=5.3.5"]
-sim = ["mujoco==3.10.0", "coacd==1.0.7"]                       # simulation: MJCF export and the walk gate
+fea = ["scikit-fem>=13.1.0", "gmsh>=5.0.0; sys_platform != 'linux' or platform_machine == 'x86_64'", "meshio>=5.3.5"]
+# simulation: MJCF export and the walk gate. Exact: a new one may change a verdict. These are the last for Intel Macs
+sim = ["mujoco==3.10.0", "coacd==1.0.7"]
 all = ["robotics-harness[fea,sim]"]
 
 [project.scripts]
@@ -51,6 +52,12 @@ packages = ["src/robotics_harness"]
 
 [tool.uv]
 default-groups = ["dev"]
+# Only versions that install on all of these: the same ones, and so the same verdicts, on every computer and in CI
+required-environments = [
+    "sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

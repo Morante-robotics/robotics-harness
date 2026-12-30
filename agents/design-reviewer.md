@@ -51,7 +51,7 @@ part that could go in the wrong way? Is any force-taking feature thin, or inheri
 printed part come from a mesh (`rh mesh source <design>/build.py`)? What did the previous version have that this
 one lost?
 
-Strength (check 20; its section of `verify-result.txt`): every snap in `STRENGTH["snaps"]` with the coupon of its
+Strength (check «strength»; its section of `verify-result.txt`): every snap in `STRENGTH["snaps"]` with the coupon of its
 kind, bending the way that coupon did; every neck, tab or junction a hand pushes, or pliers twist support off, a
 `SECTION_MIN` plane; the gear train holds the motor's stall, and what breaks first if it jams; an `STRENGTH["fea"]`
 entry where no formula sees the shape, clamped and loaded as the part really is; `PRINT_ORIENT` and

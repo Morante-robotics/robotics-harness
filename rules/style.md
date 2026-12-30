@@ -45,6 +45,23 @@ the anchor checked to exist there). The full text stays in git; nothing is lost.
 file, because agents read the latest one whole. Facts that other work needs (numbers, paths, accepted gaps) go to the
 design's `datasheet.md`, not into Open items, whose rows are one short line each.
 
+## Length
+
+An entry is about **the robot**: something designed, printed, assembled or tested. A new version of a tool, the harness, CI
+or a plugin gets no entry and no AI-log row; what it showed about the robot is one line in the entry it concerns.
+
+| Text | Words, about |
+|---|---|
+| Topic section's opening paragraph | 120 |
+| Entry, closed | 300 |
+| Entry in progress, or one that closes several weeks | 900 at most (`rh fresh check` WARNs above) |
+| Status in Contents | 5 |
+| AI-log row | 40 |
+
+**Prune an entry when it closes.** Keep the problem, what was tried, the number that proves it, the photo or video, the
+decision and its reason. Drop constant names, commits, branches, counts of warnings, tool trouble, options nobody will
+miss and whatever «In short» already says. A link under the topic's opening paragraph leads to the longer text in git.
+
 ## READMEs
 
 READMEs describe what a folder holds and how to use it (files, how to rebuild, how to assemble, how to print). They

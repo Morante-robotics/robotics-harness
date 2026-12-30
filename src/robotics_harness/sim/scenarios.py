@@ -1,8 +1,8 @@
-"""Behaviour scenarios (check 22, `rh sim`): what parts do under the loads of use, in MuJoCo, held by contact only.
+"""Behaviour scenarios (check «scenarios», `rh sim`): what parts do under the loads of use, in MuJoCo, held by contact only.
 
     rh sim cad/robot/verify.py [--only <scenario>] [--json out.json]
 
-The walk gate (check 21) holds the mechanism with ideal joints: it can say whether the robot walks, not whether a
+The walk gate (check «walk») holds the mechanism with ideal joints: it can say whether the robot walks, not whether a
 part stays where the design puts it. A scenario takes that assumption away. Its free parts are bodies held only by
 their contacts with the parts around them (convex hulls of the real STLs, `sim/mjcf.py` `hulls`), and the scenario
 loads them as use does: gravity in any direction (on its side, upside down), a push at a point, the shaking of the
@@ -45,10 +45,12 @@ import json
 import os
 import sys
 import time
+from types import SimpleNamespace
 
 import numpy as np
 import trimesh
 
+from robotics_harness.cad import checks
 from robotics_harness.sim import mjcf as MX
 
 ESCAPE_MM = 5.0          # a free part this far from where it settled has come off
@@ -160,7 +162,7 @@ def crop(mesh, lo, hi):
             m = m.slice_plane(o, nrm, cap=True)
             if m is None or not len(m.faces):
                 return None
-    return m
+    return MX.tidy(m)
 
 
 def box_of(points, pad):
@@ -716,13 +718,13 @@ def report(spec, results, rep):
     for r in results:
         top = sorted(r.get("forces", {}).items(), key=lambda kv: -kv[1])[:3]
         f = "; largest contact forces " + ", ".join(f"{k} {v:.1f} N" for k, v in top) if top else ""
-        rep.lines.append(f"  {r['name']}: {r['wall_s']:.0f} s; contacts within "
+        rep.lines.append(f"  {r['name']}: {checks.REUSED + r['at'] + ', ' if r.get('reused') else ''}{r['wall_s']:.0f} s; contacts within "
                          f"{max((c['error_mm'] for c in r.get('contacts', [])), default=0):.2f} mm, "
                          f"{r.get('pairs', 0)} contact pairs{f}")
 
 
 def section_loads(spec, meshes, results, rep):
-    """Strength under use: where a scenario pressed a part harder than the assembly hand (check 20's HAND), its
+    """Strength under use: where a scenario pressed a part harder than the assembly hand (check «strength»'s HAND), its
     SECTION_MIN planes are checked again at that contact force, at the hand's lever."""
     from robotics_harness.cad import strength as ST
     secs = getattr(spec, "SECTION_MIN", [])
@@ -744,11 +746,78 @@ def section_loads(spec, meshes, results, rep):
                            f"{hand.lever:g} mm: {r['stress']:.1f} MPa, allow {r['allow']:.0f}, SF {r['sf']:.1f}")
 
 
+def _feed(h, x):
+    """Add a spec's value to a hash, by its contents (a spec holds numbers, arrays, meshes and small objects)."""
+    if isinstance(x, dict):
+        for k in sorted(x, key=str):
+            h.update(f"{{{k!r}:".encode())
+            _feed(h, x[k])
+    elif isinstance(x, (list, tuple, set, frozenset)):
+        for v in (sorted(x, key=str) if isinstance(x, (set, frozenset)) else x):
+            h.update(b"[")
+            _feed(h, v)
+    elif isinstance(x, np.ndarray):
+        h.update(str(x.shape).encode() + np.ascontiguousarray(x, float).tobytes())
+    elif isinstance(x, trimesh.Trimesh):
+        h.update(np.asarray(x.vertices, float).tobytes() + np.asarray(x.faces, np.int64).tobytes())
+    else:                                  # an object with no contents in its repr never matches: simulated again
+        h.update(repr(x).encode())
+
+
+def fingerprint(spec, meshes, spec_dir):
+    """Everything a scenario could depend on, as one hash: every part's mesh and pose, the spec's PARTS, SIM, WALK and
+    ALLOWED_CONTACT, the sliced plates the masses come from, the text of the project's CAD code and profile, the harness's
+    simulation code and the libraries' versions."""
+    import hashlib
+    from importlib.metadata import version
+    from robotics_harness import __version__
+    from robotics_harness.cad.verify import poses_at
+    libs = " ".join(f"{m} {version(m)}" for m in ("mujoco", "coacd", "trimesh", "manifold3d", "numpy"))
+    h = hashlib.sha256(f"{__version__} {libs} {sys.platform}".encode())
+    d = os.path.abspath(spec_dir)
+    root = os.path.dirname(os.path.dirname(d)) if os.path.basename(os.path.dirname(d)) == "cad" else d
+    code = [os.path.join(b, f) for top in (os.path.join(root, "cad"), d) for b, _, fs in os.walk(top) for f in fs
+            if f.endswith(".py") and not {"out", "rounds"} & set(os.path.relpath(b, root).split(os.sep))]
+    here = os.path.dirname(os.path.abspath(__file__))
+    code += [os.path.join(here, f) for f in os.listdir(here) if f.endswith(".py")] + [os.path.join(root, "harness.toml")]
+    code += [os.path.join(MX.ROOT, pl) for pl in (getattr(spec, "WALK", None) or {}).get("sliced", [])]
+    for f in sorted(set(code)):
+        if os.path.exists(f):
+            with open(f, "rb") as fh:
+                h.update(os.path.relpath(f, root if f.startswith(root) else here).encode() + hashlib.sha256(fh.read()).digest())
+    _feed(h, {n: meshes[n] for n in meshes})
+    _feed(h, [spec.PARTS, spec.SIM, getattr(spec, "WALK", None), getattr(spec, "ALLOWED_CONTACT", None), MX._MAT])
+    _feed(h, [poses_at(spec, t) for t in getattr(spec, "MOTION", [0])])
+    return h.hexdigest()
+
+
+def run_or_reuse(spec, meshes, only, spec_dir):
+    """`run`, but a scenario already simulated on exactly these parts, code and simulator gives that result, marked with
+    when it ran. Only an evaluated result is kept. The store is `rh verify`'s cache (motion.DISK): --no-cache empties it."""
+    import datetime
+    from robotics_harness.cad.verify import DISK, NEW
+    mark, out = fingerprint(spec, meshes, spec_dir), []
+    for sc in spec.SIM["scenarios"]:
+        key = ("scenario", sc["name"], mark)
+        if key in DISK:
+            involved = {sc["name"], *sc.get("free", []), *sc.get("walk", {}).get("release", [])}
+            if not only or set(only) & involved:
+                out.append({**DISK[key], "reused": True})
+            continue
+        for r in run(SimpleNamespace(**{**vars(spec), "SIM": {**spec.SIM, "scenarios": [sc]}}), meshes, only,
+                     cache=os.path.join(spec_dir, "out", "mjcf", "hulls")):
+            r["at"] = datetime.date.today().isoformat()
+            if "not_evaluated" not in r:
+                NEW[key] = r
+            out.append(r)
+    return out
+
+
 def check(spec, meshes, rep, only=None, spec_dir="."):
-    """cad_verify check 22: only for a spec with SIM."""
+    """cad_verify check «scenarios»: only for a spec with SIM."""
     if not hasattr(spec, "SIM"):
         return
-    rep.head("22 scenarios: behaviour in MuJoCo, held by contact only (`sim/scenarios.py`)")
+    rep.head("scenarios")
     errs = validate(spec.SIM, spec.PARTS, getattr(spec, "WALK", None))
     for e in errs:
         rep.fail(e)
@@ -759,7 +828,7 @@ def check(spec, meshes, rep, only=None, spec_dir="."):
     except ImportError:
         rep.warn("scenarios: mujoco is not installed (uv sync)")
         return
-    res = run(spec, meshes, only, cache=os.path.join(spec_dir, "out", "mjcf", "hulls"))
+    res = run_or_reuse(spec, meshes, only, spec_dir)
     report(spec, res, rep)
     section_loads(spec, meshes, res, rep)
     os.makedirs(os.path.join(spec_dir, "out"), exist_ok=True)
@@ -782,7 +851,7 @@ def main():
     d = os.path.dirname(os.path.abspath(a.spec))
     rep = CV.Report()
     only = a.only.split(",") if a.only else None
-    rep.head("22 scenarios")
+    rep.head("scenarios")
     errs = validate(spec.SIM, spec.PARTS, getattr(spec, "WALK", None))
     for e in errs:
         rep.fail(e)

@@ -13,9 +13,7 @@ export const meta = {
 //        mesh?: true for a conversion from a mesh (rh rounds init --mesh): r00 is mesh-to-cad, not cad-designer,
 //        maxRounds?: hard cap on rounds (default 6), fromRound?: first round number (default 0; a later one
 //        resumes: its improvement list is the previous round's score.json)}
-// The agents iterate against the checks for hours and people only steer. Engineering is decided by the rules (cad/fits.py, cad/dfm.py, the brief in harness.toml [product], the
-// coordinator's defaults); only a question of the owner's four kinds stops the loop, and it goes back to the
-// coordinator, who puts it to the owner.
+// Only a question of the owner's four kinds stops the loop; it goes back to the coordinator, who puts it to the owner.
 const A = args || {}
 if (!A.repo || !A.ws || !A.brief) throw new Error('args: {repo, ws, brief} are required')
 const MAX = A.maxRounds || 6
@@ -44,12 +42,8 @@ const SCORE = {
   required: ['overall', 'passed', 'stop', 'status_line', 'improvement'],
 }
 
-const RULES = `Work in ${A.repo} on ${A.ws}. Decide every engineering question yourself by the rules (cad/fits.py, ` +
-  `cad/dfm.py, cad/cots/, the brief in harness.toml [product], [owner] when_torn: by default the fewest changes, ` +
-  `prints and tests) and list each in engineering_decided. Closing a design phase, the order to print, a split, a ` +
-  `fit, a screw, anything on the underside or inside (hidden_faces_free) is engineering. Put in product_questions ` +
-  `only what the brief leaves open of the owner's four kinds: buy (money, a part not in hardware.md), looks (visible ` +
-  `from a normal viewing angle), result (what only the owner saw), scope (a feature added or dropped, a new scale). ` +
+const RULES = `Work in ${A.repo} on ${A.ws}. Nobody answers until the loop ends: decide every engineering question as your ` +
+  `own instructions say and list each in engineering_decided; only the owner's four kinds go in product_questions. ` +
   `Never commit.`
 
 const history = []

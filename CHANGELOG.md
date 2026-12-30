@@ -5,8 +5,56 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 
 ## Unreleased
 
+## 0.12.0 · 2026-12-30
+
+The harness consolidated: one list of checks, warnings that can be read, no simulation run twice, every library at its newest.
+
 ### Added
 - CI: the `retry` workflow runs again an `install` job GitHub cancelled in the queue, for want of a macOS runner.
+- `rh fresh check` WARNs, without failing, when a build-log entry is over 900 words: Spider-Bot's final-assembly log had
+  grown to 6,500 words, a quarter of them about versions of the harness.
+- `rh rules style` «Length»: an entry is about the robot (tool versions get none), how long each text is, and what to drop
+  when an entry closes; `step-close` prunes the entry it closes.
+- CI: the `versions` workflow. A release pull request is red while a library or an action has a newer version that fits; its
+  button puts them up on a branch, with the tests and a pull request. Dependabot does it for the repo's own actions.
+- Tests cap the number of checks and the size of each `rules/` page, as they did the prompts': raising a cap needs its reason here.
+
+### Changed
+- One list of checks, `cad/checks.py`: the report, the runs, the names a plan may use and `rules/checks.md` come from it or
+  are tested against it (it was kept by hand in six places that no longer agreed).
+- The checks have names and eight families, no numbers (1 integrity, 2 motion, 3 gears, 4 retention, 5 assembly, 6 print,
+  7 keep-out, 8 access, 9 joints, 9b sections, 10 marks, 11 seats, 12 keep-in, 13 minimums, 14 closed, 15 features, 16 seat,
+  17 openings, 18 nozzle, 19 bed, 20 strength, 21 walk, 22 scenarios, 23 operate). Spec fields and verdicts are the same.
+- Every spec field is documented once, by family, in `rh rules checks`; `rh verify --help` fits a screen.
+- Behaviour scenarios (`SIM`) are simulated again only when something they depend on changed: any mesh, the design's or the
+  simulator's code, the spec, a sliced plate the masses come from, a library's version. The report says «reused» and the
+  date. `rh sim` and `--no-cache` always simulate, «not evaluated» is never kept, and `rh rounds ready` FAILs on a reused result: before a print, `--no-cache`.
+- Newest versions: numpy 2.6, trimesh 5.2.6, scikit-fem 13.1, manifold3d 4.0 and every GitHub action, in the project's
+  template too. Every library installs on Intel and Apple Macs and on Linux (`required-environments`), so MuJoCo stays at
+  3.10 and CoACD at 1.0.7, the last ones for Intel Macs; build123d waits at 0.13 for the next bd-warehouse.
+- Fewer warnings, none turned from a FAIL: `integrity` leaves gear teeth and the walls «minimums» measures to their own
+  check (where «minimums» is told not to look, `MIN_WALL` still counts, in one line for all parts); a part's thin uprights
+  take one line, up to six named; support on the parts themselves, one line for all.
+- A lesson first widens the check that should have seen it, and reaches the harness when seen twice or when it spoiled a
+  print; at most one release per closed step (`CONTRIBUTING.md`, harness-lesson, step-close).
+- Step kits (coupons, tests) live in the private folder until their entry is written; the repo keeps the assembly manual only.
+- `rh walk` says that it does not model the batteries.
+- step-close asks for the metrics that get filled; the design-loop workflow no longer repeats its agents' rules.
+- step-coordinator: a test uses what the workshop has and takes apart nothing that does not come apart.
+
+### Fixed
+- Thin uprights were not checked on a part with no overhang, and only the first three were named.
+- On macOS the second process of `rh verify` could crash in the system's maths library and the report said FAIL: its checks
+  now run in the first one.
+- `rh verify` and `rh sim` could end with no report: a cut leaves needle-thin triangles, on which CoACD aborts, and crumbs
+  with no volume (both seen on Spider-Bot's leg with manifold3d 4.0). They are merged away, moving nothing over 0.001 mm.
+- `usage_report.py` finds the sessions opened from a parent folder: it goes by the folder each message ran in.
+- `gears` has its own section in the report: a plan's must checked by it stayed pending, its lines sat in «motion».
+
+### Moving a project from 0.11.x
+In `pyproject.toml` pin `…robotics-harness@v0.12.0`, `uv lock --upgrade` (the newest libraries), `uv sync`, `/plugin update robotics-harness@morante-robotics`.
+`verify.py` needs no change. Copy the cache step of the template's `.github/workflows/verify.yml` into the project's, or its
+CI simulates every scenario each time. Step kits in `kits/` whose entry is written can go; the manual stays.
 
 ## 0.11.0 · 2026-12-30
 
