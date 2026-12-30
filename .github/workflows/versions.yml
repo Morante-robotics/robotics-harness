@@ -18,8 +18,8 @@ jobs:
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.12"
       - run: |
@@ -39,8 +39,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       BASE: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.12"
       - name: Put the versions up

@@ -21,6 +21,9 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 - Behaviour scenarios (`SIM`) are simulated again only when something they depend on changed: any mesh, the design's or the
   simulator's code, the spec, a sliced plate the masses come from, a library's version. The report says «reused» and the date. `rh sim` and `--no-cache` always
   simulate, «not evaluated» is never kept, and `rh rounds ready` FAILs on a reused result: before a print, `--no-cache`.
+- Newest versions: numpy 2.6, trimesh 5.2.6, scikit-fem 13.1, manifold3d 4.0 and every GitHub action, in the project's
+  template too. Every library installs on Intel and Apple Macs and on Linux (`required-environments`), so MuJoCo stays at
+  3.10 and CoACD at 1.0.7, the last ones for Intel Macs; build123d waits at 0.13 for the next bd-warehouse.
 - Fewer warnings, none turned from a FAIL: `integrity` leaves gear teeth and the walls «minimums» measures to their own
   check; thin uprights and support on the part itself take one line a part, with every upright named up to six.
 - A lesson first widens the check that should have seen it, and reaches the harness when seen twice or when it spoiled a

@@ -4,7 +4,8 @@
     python3 .github/versions.py            # what could go up; exit 1 when one we name can
     python3 .github/versions.py update     # put it up: pyproject.toml, uv.lock and the actions; then run the tests
 
-Each library goes to its newest version that fits with the rest; one that does not is named with uv's reason. One that fits
+Each library goes to its newest version that fits with the rest and installs, already built, on every computer of
+pyproject.toml's required-environments; one that does not is named with uv's reason. One that fits
 but breaks the harness waits in pyproject.toml, [tool.versions.hold]: name = "why". The workflow `versions` runs this: the
 check on every release pull request, the update from its button. Needs uv, and GH_TOKEN for more than 60 actions an hour."""
 import glob
@@ -51,7 +52,7 @@ def libraries(root):
     libraries under them move too)."""
     path, before, stay = os.path.join(root, "pyproject.toml"), locked(root), []
     hold = tomllib.loads(read(path)).get("tool", {}).get("versions", {}).get("hold", {})
-    tree = uv(root, "tree", "--outdated", "--depth", "1", "--all-groups", "--locked")
+    tree = uv(root, "tree", "--outdated", "--depth", "1", "--all-groups")
     if tree.returncode:
         sys.exit(tree.stderr)
     newest = dict(re.findall(r"^\S+ (\S+) v\S+.*\(latest: v([^)]+)\)", tree.stdout, re.M))
@@ -61,12 +62,12 @@ def libraries(root):
             continue
         text = read(path)
         write(path, raise_to(text, name, version))
-        r = uv(root, "lock")
+        r = uv(root, "lock", "--no-build")
         if r.returncode:
             write(path, text)
             why = re.sub(r"^Using .*$|[×╰─▶│]", " ", r.stderr, flags=re.M)
             stay.append((name, version, " ".join(why.split())[:300]))
-    r = uv(root, "lock", "--upgrade", *(a for n in hold for a in ("--upgrade-package", f"{n}=={before[n]}")))
+    r = uv(root, "lock", "--no-build", "--upgrade", *(a for n in hold for a in ("--upgrade-package", f"{n}=={before[n]}")))
     if r.returncode:
         sys.exit(r.stderr)
     after = locked(root)

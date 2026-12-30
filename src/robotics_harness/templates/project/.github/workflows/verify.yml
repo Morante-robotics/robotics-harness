@@ -29,21 +29,21 @@ jobs:
       DESIGNS: ""              # the design folders to build and check, e.g. "robot" (cad/robot)
       ROBOT: "robot"           # harness.toml [project] robot: its model and viewer are published when it has WALK
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Libraries OCP and gmsh load (GL, X)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libgl1 libglu1-mesa libxrender1 libxcursor1 libxft2 libxinerama1 libxi6
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.12"
       - run: uv sync --locked
       - name: Collision hulls of the MuJoCo model (CoACD, minutes cold), kept by each STL's hash
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: cad/*/out/mjcf/hulls
           key: mjcf-hulls-${{ hashFiles('cad/**/*.py') }}
           restore-keys: mjcf-hulls-
       - name: What the last run computed and simulated, reused only where the contents are the same (rh rules checks)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: cad/*/.cad_verify_cache.pkl
           key: verify-${{ hashFiles('cad/**/*.py', 'harness.toml') }}
@@ -70,7 +70,7 @@ jobs:
           gh release view mujoco-latest >/dev/null 2>&1 || gh release create mujoco-latest --title "MuJoCo model (latest CAD)" --notes "$notes" --latest=false
           gh release edit mujoco-latest --notes "$notes"
           gh release upload mujoco-latest mujoco-model.zip viewer-dist.zip --clobber
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: verify-report
