@@ -6,7 +6,7 @@ Where the build stands. step-close updates it at the end of every step; purchase
 
 | Phase | State | Done when | Evidence |
 |---|---|---|---|
-| 1 · Calibration | 🔄 | (from plan.md) | |
+| 1 · Study and simulation | 🔄 | (from plan.md) | |
 
 ## Purchases and study
 

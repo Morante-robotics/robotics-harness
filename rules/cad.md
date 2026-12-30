@@ -9,7 +9,7 @@ and the agents that model them). The checks one by one: [checks.md](checks.md).
 - **Looks first.** The reference model is the spec; the mechanism fits inside the final-looking parts. **N1 form**
   (coarse STL, `min_gap` over the poses) before **N2 print** (`fits.py`, screws, retention, full `rh verify`);
   decide at the lowest level that answers; nothing goes to N2 before the owner approves its shape.
-- **Top-down, in three phases**: (1) size from the measured minimums ([Calibration plate](#calibration-plate));
+- **Top-down, in three phases**: (1) size from the printable minimums ([Calibration plate](#calibration-plate));
   (2) motion: the whole mechanism moves with no collision, by large layout moves; (3) simplify, then local problems.
   Every brief names its phase; the coordinator closes each phase by its gates and reports it.
 - **Whole robot first.** Every design is checked inside the whole robot; nothing is printed or bought until the
@@ -85,8 +85,8 @@ p95 ≤ 3 % and max ≤ 6 % of the reference's largest extent, never below 1.0 /
 
 ## Calibration plate
 
-A new project prints a calibration plate before it chooses any size: every feature type the robot will use, each as
-a small coupon with steps of its clearance or size, on one plate.
+Printed before the first part with a fit, not as a project's first step: until then sizes use the start values. Every
+feature type the robot will use, each as a small coupon with steps of its clearance or size, on one plate.
 
 | Coupon | Steps | Fills |
 |---|---|---|

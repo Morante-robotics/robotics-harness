@@ -1,6 +1,6 @@
 ---
 name: new-project
-description: Starts a new robotics project on robotics-harness - the repo from the template, the owner's profile (harness.toml), the private folder, the plugin and the environment checked, and the first build step (the calibration plate) planned. Use when the owner starts a new robot, capstone or prototype, or wants an existing repo to use the harness.
+description: Starts a new robotics project on robotics-harness - the repo from the template, the owner's profile (harness.toml), the private folder, the plugin and the environment checked, and the first step (what study and simulation can settle) planned. Use when the owner starts a new robot, capstone or prototype, or wants an existing repo to use the harness.
 ---
 
 # Start a project
@@ -31,9 +31,9 @@ description: Starts a new robotics project on robotics-harness - the repo from t
    scaffold (its CI runs `uv sync --locked`).
 5. **Write down** in `README.md` what the robot is and its goal picture, and in `cad/README.md` the robot's axes and
    origin once decided.
-6. **First step: the calibration plate.** Every feature type the robot will use (holes for pins and screws, a
-   window, a snap, a gear pair, a printed journal, marks, a wall) as coupons on one plate, so `cad/fits.py` and
-   `cad/dfm.py` hold measured values before any size is chosen (`uv run rh rules cad`). Plan it
-   with the `step-coordinator` skill, **in plan mode** (EnterPlanMode, then ExitPlanMode with the plan): its
+6. **First step: what the computer can settle.** List what the project does not know yet; all that study, calculation
+   or simulation can answer comes before anything is bought, printed or wired. The coordinator works it out alone and
+   asks the owner only what is theirs; what only a real test can tell is listed for later. The calibration plate waits
+   for the first printed fit (`uv run rh rules cad --section "Calibration plate"`). Plan the step with the `step-coordinator` skill, **in plan mode** (EnterPlanMode, then ExitPlanMode with the plan): its
    approval is the owner's go-ahead for the whole step.
 7. **Commit** the scaffold on the owner's go-ahead; create the GitHub repo only if they ask.

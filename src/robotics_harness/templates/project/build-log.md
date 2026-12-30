@@ -15,7 +15,7 @@ Status: ✅ done · 🔄 in progress · ❌ ruled out · ↩️ reversed later
 
 | Pending | Came up in | Phase |
 |---|---|---|
-| Print the calibration plate and fill `cad/fits.py` | [Workshop](build-log/1-workshop.md) | 1 |
+| Print the calibration plate and fill `cad/fits.py`, before the first part with a fit | [Workshop](build-log/1-workshop.md) | 4 |
 
 ## Glossary
 
