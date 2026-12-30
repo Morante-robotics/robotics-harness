@@ -5,6 +5,10 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 
 ## Unreleased
 
+## 0.12.0 · 2026-12-30
+
+The harness consolidated: one list of checks, warnings that can be read, no simulation run twice, every library at its newest.
+
 ### Added
 - CI: the `retry` workflow runs again an `install` job GitHub cancelled in the queue, for want of a macOS runner.
 - `rh fresh check` WARNs, without failing, when a build-log entry is over 900 words: Spider-Bot's final-assembly log had
@@ -23,8 +27,8 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
   17 openings, 18 nozzle, 19 bed, 20 strength, 21 walk, 22 scenarios, 23 operate). Spec fields and verdicts are the same.
 - Every spec field is documented once, by family, in `rh rules checks`; `rh verify --help` fits a screen.
 - Behaviour scenarios (`SIM`) are simulated again only when something they depend on changed: any mesh, the design's or the
-  simulator's code, the spec, a sliced plate the masses come from, a library's version. The report says «reused» and the date. `rh sim` and `--no-cache` always
-  simulate, «not evaluated» is never kept, and `rh rounds ready` FAILs on a reused result: before a print, `--no-cache`.
+  simulator's code, the spec, a sliced plate the masses come from, a library's version. The report says «reused» and the
+  date. `rh sim` and `--no-cache` always simulate, «not evaluated» is never kept, and `rh rounds ready` FAILs on a reused result: before a print, `--no-cache`.
 - Newest versions: numpy 2.6, trimesh 5.2.6, scikit-fem 13.1, manifold3d 4.0 and every GitHub action, in the project's
   template too. Every library installs on Intel and Apple Macs and on Linux (`required-environments`), so MuJoCo stays at
   3.10 and CoACD at 1.0.7, the last ones for Intel Macs; build123d waits at 0.13 for the next bd-warehouse.
@@ -48,7 +52,7 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 - `gears` has its own section in the report: a plan's must checked by it stayed pending, its lines sat in «motion».
 
 ### Moving a project from 0.11.x
-In `pyproject.toml` pin `…robotics-harness@v0.12.0`, `uv sync`, `/plugin update robotics-harness@morante-robotics`.
+In `pyproject.toml` pin `…robotics-harness@v0.12.0`, `uv lock --upgrade` (the newest libraries), `uv sync`, `/plugin update robotics-harness@morante-robotics`.
 `verify.py` needs no change. Copy the cache step of the template's `.github/workflows/verify.yml` into the project's, or its
 CI simulates every scenario each time. Step kits in `kits/` whose entry is written can go; the manual stays.
 
