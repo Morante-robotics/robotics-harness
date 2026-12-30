@@ -193,6 +193,12 @@ def test_ready_fails_partial_verify_missing_kit_and_missing_lines(tmp_path):
     assert any("MISSING: 2" in t for t in fails(ready(tmp_path, kit="MISSING: a MISSING: b")))
 
 
+def test_ready_fails_a_check_whose_simulations_were_reused(tmp_path):
+    from robotics_harness.cad.checks import REUSED
+    txt = f"cad_verify: PASS (0 failures, 1 warnings)\n  legs: {REUSED}2026-12-30, 558 s; contacts\n"
+    assert any("--no-cache" in t for t in fails(ready(tmp_path, verify=txt)))
+
+
 def test_ready_fails_spec_gaps_unlabelled_hardware_and_assumed_fits(tmp_path):
     src = READY_SPEC.replace(', "label": "M3 pin"', "").replace('MEASURE = [("pin bore", 3.3)]', "MEASURE = []")
     f = fails(ready(tmp_path, spec_src=src.replace('{"en": ', '{"fr": ')))

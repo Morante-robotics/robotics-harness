@@ -130,7 +130,8 @@ def main():
     ap.add_argument("--only", help="comma-separated parts or GROUPS names from the spec: check only what involves "
                                    "them (while iterating)")
     ap.add_argument("--no-cache", action="store_true",
-                    help="ignore and do not write .cad_verify_cache.pkl")
+                    help="ignore and do not write .cad_verify_cache.pkl: everything is computed and simulated again "
+                         "(the run before a print)")
     ap.add_argument("--per-pose", action="store_true",
                     help="no swept envelopes: every pair is computed at every motion step (the old mode)")
     args = ap.parse_args()

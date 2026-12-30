@@ -2,7 +2,8 @@
 
 Made before every print that the owner will assemble or measure, from the design's cad_verify spec (parts, assembly
 order, fasteners, marks, measurements) plus a short notes file the documenter writes. Kits live in the repo, in
-English, under kits/<NN-step>/ (kit.html plus its PNGs, linked; GitHub Pages serves them when the repo turns it on). The page always has the
+English: the assembly manual under kits/assembly-manual/ (its PNGs linked; GitHub Pages serves it when the repo turns
+it on); a step kit (a coupon, a test) in the private folder, as one file (--embed), until its build-log entry is written. The page always has the
 same sections, so nothing has to be asked for again:
 
   1. What this tests        what this print is for, and what result means it works
@@ -69,7 +70,7 @@ Spec fields used (see `rh rules checks` and figures.py): PARTS (with "label" for
 ASSEMBLY, ACCESS, MARKS, MEASURE, LABELS["en"] (part names; without them the file names are used), PRINT_COLOUR,
 SUBASSEMBLY, WIRING (figures.py docstring).
 
-    rh kit <spec.py> kits/<NN-step> --notes kits/<NN-step>/notes.json [--embed]
+    rh kit <spec.py> <private>/kits/<NN-step> --notes <private>/kits/<NN-step>/notes.json --embed
     → <out dir>/kit.html plus the PNGs (linked; --embed puts them inside the page, one file to send)
 """
 import argparse

@@ -223,6 +223,36 @@ def test_thin_upright_peg_warns():
     assert cv.upright_slender(thin) and not cv.upright_slender(thick)
 
 
+def test_thin_uprights_are_one_line_a_part_and_none_is_hidden():
+    """2026-12-28, Spider-Bot: a cap's thin uprights were 3 lines among 100 warnings, the other 3 left out; an ear of that
+    cap split between layers the next day. A surface's tip under one printed line is not a peg."""
+    base = box([60, 20, 2], (0, 0, 1))
+    pegs = join(base, *[cv.rod(3.0, 8, [x, 0, 2], [0, 0, 1]) for x in (-20, -10, 0, 10, 20)])
+    tip = join(base, cv.rod(0.4, 8, [0, 0, 2], [0, 0, 1]))
+    rep = cv.Report()
+    cv.check_print(spec(PARTS={"cap": {"mesh": pegs}, "skin": {"mesh": tip}}), {"cap": pegs, "skin": tip}, rep)
+    warns = [ln for ln in rep.lines if "WARN" in ln]
+    assert len(warns) == 1 and "cap: 5 upright" in warns[0] and warns[0].count("mm² at") == 5, rep.text()
+    assert "skin: 1 upright tip" in rep.text()
+
+
+def test_integrity_leaves_teeth_and_walls_measured_by_minimums_alone():
+    g, thin = spur(14, 0.5, bore=1.5), plate(0.6)          # teeth 0.6 mm wide at the tip
+    geom = [{"part": "gear", "origin": [0, 0, 0], "axis": [1, 0, 0], "teeth": 14}]
+    s = spec(PARTS={"gear": {"mesh": g}, "plate": {"mesh": thin}}, GEAR_GEOM=geom)
+    meshes = {"gear": g, "plate": thin}
+
+    def warns(**k):
+        rep = cv.Report()
+        cv.check_integrity(SimpleNamespace(**{**vars(s), **k}), meshes, rep, False)
+        return [ln for ln in rep.lines if "WARN" in ln]
+    assert len(warns()) == 1 and "plate" in warns()[0]                       # the teeth's tips are not thin walls
+    assert len(warns(GEAR_GEOM=[])) == 2                                     # nothing says it is a gear
+    mn = {"parts": ["plate"], "wall": 2.0}
+    assert not warns(MINIMUMS=mn) and len(warns(MINIMUMS={**mn, "wall": 0.5})) == 1     # a laxer minimum does not count
+    assert run(cv.check_minimums, SimpleNamespace(**{**vars(s), "MINIMUMS": mn, "MARK_GEOM": {}, "GEARS": []})).fails
+
+
 def test_gear_motion_checks_gears_on_their_own_steps():
     g1 = cv.rod(10, 3, [0, 0, 0], [0, 0, 1])
     g2 = cv.rod(10, 3, [10.3, 0, 0], [0, 0, 1])

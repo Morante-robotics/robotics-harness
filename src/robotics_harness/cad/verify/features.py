@@ -19,6 +19,8 @@ def check_integrity(spec, meshes, rep, quick, only=None):
     bed = np.array(getattr(spec, "BED", (256, 256, 256)))
     min_wall = getattr(spec, "MIN_WALL", 0.8)
     orient = getattr(spec, "PRINT_ORIENT", {})
+    mn = getattr(spec, "MINIMUMS", None) or {}
+    stricter = set(mn.get("parts", [])) if mn.get("wall", 2.0) >= min_wall else set()    # «minimums» measures these walls
     for name, p in spec.PARTS.items():
         if p.get("hardware") or not involves(only, name):
             continue
@@ -48,11 +50,11 @@ def check_integrity(spec, meshes, rep, quick, only=None):
             rep.fail(f"{name}: " + "; ".join(bad))
             continue
         msg = f"{name}: closed solid, {m.volume:.0f} mm³, {' × '.join(f'{s:.1f}' for s in size)} mm"
-        if quick:
-            rep.ok(msg)
+        if quick or name in stricter:
+            rep.ok(msg + ("" if quick else "; walls: see minimums"))
             continue
         pts, t = wall_thickness(m)
-        thin = t < min_wall
+        thin = (t < min_wall) & ~in_teeth(pts, gear_teeth(spec, meshes, name))
         frac = thin.mean()
         if frac > 0.005:
             where = pts[thin][:3].round(1).tolist()
@@ -344,6 +346,18 @@ def gear_reading(mesh, origin, axis, bins=720):
     z = int(np.sum(up & ~np.roll(up, 1)))
     return z, (2 * rt / (z + 2) if z else 0.0), rr, rt
 
+def tooth_zone(e, got):
+    """Where a GEAR_GEOM entry's teeth are, for `in_teeth`: (origin, axis, half width, root radius). A tooth's tip is thin
+    by design: no wall minimum applies there."""
+    ax = np.asarray(e["axis"], float)
+    return np.asarray(e["origin"], float), ax / np.linalg.norm(ax), e.get("width", 3.0) / 2 + 0.3, got[2] - 0.3
+
+def gear_teeth(spec, meshes, name):
+    """The tooth zones of a part's gears."""
+    read = [(e, gear_reading(meshes[name], e["origin"], e["axis"])) for e in getattr(spec, "GEAR_GEOM", [])
+            if e["part"] == name]
+    return [tooth_zone(e, got) for e, got in read if got is not None and got[0]]
+
 def _mark_mesh(v):
     """A MARK_GEOM value: a mesh, or an STL path relative to the spec."""
     if v is None or isinstance(v, trimesh.Trimesh):
@@ -465,9 +479,7 @@ def check_minimums(spec, meshes, rep, only=None):
             rep.fail(f"{label}: the plane through its origin normal to its axis cuts no teeth")
             continue
         z, m, rr, rt = got
-        ax = np.asarray(e["axis"], float)
-        teeth_zone.setdefault(n, []).append((np.asarray(e["origin"], float), ax / np.linalg.norm(ax),
-                                             e.get("width", 3.0) / 2 + 0.3, rr - 0.3))
+        teeth_zone.setdefault(n, []).append(tooth_zone(e, got))
         if e.get("teeth") and z != e["teeth"]:
             rep.fail(f"{label}: read {z} teeth, GEAR_GEOM says {e['teeth']}: the plane misses this gear's teeth")
         elif m < m_min - 0.02:
@@ -526,13 +538,13 @@ def check_minimums(spec, meshes, rep, only=None):
             rep.warn(f"{n}: every wall sample is excepted: no wall minimum checked")
             continue
         # The meshes checked are the coarse STLs (robotics_harness.cad.build.STL_TOL: chord deviation 0.05; fine 0.02): a round wall of exactly w_min
-        # reads up to that much thinner from its facets. Samples thinner than w_min by no more than the deviation are a coarse WARN, not counted in wall_frac.
+        # reads up to that much thinner from its facets. Samples thinner than w_min by no more than the deviation are the facets' error: said, not counted.
         dev = min(0.05, float(getattr(spec, "CHORD_DEV", 0.05)))
         thin = tk < w_min - dev
         soft = (tk < w_min) & ~thin
         if soft.any():
-            rep.warn(f"{n}: {soft.mean():.1%} of its surface reads {w_min - tk[soft].min():.2f} mm or less under {w_min:.1f} mm "
-                     f"(within the mesh's chord deviation {dev:.2f}: coarse, not counted)")
+            rep.info(f"{n}: {soft.mean():.1%} of its surface reads {w_min - tk[soft].min():.2f} mm or less under {w_min:.1f} mm "
+                     f"(within the mesh's chord deviation {dev:.2f}: not counted)")
         where = pts[keep][thin]
         msg = (f"{n}: {thin.mean():.1%} of its surface (outside teeth and marks) thinner than {w_min:.1f} mm, thinnest "
                f"{tk.min():.2f}" + (f", e.g. at {where[np.argmin(tk[thin])].round(1).tolist()}" if thin.any() else ""))

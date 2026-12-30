@@ -124,6 +124,7 @@ from .features import (
     check_strength,
     check_walk,
     gear_reading,
+    gear_teeth,
     signed_distance,
 )
 from .run import (

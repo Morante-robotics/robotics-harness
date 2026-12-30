@@ -362,6 +362,8 @@ def report(res, rep):
                 + ": a lesson for step-close (which estimate was wrong?)")
         else:
             rep.ok(f"walk: the model matches the robot within {TOL:.0%} ({', '.join(r['key'] for r in rows)})")
+    rep.lines.append("  not modelled: the batteries. The motor is taken at its rated voltage; cells that sag under load give less "
+                     "torque than this margin says")
     rep.lines.append(f"  sim {res['seconds']:.1f} s simulated in {res['sim_wall_s']:.0f} s; pin-to-leg error "
                      f"{res['pin_err_max_mm']:.3f} mm (the joints' softness)")
 

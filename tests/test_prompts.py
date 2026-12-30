@@ -92,6 +92,16 @@ def test_prompt_sizes(path):
         assert len(meta["description"]) <= MAX_DESCRIPTION, f"{path.relative_to(REPO)}: description too long"
 
 
+# The pages agents read by section. cad.md and checks.md hold what every design needs; the rest stay under 13 kB.
+MAX_PAGE = {"cad": 19_500, "checks": 17_000}
+
+
+@pytest.mark.parametrize("page", rules.PAGES)
+def test_rules_page_sizes(page):
+    size = len(Path(rules.path(page)).read_bytes())
+    assert size <= MAX_PAGE.get(page, 13_000), f"rules/{page}.md: {size} B: make room, or raise it with its reason in the CHANGELOG"
+
+
 TEMPLATE = REPO / "src/robotics_harness/templates/project"
 LINK = re.compile(r"\]\(([^)\s]+)\)|<img[^>]*\ssrc=\"([^\"]+)\"")
 

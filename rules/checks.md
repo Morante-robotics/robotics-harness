@@ -50,7 +50,10 @@ BED_CHAMFER = {"parts": ["shaft"], "size": 0.4}   # default: every printed part 
 
 `print` also reports overhangs whose support would stand on the part itself (a pocket, under a bridge: nobody reaches
 it, or with «On build plate only» it prints over air) and pegs printed upright thinner than Ø4, which break along the
-layers. Samples thinner than a wall minimum by no more than `CHORD_DEV` are the facets' error, not a FAIL.
+layers: one WARN line per part, and each one is answered in the design review with what loads it in the hand, not with
+where it ends up (a cap's thin uprights were explained as «held by the part they slide into»; the next day an ear of
+that cap split between layers at the bench). A wall reading under the minimum by no more than `CHORD_DEV` is the facets' error, not counted. A part in
+`MINIMUMS` has its walls measured there, not again by `integrity`; a gear's teeth never count as walls.
 
 ## Moves: does everything turn without touching what it should not?
 
@@ -217,7 +220,9 @@ output.
 
 `--render DIR` writes `assembly.png`, `assembly-steps.png` (one panel per step, the tool in red) and `section-N.png`:
 look at them ([cad-rules](cad-rules.md) §4). Results are cached in `.cad_verify_cache.pkl` next to the spec, by the
-contents of the parts: after a change to one part, only what involves it costs time again. `--no-cache` ignores it.
+contents of the parts: after a change to one part, only what involves it costs time again. A behaviour scenario is reused
+only when nothing it could depend on changed (every part, the project's CAD code, `SIM`, `WALK`, the simulator); the report
+says «reused» and when it ran. `--no-cache` ignores the cache: the run before a print uses it (`rh rounds ready` asks).
 `--per-pose` checks every pair at every step instead of a moving part's swept envelope (slower, same verdict).
 
 ## Gotchas

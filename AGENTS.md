@@ -29,7 +29,8 @@ that is the plugin's skills and [rules/](rules/).
   its `cad/` package. Example values in docs are generic. No local paths, names, emails or private files, ever.
 - **Agents refer to each other by plain name** in prose and by `robotics-harness:<name>` where a tool needs the id
   (the workflow's `agentType`).
-- **Every check fails on a real failure**: a new check comes with a test that builds the failing case synthetically
+- **Widen before adding** ([CONTRIBUTING.md](CONTRIBUTING.md) «Where a change goes»). `cad/checks.py` is the one list of checks.
+- **Every check fails on a real failure**: a new or widened check comes with a test that builds the failing case synthetically
   and a fix case that passes.
 - **No docs for people beyond the README.** Method and rules go to their page in `rules/` (served by `rh rules`);
   prompts stay within the sizes `tests/test_prompts.py` allows.

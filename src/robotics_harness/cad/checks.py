@@ -85,6 +85,7 @@ CHECKS = (
     Check("scenarios", "works", "parts held by contact only sit, and stay put under the loads of use", ("SIM",),
           "features.check_scenarios", "full"),
 )
+REUSED = "reused, nothing it depends on changed; simulated "       # a scenario's line when its result was kept
 BY_NAME = {c.name: c for c in CHECKS}
 NAMES = tuple(BY_NAME)
 

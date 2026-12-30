@@ -24,28 +24,22 @@ def test_only_a_milestone_commit_needs_them_current():
     """The viewer and the manual are remade per milestone (a plate, a kit, a build-log entry)."""
     assert not fresh.is_milestone(["cad/robot/shells.py", "tools/cad_verify.py"])
     assert fresh.is_milestone(["cad/robot/shells.py", "print/robot/robot-red-1.3mf"])
-    assert fresh.is_milestone(["kits/05-c14-joint/kit.html"]) and not fresh.is_milestone(["kits/README.md"])
+    assert fresh.is_milestone(["kits/assembly-manual/manual.html"]) and not fresh.is_milestone(["kits/README.md"])
     assert fresh.is_milestone(["build-log/5-final-assembly.md"]) and fresh.is_milestone(["build-log.md"])
 
 
-def test_a_printed_kit_or_an_inbox_file_needs_its_entry(tmp_path):
+def test_a_step_kit_or_an_inbox_file_left_in_the_private_folder_needs_its_entry(tmp_path):
     """2026-12-18: kit 05 and the Inbox of 2026-12-15/16 went two days with no build-log entry and nothing said so."""
-    kit = tmp_path / "kits" / "05-c14-joint"
-    kit.mkdir(parents=True)
-    (kit / "notes.json").write_text("{}")
-    (tmp_path / "kits" / "assembly-manual").mkdir()
-    (tmp_path / "build-log").mkdir()
-    (tmp_path / "build-log" / "STYLE.md").write_text("kits/05-c14-joint")
-    inbox = tmp_path / "Inbox"
-    inbox.mkdir()
-    (inbox / "_para-subir").mkdir()
+    kits, inbox = tmp_path / "kits", tmp_path / "Inbox"
+    (kits / "05-c14-joint").mkdir(parents=True)
+    (inbox / "_to-upload").mkdir(parents=True)
     photo = inbox / "2026-12-16-c14.jpg"
     photo.write_text("")
-    assert fresh.untold(str(tmp_path), str(inbox), days=-1) == ["kit 05-c14-joint", "inbox 2026-12-16-c14.jpg"]
-    assert fresh.untold(str(tmp_path), str(inbox), days=3) == []          # fresh: printed, result not back yet
-    (tmp_path / "build-log" / "5-final-assembly.md").write_text("[kit 05](../kits/05-c14-joint/kit.html)")
+    assert fresh.untold(str(inbox), str(kits), days=-1) == ["kit 05-c14-joint", "inbox 2026-12-16-c14.jpg"]
+    assert fresh.untold(str(inbox), str(kits), days=3) == []              # fresh: printed, result not back yet
+    (kits / "05-c14-joint").rmdir()                                       # its entry is written: both are emptied
     photo.unlink()
-    assert fresh.untold(str(tmp_path), str(inbox), days=-1) == []
+    assert fresh.untold(str(inbox), str(kits), days=-1) == [] and fresh.untold(None, None, days=-1) == []
 
 
 def _datasheet(section0):

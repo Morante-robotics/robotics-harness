@@ -54,7 +54,7 @@ uv run rh rounds check cad/<design>
 uv run rh rounds round cad/<design> 0      # prints the JUDGE INSTRUCTION
 uv run rh rounds score cad/<design> 0
 uv run rh rounds status cad/<design>
-uv run rh rounds ready cad/<design> --kit kits/<NN-step>/kit.html   # N2: the ready-to-print checklist
+uv run rh rounds ready cad/<design> --kit <manual or step kit>.html   # N2: the ready-to-print checklist
 ```
 
 Reference images are private (a product photo): `spec.json` names them as `{refs}/<file>`, and `{refs}` is

@@ -983,6 +983,8 @@ def ready_items(plan, rs, verify_txt, names, unlabelled, fit_status, kit_html, c
     first = (verify_txt or "").splitlines()[:1]
     out.append(("PASS" if first and first[0].startswith("cad_verify: PASS") else "FAIL", "verify-result.txt: " +
                 (first[0] if first else "missing (full run with --out <design>/verify-result.txt)")))
+    if checks.REUSED in (verify_txt or ""):
+        out.append(("FAIL", "simulations reused in verify-result.txt: before a print, run it once with --no-cache"))
     for k, need, may_be_empty in (("JOINTS", "every joint of the joint table", False),
                                   ("MARKS", "every gear and phased part", True),
                                   ("MEASURE", "what to check with the caliper", False)):
@@ -1005,7 +1007,7 @@ def ready_items(plan, rs, verify_txt, names, unlabelled, fit_status, kit_html, c
                  if x.get("how") == "print" and x.get("why_print") not in WHY_PRINT]
         out.append(("FAIL" if loose else "PASS", "coupon tests without a print reason (why_print): " +
                     (", ".join(map(str, loose)) or "none")))
-    out.append(("FAIL", "kit: not given or not found (--kit kits/<NN-step>/kit.html)") if kit_html is None
+    out.append(("FAIL", "kit: not given or not found (--kit <the manual's or the step kit's .html>)") if kit_html is None
                else ("FAIL" if _missing(kit_html) else "PASS", f"kit MISSING: {_missing(kit_html)}"))
     out.append(("HAND", "design-reviewer APPROVE at the pre-print gate; every WARN explained in design-review.md"))
     out.append(("HAND", "print-plater PASS, grams and hours known"))

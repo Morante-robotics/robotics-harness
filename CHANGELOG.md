@@ -7,6 +7,7 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 
 ### Added
 - CI: the `retry` workflow runs again an `install` job GitHub cancelled in the queue, for want of a macOS runner.
+- Tests cap the number of checks and the size of each `rules/` page, as they did the prompts': raising a cap needs its reason here.
 
 ### Changed
 - One list of checks, `cad/checks.py`: the report, the runs, the names a plan may use and `rules/checks.md` come from it or
@@ -15,9 +16,27 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
   7 keep-out, 8 access, 9 joints, 9b sections, 10 marks, 11 seats, 12 keep-in, 13 minimums, 14 closed, 15 features, 16 seat,
   17 openings, 18 nozzle, 19 bed, 20 strength, 21 walk, 22 scenarios, 23 operate). Spec fields and verdicts are the same.
 - Every spec field is documented once, by family, in `rh rules checks`; `rh verify --help` fits a screen.
+- Behaviour scenarios (`SIM`) are simulated again only when something they depend on changed: any mesh, the design's or the
+  simulator's code, the spec, a library's version. The report says «reused» and the date. `rh sim` and `--no-cache` always
+  simulate, «not evaluated» is never kept, and `rh rounds ready` FAILs on a reused result: before a print, `--no-cache`.
+- Fewer warnings, none turned from a FAIL: `integrity` leaves gear teeth and the walls «minimums» measures to their own
+  check; thin uprights and support on the part itself take one line a part, with every upright named up to six.
+- A lesson first widens the check that should have seen it, and reaches the harness when seen twice or when it spoiled a
+  print; at most one release per closed step (`CONTRIBUTING.md`, harness-lesson, step-close).
+- Step kits (coupons, tests) live in the private folder until their entry is written; the repo keeps the assembly manual only.
+- `rh walk` says that it does not model the batteries.
+- step-close asks for the metrics that get filled; the design-loop workflow no longer repeats its agents' rules.
+- step-coordinator: a test uses what the workshop has and takes apart nothing that does not come apart.
 
 ### Fixed
+- Thin uprights were not checked on a part with no overhang, and only the first three were named.
+- `usage_report.py` finds the sessions opened from a parent folder: it goes by the folder each message ran in.
 - `gears` has its own section in the report: a plan's must checked by it stayed pending, its lines sat in «motion».
+
+### Moving a project from 0.11.x
+In `pyproject.toml` pin `…robotics-harness@v0.12.0`, `uv sync`, `/plugin update robotics-harness@morante-robotics`.
+`verify.py` needs no change. Copy the cache step of the template's `.github/workflows/verify.yml` into the project's, or its
+CI simulates every scenario each time. Step kits in `kits/` whose entry is written can go; the manual stays.
 
 ## 0.11.0 · 2026-12-30
 

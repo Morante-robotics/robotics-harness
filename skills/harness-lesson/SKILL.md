@@ -5,8 +5,8 @@ description: Turns a lesson from a robotics project (a failed print, an owner's 
 
 # Send a lesson upstream
 
-A lesson belongs in the harness when **any** project would want it (a failure a check can catch, a rule a designer
-must follow, a step the coordinator forgot); anything of this robot stays in the project (`CONTRIBUTING.md`).
+A lesson belongs in the harness when **any** project would want it **and** it was seen twice or spoiled a print; anything
+else stays in the project (`CONTRIBUTING.md` «Where a change goes»).
 
 ## Where the harness is
 
@@ -20,9 +20,9 @@ rules for changing it: read them first.
 
 1. **One branch per step close**: `git -C <harness> switch -c lessons/<project>-<step>` from an up-to-date `main`.
    All the lessons of the step go on it, one commit each.
-2. **Pick the home** of each lesson, the lowest that catches it, and **anonymize** it: `CONTRIBUTING.md` «Where a
-   change goes» (a check with its synthetic failing and passing test, a `cad-rules` line, the one skill or agent that
-   owns the step, or a `harness.toml` key; one rule, one home).
+2. **Widen before adding**: which check, rule or line should have caught it? Change that one (with its synthetic failing
+   and passing test); a new one only when none asks the question. Say what the change replaces and remove it. The homes, and
+   how to **anonymize**: `CONTRIBUTING.md` «Where a change goes».
 3. **Check**: `uv run pytest -q` (it makes the worked example and runs every gate on it) and
    `claude plugin validate .`.
 4. **CHANGELOG**: a line under «Unreleased» per lesson (Added / Changed / Fixed), naming the project it came from.
