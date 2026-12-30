@@ -17,7 +17,7 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
   17 openings, 18 nozzle, 19 bed, 20 strength, 21 walk, 22 scenarios, 23 operate). Spec fields and verdicts are the same.
 - Every spec field is documented once, by family, in `rh rules checks`; `rh verify --help` fits a screen.
 - Behaviour scenarios (`SIM`) are simulated again only when something they depend on changed: any mesh, the design's or the
-  simulator's code, the spec, a library's version. The report says «reused» and the date. `rh sim` and `--no-cache` always
+  simulator's code, the spec, a sliced plate the masses come from, a library's version. The report says «reused» and the date. `rh sim` and `--no-cache` always
   simulate, «not evaluated» is never kept, and `rh rounds ready` FAILs on a reused result: before a print, `--no-cache`.
 - Fewer warnings, none turned from a FAIL: `integrity` leaves gear teeth and the walls «minimums» measures to their own
   check; thin uprights and support on the part itself take one line a part, with every upright named up to six.

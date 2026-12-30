@@ -358,10 +358,15 @@ def test_an_identical_simulation_is_reused_and_says_so(project):
     assert project.verify(project.spec(), keep=False)[0] == 1          # --no-cache simulates again
 
 
-@pytest.mark.parametrize("change", ["part", "sim", "limit", "code", "shared", "walk", "simulator"])
+@pytest.mark.parametrize("change", ["part", "sim", "limit", "code", "shared", "walk", "plate", "simulator"])
 def test_any_change_simulates_again(project, change, monkeypatch):
-    project.verify(project.spec())
     sp = project.spec()
+    if change == "plate":                                 # the parts' masses are read from it
+        plate = project.dir / "plate.3mf"
+        plate.write_text("0.2 mm")
+        sp.WALK = {"sliced": [str(plate)]}
+    project.verify(sp)
+    assert project.verify(sp)[0] == 0
     if change == "part":
         sp.PARTS["cup"]["mesh"].apply_translation([0.01, 0, 0])
     elif change == "sim":
@@ -374,8 +379,12 @@ def test_any_change_simulates_again(project, change, monkeypatch):
         (project.dir.parent / "fits.py").write_text("TURN = 0.30\n")
     elif change == "walk":
         sp.WALK = {"motor": {"stall": 30.0}}
+    elif change == "plate":
+        plate.write_text("0.28 mm")
     else:
-        monkeypatch.setattr(mujoco, "__version__", "0.0.0")
+        import importlib.metadata as im
+        real = im.version
+        monkeypatch.setattr(im, "version", lambda m: "0.0.0" if m == "mujoco" else real(m))
     assert project.verify(sp)[0] == 1
 
 

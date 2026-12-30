@@ -765,25 +765,28 @@ def _feed(h, x):
 
 
 def fingerprint(spec, meshes, spec_dir):
-    """Everything a scenario could depend on, as one hash: every part's mesh and pose, the spec's PARTS, SIM and WALK, the
-    text of the project's CAD code and profile, the harness's simulation code and the simulator's version."""
+    """Everything a scenario could depend on, as one hash: every part's mesh and pose, the spec's PARTS, SIM, WALK and
+    ALLOWED_CONTACT, the sliced plates the masses come from, the text of the project's CAD code and profile, the harness's
+    simulation code and the libraries' versions."""
     import hashlib
-    import mujoco
+    from importlib.metadata import version
     from robotics_harness import __version__
     from robotics_harness.cad.verify import poses_at
-    h = hashlib.sha256(f"{__version__} mujoco {mujoco.__version__} {sys.platform}".encode())
+    libs = " ".join(f"{m} {version(m)}" for m in ("mujoco", "coacd", "trimesh", "manifold3d", "numpy"))
+    h = hashlib.sha256(f"{__version__} {libs} {sys.platform}".encode())
     d = os.path.abspath(spec_dir)
     root = os.path.dirname(os.path.dirname(d)) if os.path.basename(os.path.dirname(d)) == "cad" else d
     code = [os.path.join(b, f) for top in (os.path.join(root, "cad"), d) for b, _, fs in os.walk(top) for f in fs
             if f.endswith(".py") and not {"out", "rounds"} & set(os.path.relpath(b, root).split(os.sep))]
     here = os.path.dirname(os.path.abspath(__file__))
     code += [os.path.join(here, f) for f in os.listdir(here) if f.endswith(".py")] + [os.path.join(root, "harness.toml")]
+    code += [os.path.join(MX.ROOT, pl) for pl in (getattr(spec, "WALK", None) or {}).get("sliced", [])]
     for f in sorted(set(code)):
         if os.path.exists(f):
             with open(f, "rb") as fh:
                 h.update(os.path.relpath(f, root if f.startswith(root) else here).encode() + hashlib.sha256(fh.read()).digest())
     _feed(h, {n: meshes[n] for n in meshes})
-    _feed(h, [spec.PARTS, spec.SIM, getattr(spec, "WALK", None)])
+    _feed(h, [spec.PARTS, spec.SIM, getattr(spec, "WALK", None), getattr(spec, "ALLOWED_CONTACT", None), MX._MAT])
     _feed(h, [poses_at(spec, t) for t in getattr(spec, "MOTION", [0])])
     return h.hexdigest()
 
