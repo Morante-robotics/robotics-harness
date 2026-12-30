@@ -162,7 +162,7 @@ def crop(mesh, lo, hi):
             m = m.slice_plane(o, nrm, cap=True)
             if m is None or not len(m.faces):
                 return None
-    return m
+    return MX.tidy(m)
 
 
 def box_of(points, pad):

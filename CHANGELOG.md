@@ -42,8 +42,8 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 - Thin uprights were not checked on a part with no overhang, and only the first three were named.
 - On macOS the second process of `rh verify` could crash in the system's maths library and the report said FAIL: its checks
   now run in the first one.
-- `rh verify` and `rh sim` could end with no report: CoACD aborts on the needle-thin triangles a cut leaves (manifold3d 4.0
-  made one in Spider-Bot's leg). They are merged away first, moving nothing over 0.001 mm.
+- `rh verify` and `rh sim` could end with no report: a cut leaves needle-thin triangles, on which CoACD aborts, and crumbs
+  with no volume (both seen on Spider-Bot's leg with manifold3d 4.0). They are merged away, moving nothing over 0.001 mm.
 - `usage_report.py` finds the sessions opened from a parent folder: it goes by the folder each message ran in.
 - `gears` has its own section in the report: a plan's must checked by it stayed pending, its lines sat in «motion».
 

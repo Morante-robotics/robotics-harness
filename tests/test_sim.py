@@ -136,3 +136,12 @@ def test_needle_triangles_never_reach_coacd(monkeypatch):
     mjcf.hulls("part", bad)
     clean = trimesh.Trimesh(got[0].vertices, got[0].indices, process=False)
     assert clean.is_volume and np.degrees(clean.face_angles.min()) > 0.1 and abs(clean.volume - cross.volume) < 0.01
+
+
+def test_a_crumb_with_no_volume_is_no_part_of_a_cut():
+    """The same day: a cell of the leg came with a second body of two points, 1e-7 mm thick, that has no hull."""
+    block, crumb = trimesh.creation.box((5, 5, 5)), trimesh.creation.box((1e-7, 1e-7, 0.2))
+    assert mjcf.tidy(crumb) is None
+    crumb.apply_translation((10, 0, 0))
+    both = mjcf.tidy(trimesh.util.concatenate([block, crumb]))
+    assert both.body_count == 1 and abs(both.volume - 125) < 1e-3
