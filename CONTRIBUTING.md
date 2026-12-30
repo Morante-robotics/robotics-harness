@@ -62,6 +62,10 @@ Semantic versioning: patch for a rule's wording, a bug fix or docs; minor for a 
 `harness.toml` key (old projects keep working but may now FAIL a check); major when a spec field, key or command
 changes meaning or goes away (a migration note in the CHANGELOG; before 1.0 this bumps the minor).
 
+0. **Newest versions first**: the workflow `versions` (its button in GitHub's Actions tab) puts every library at its newest
+   on a branch with its tests, and the check of the same name is red on a release pull request while one could go up. A
+   new version that breaks something: fix the harness. Only when that cannot be done, `[tool.versions.hold]` in
+   `pyproject.toml` with why. On a computer: `python3 .github/versions.py update`.
 1. Move «Unreleased» in `CHANGELOG.md` under the new version and date.
 2. Set the version in `pyproject.toml`, `.claude-plugin/plugin.json` and `src/robotics_harness/__init__.py`, the tag
    in `.claude-plugin/marketplace.json` (`"ref"`) and in the `uvx --from …@vX.Y.Z` commands of the README and the

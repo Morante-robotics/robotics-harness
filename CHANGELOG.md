@@ -7,6 +7,8 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 
 ### Added
 - CI: the `retry` workflow runs again an `install` job GitHub cancelled in the queue, for want of a macOS runner.
+- CI: the `versions` workflow. A release pull request is red while a library or an action has a newer version that fits; its
+  button puts them up on a branch, with the tests and a pull request. Dependabot does it for the repo's own actions.
 - Tests cap the number of checks and the size of each `rules/` page, as they did the prompts': raising a cap needs its reason here.
 
 ### Changed
