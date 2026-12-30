@@ -1,0 +1,32 @@
+name: retry
+
+# GitHub's macOS runners run short: from 2026-12-29 half the `install` jobs on macOS were cancelled after 15 minutes
+# in the queue, without a step run. This runs them again, up to six attempts; a job that ran and failed stays failed.
+# By hand (workflow_dispatch) with the id of any run.
+on:
+  workflow_run:
+    workflows: [install]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "id of the run to look at"
+        required: true
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency: retry-${{ inputs.run_id || github.event.workflow_run.id }}
+
+jobs:
+  retry:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4        # the default branch's script, never the run's code
+      - run: .github/retry_unstarted.sh "$RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
