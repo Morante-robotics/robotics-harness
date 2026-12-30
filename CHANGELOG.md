@@ -3,6 +3,11 @@
 Newest first, one line per change ([semantic versioning](CONTRIBUTING.md#release)). Each release's full notes,
 with the steps to move a project to it, are on its [GitHub release](https://github.com/Morante-robotics/robotics-harness/releases).
 
+## Unreleased
+
+### Added
+- CI: the `retry` workflow runs again an `install` job GitHub cancelled in the queue, for want of a macOS runner.
+
 ## 0.11.0 · 2026-12-30
 
 A lesson from Spider-Bot's first closed robot: its switch went in well, and nobody could work it.

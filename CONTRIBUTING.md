@@ -55,6 +55,7 @@ changes meaning or goes away (a migration note in the CHANGELOG; before 1.0 this
    skills; `uv lock`. `tests/test_versions.py` fails while one of them disagrees.
 3. On a branch `release/vX.Y.Z`, with its pull request: the install workflow installs the tools from that commit on
    Linux and macOS, makes a new project and builds, verifies, draws and kits a design in it. Merge only when it passes.
+   A macOS job cancelled in the queue (no runner free) is run again by the retry workflow: wait for it.
 4. Tag `vX.Y.Z` on `main` and push the tag: the release workflow publishes the GitHub release from the CHANGELOG, and
    the install workflow repeats the install from the tag with the plugin from the marketplace. If that fails, fix it
    in a patch release.
