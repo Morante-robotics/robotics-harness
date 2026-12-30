@@ -32,6 +32,7 @@ JOINTS = {("example", "frame"): {"fit": fits.WINDOW, "why": "block in its window
 MARKS = {}                                         # every gear and "phased" part: what and where
 ASSEMBLY = [("frame", None), ("example", [0, 0, 1])]
 ACCESS = []                                        # one tool(...) per fastener in ASSEMBLY
+OPERATE = []                                       # what a person works once closed (switch, button, port): its finger
 PRINT_ORIENT = {}
 SECTIONS = []                                      # through every joint
 LABELS = {"en": {"frame": "frame", "example": "block"}}

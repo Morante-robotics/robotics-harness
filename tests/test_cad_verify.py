@@ -129,6 +129,67 @@ def test_unreachable_pin_fails():
     assert rep.fails == 1 and "roof" in rep.text()
 
 
+def switch_spec(mouth, tool, **entry):
+    """A closed shell (40 mm, walls 2) with a slide switch inside its +y wall, the lever standing 1.2 out of the skin. The
+    lever's hole is a slot 3.3 x 1.8, or that slot with a `mouth` cut from outside to 0.8 from the wall's inner face."""
+    shell = cut(cut(box([40, 40, 40]), box([36, 36, 36])), box([3.3, 6, 1.8], (0, 19, 0)))
+    if mouth:
+        shell = cut(shell, box([16, 4, 12], (0, 20.8, 0)))
+    switch = join(box([8.6, 3.6, 3.6], (0, 16.0, 0)), box([1.5, 4.0, 1.5], (0, 19.2, 0)))
+    parts = {"shell": {"mesh": shell, "fixed": True}, "slide-switch": {"mesh": switch, "hardware": True}}
+    inside = cv.tool("finger", [0, 14.2, 0], [0, -1, 0], d=4, reach=15)
+    return spec(PARTS=parts, ASSEMBLY=[("shell", None), ("slide-switch", [0, -1, 0])],
+                ACCESS=[{"at": "slide-switch", "tool": inside, "why": "pushed home from inside"}],
+                OPERATE=[{"at": "slide-switch", "tool": inside if tool == "inside" else tool, "why": "nail", **entry}])
+
+
+def nail_and_fingertip(x=2.6):
+    """A nail beside the lever, 1.0 deep, and the fingertip behind it."""
+    return [cv.tool("finger", [x, 20.2, 0], [0, 1, 0], d=2.5, reach=1.2),
+            cv.tool("finger", [x, 21.3, 0], [0, 1, 0], d=10, reach=25)]
+
+
+def test_switch_nobody_can_work_from_outside_fails():
+    # Spider-Bot, 2026-12-30: the switch went in well from inside (check 8 ok), and its lever sat in a slot no finger
+    # entered: the owner scraped the hole by hand
+    slot = switch_spec(False, [cv.tool("finger", [2.6, 19.2, 0], [0, 1, 0], d=2.5, reach=25)])
+    assert run(cv.check_access, slot).fails == 0
+    rep = run(cv.check_operate, slot)
+    assert rep.fails == 1 and "hits shell" in rep.text()
+    rep = run(cv.check_operate, switch_spec(True, nail_and_fingertip()))
+    assert rep.fails == 0 and rep.warns == 0 and "worked from outside" in rep.text(), rep.text()
+
+
+def test_operate_takes_no_finger_from_inside_nor_one_that_falls_short():
+    rep = run(cv.check_operate, switch_spec(True, "inside"))
+    assert rep.fails == 1 and "must come from outside" in rep.text()
+    rep = run(cv.check_operate, switch_spec(True, cv.tool("finger", [0, 30, 0], [0, 1, 0])))
+    assert rep.fails == 1 and "short of it" in rep.text()
+
+
+def test_operate_opens_a_lid_first():
+    s = switch_spec(True, nail_and_fingertip())
+    s.PARTS["lid"] = {"mesh": box([20, 2, 16], (0, 24, 0))}
+    assert "hits lid" in run(cv.check_operate, s).text()
+    s.OPERATE[0]["except"] = ["lid"]
+    assert run(cv.check_operate, s).fails == 0
+
+
+def test_undeclared_switch_warns():
+    s = switch_spec(True, None)
+    s.OPERATE = []
+    rep = run(cv.check_operate, s)
+    assert rep.fails == 0 and rep.warns == 1 and "slide-switch" in rep.text()
+    s.OPERATE = [{"at": "slide-switch", "tool": None, "why": "limit switch: the leg presses it"}]
+    rep = run(cv.check_operate, s)
+    assert rep.fails == 0 and rep.warns == 0 and "limit switch" in rep.text()
+    s.OPERATE = [{"at": "slide-switch", "tool": None}]
+    assert run(cv.check_operate, s).fails == 1
+    s.OPERATE = [{"at": "swich", "tool": None, "why": "a typo"}]
+    assert run(cv.check_operate, s).fails == 1
+    assert not cv.worked_by_hand("button-cells") and not cv.worked_by_hand("m3-button-head-screw")
+
+
 def test_support_standing_on_the_part_warns():
     # base v1, 2026-11-13: support in pockets nobody could reach. A bridge over a closed pocket
     pocket = cut(box([30, 30, 12]), box([16, 16, 8], (0, 0, 0)))

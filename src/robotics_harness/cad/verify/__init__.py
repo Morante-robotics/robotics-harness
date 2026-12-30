@@ -54,6 +54,9 @@ one is at every step of the motion, and what is allowed. The tool then runs eigh
                   (`sim/scenarios.py`): FAIL if a part does not sit, moves or turns past its limit, comes off, or a
                   released leg leaves its pivot; WARN «not evaluated» where the contact model is too coarse (that
                   question goes to a coupon). Skipped by --quick and --smoke
+ 23. operate      whatever a person works once the machine is closed (switch, button, charging port), in OPERATE: with
+                  every part in place its finger or tool hits nothing, ends within 2 mm of it and comes from outside.
+                  A part named as one (switch, button, knob, usb, jack) with no entry WARNs. Runs in --smoke
 
 Two classes of tolerance:
   * fits: pairs where a part moves (over MOTION), GEARS, JOINTS, PAIR_GAP pairs, retention, seats, assembly paths:
@@ -107,6 +110,11 @@ Spec file (all names optional except PARTS and poses):
                                               # at: the ASSEMBLY entry it serves (a part, or a step's tuple); tool
                                               # from the fastener's outer end
                                               # outwards; "except": parts the tool may touch (the fastener itself)
+    OPERATE = [{"at": "switch", "tool": tool("finger", [0, 60, 5], [0, 1, 0]), "why": "thumb on the lever"}]
+                                              # worked by hand with everything closed (check 23): tool from the part
+                                              # outwards, or a list (nail and fingertip); one entry per end of a
+                                              # lever's travel; "except": what is opened first (a lid);
+                                              # "tool": None and "why": nobody works it (a limit switch)
     JOINTS = {("cap", "frame"): {"fit": fits.WINDOW, "where": (center, size), "why": "cap in its opening"},
               ("pin", "shaft"): {"fit": fits.STEEL}}
                                               # fit: a fits.Fit (or anything with .side); where: optional box in the
@@ -254,12 +262,14 @@ from .assembly import (  # noqa: E402
     before_step,
     check_access,
     check_assembly,
+    check_operate,
     gear_partners,
     move_words,
     path_poses,
     step_label,
     sweep_path,
     sweep_poses,
+    worked_by_hand,
 )
 from .printing import (  # noqa: E402
     BED_CHAMFER_SHARE,
@@ -304,4 +314,4 @@ from .run import (  # noqa: E402
     stale,
 )
 
-__all__ = ["Manifold", "Mesh", "settings", "COARSE", "EPS_VOL", "Report", "TOOLS", "_BASE", "base_manifold", "box_span", "boxes_near", "coarse_pair", "directions", "involves", "mbox", "mesh_hash", "move", "name_dir", "overlap", "pair_key", "placed", "poses_at", "rel_key", "rod", "rot", "static_parts", "steps", "to_manifold", "tool", "wall_thickness", "DISK", "HASH", "NEW", "_ENV", "_W", "_worker_init", "_worker_scan", "check_keep_out", "check_motion", "check_retention", "close_at", "envelope", "load_cache", "pair_wanted", "pose_key", "save_cache", "scan_pairs", "scan_pairs_parallel", "scan_radius", "sweep_pairs", "access_step", "before_step", "check_access", "check_assembly", "gear_partners", "move_words", "path_poses", "step_label", "sweep_path", "sweep_poses", "BED_CHAMFER_SHARE", "BED_CHAMFER_SIZE", "BED_CHAMFER_TOL", "BED_CHAMFER_Z", "_section_poly", "_sphere_dirs", "bed_inset", "check_bed_chamfer", "check_nozzle", "check_openings", "check_print", "upright_slender", "_mark_mesh", "check_closed", "check_features", "check_integrity", "check_joints", "check_keep_in", "check_marks", "check_min_sections", "check_minimums", "check_scenarios", "check_seat_fit", "check_seats", "check_strength", "check_walk", "gear_reading", "signed_distance", "CHILD_SECTIONS", "load_meshes", "load_spec", "main", "render", "run_checks", "shared", "stale"]
+__all__ = ["Manifold", "Mesh", "settings", "COARSE", "EPS_VOL", "Report", "TOOLS", "_BASE", "base_manifold", "box_span", "boxes_near", "coarse_pair", "directions", "involves", "mbox", "mesh_hash", "move", "name_dir", "overlap", "pair_key", "placed", "poses_at", "rel_key", "rod", "rot", "static_parts", "steps", "to_manifold", "tool", "wall_thickness", "DISK", "HASH", "NEW", "_ENV", "_W", "_worker_init", "_worker_scan", "check_keep_out", "check_motion", "check_retention", "close_at", "envelope", "load_cache", "pair_wanted", "pose_key", "save_cache", "scan_pairs", "scan_pairs_parallel", "scan_radius", "sweep_pairs", "access_step", "before_step", "check_access", "check_assembly", "check_operate", "gear_partners", "move_words", "path_poses", "step_label", "sweep_path", "sweep_poses", "worked_by_hand", "BED_CHAMFER_SHARE", "BED_CHAMFER_SIZE", "BED_CHAMFER_TOL", "BED_CHAMFER_Z", "_section_poly", "_sphere_dirs", "bed_inset", "check_bed_chamfer", "check_nozzle", "check_openings", "check_print", "upright_slender", "_mark_mesh", "check_closed", "check_features", "check_integrity", "check_joints", "check_keep_in", "check_marks", "check_min_sections", "check_minimums", "check_scenarios", "check_seat_fit", "check_seats", "check_strength", "check_walk", "gear_reading", "signed_distance", "CHILD_SECTIONS", "load_meshes", "load_spec", "main", "render", "run_checks", "shared", "stale"]
