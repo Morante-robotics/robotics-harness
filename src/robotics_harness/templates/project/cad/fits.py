@@ -4,9 +4,10 @@ Every `build.py` takes its clearances from here instead of typing a number, and 
 with these fits (`JOINTS`), so `rh verify` fails any joint tighter than what was measured on a real print.
 
 **Start values, not measurements.** The numbers below were measured on an earlier project (PLA, 0.4 mm nozzle,
-0.20 mm layers, a Bambu Lab printer, X-Y compensation 0). They are marked `assumed` here: a new project prints the
-calibration plate first (`uv run rh rules cad --section "Calibration plate"`), writes each reading to ../measurements.csv, and
-changes each fit below to `measured` with its source. A design that uses an `assumed` fit needs a coupon first.
+0.20 mm layers, a Bambu Lab printer, X-Y compensation 0). They are marked `assumed` here: print the calibration plate
+before the first part with a fit (`uv run rh rules cad --section "Calibration plate"`), write each reading to
+../measurements.csv, and change each fit below to `measured` with its source. A design that uses an `assumed` fit needs a
+coupon first.
 
     from cad import fits
     bore = fits.bore(4.0, fits.TURN)          # Ø4 journal → Ø4.5 hole

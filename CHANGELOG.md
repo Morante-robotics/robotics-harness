@@ -5,6 +5,11 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 
 ## Unreleased
 
+### Changed
+- A project no longer starts with the calibration plate: its first step is what study, calculation and simulation can settle
+  before anything is bought or printed, and the plate waits for the first printed fit (Air Ring, which starts with sensors;
+  asked for by its owner).
+
 ## 0.12.0 · 2026-12-30
 
 The harness consolidated: one list of checks, warnings that can be read, no simulation run twice, every library at its newest.

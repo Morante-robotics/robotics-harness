@@ -80,7 +80,7 @@ def new_project(name, parent, private=None):
           "    commit uv.lock with the project (its CI runs uv sync --locked)\n"
           "    in Claude Code: /plugin marketplace add Morante-robotics/robotics-harness\n"
           "                    /plugin install robotics-harness@morante-robotics\n"
-          "    first step: the calibration plate (uv run rh rules cad)")
+          "    first step: what study and simulation can settle, before anything is bought or printed")
     return 0
 
 

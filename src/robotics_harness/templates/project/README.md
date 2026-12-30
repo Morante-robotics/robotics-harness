@@ -8,10 +8,10 @@ One paragraph: what this robot is, what it does, and a picture of the goal.
 
 | Phase | Covers |
 |---|---|
-| 1 · Calibration | the calibration plate fills `cad/fits.py` and `cad/dfm.py` |
-| 2 · Size | the robot's size from the measured minimums |
+| 1 · Study and simulation | what can be settled before anything is bought or printed |
+| 2 · Size | the robot's size from the printable minimums |
 | 3 · Motion | the whole mechanism moves with no collision |
-| 4 · Print and assemble | plates, workshop kits, the robot on the table |
+| 4 · Print and assemble | the calibration plate, then plates, workshop kits, the robot on the table |
 
 ## Folders
 

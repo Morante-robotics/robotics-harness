@@ -15,7 +15,10 @@ def rh(*args, cwd):
 def test_new_project_and_design(tmp_path):
     p = rh("new-project", "my-bot", "--dir", str(tmp_path), cwd=tmp_path)
     assert p.returncode == 0, p.stderr
+    assert "first step: what study and simulation can settle" in p.stdout and "calibration" not in p.stdout
     root = tmp_path / "my-bot"
+    phases = [r for r in (root / "README.md").read_text().splitlines() if r.startswith("| 1 · ")]
+    assert len(phases) == 1 and "simulation" in phases[0]        # nothing is printed to start a project
     for f in ("harness.toml", "AGENTS.md", "CLAUDE.md", "pyproject.toml", "hardware.md", "cad/fits.py", "cad/dfm.py",
               "cad/cots/m3.py", "cad/_template/build.py", ".githooks/pre-commit",
               ".github/workflows/tests.yml"):

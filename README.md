@@ -31,8 +31,8 @@ uv sync && uv run rh doctor
 ```
 
 Fill `harness.toml` (you, your printer; `uv run rh rules configuration`) and `harness.local.toml` (this computer, not
-committed), open Claude Code in the project and say what you want to build. The first step is always a calibration
-plate. A worked example: [`examples/boxed-block`](examples/boxed-block).
+committed), open Claude Code in the project and say what you want to build. The first step is
+what study and simulation can settle, before anything is bought or printed. A worked example: [`examples/boxed-block`](examples/boxed-block).
 
 ## What's inside
 
