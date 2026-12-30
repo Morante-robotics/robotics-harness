@@ -45,6 +45,8 @@ The sequence drives the geometry: every pin, screw and nut has a straight approa
 with room for finger or tool, to see and to hold. Pin holes go through (pushed out later). Small parts that must stay
 put need a pocket or trap. It comes apart without breaking. If no order works: split a part, add a cover, move the
 fastener, turn the joint.
+What a person works once it is closed (switch, button, charging port) has room for a finger **from outside**, at both
+ends of its travel (`OPERATE`): a switch that went in well from inside had its lever in a slot no finger entered.
 `ASSEMBLY` follows real hands: sub-assemblies, bench steps, and every jig and gauge as a part. Parts that live inside
 a shell can be checked against its inside (`KEEP_IN`), with bounded exceptions.
 

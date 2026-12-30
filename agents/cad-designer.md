@@ -98,6 +98,7 @@ polish, and the refine rounds make exactly that. Coupons are listed in the plan,
 2. **Spec** `verify.py` (`uv run rh verify --help`): every part (hardware as `rod(...)` at its real place), one
    `fixed`, motion every ≤ 10° over a full turn, and every field the design needs: `GEARS`, `RETAIN` (every
    non-ground part), `ASSEMBLY` (every part and fastener, in order), `ACCESS` (a `tool(...)` per fastener),
+   `OPERATE` (the finger, from outside, on each switch, button or port),
    `PRINT_ORIENT`, `SECTIONS` through every joint, `KEEP_OUT`, `JOINTS`, `MARKS`, hardware `label`s («M3 × 12 socket
    head»), `LABELS = {"en": {...}}` for every part, `MEASURE` (what the owner checks with the caliper).
    `ALLOWED_CONTACT` and `PAIR_GAP` only for designed contacts, with the reason.

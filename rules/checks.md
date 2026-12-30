@@ -33,6 +33,7 @@ field turns its check on.
 | 20 | strength | snaps, gear teeth, hand loads on sections, FEA of junctions (`rh strength`) | `STRENGTH`, `SECTION_MIN` |
 | 21 | walk | the robot walks on a table in MuJoCo (`rh walk`); once measured, the model against the real robot | `WALK` (`measured`) |
 | 22 | scenarios | parts held by contact only sit, stay put pushed, turned over or shaken, and released legs stay on their pivot (`rh sim`); too coarse a contact is «not evaluated» | `SIM` |
+| 23 | operate | what a person works once everything is closed (switch, button, charging port) is reached from outside | `OPERATE`, `tool()` |
 
 Fields that steer a run rather than turn a check on: `GROUPS` (`{name: [parts]}`, one interface's parts, for
 `--only <name>`), `SECTIONS` (cut planes `(point, normal)` for the `section-N.png` pictures), `CHORD_DEV` (the STL's

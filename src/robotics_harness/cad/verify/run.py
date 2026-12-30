@@ -12,7 +12,7 @@ import trimesh
 from . import settings
 from .base import Report, placed
 from .motion import check_keep_out, check_motion, check_retention, load_cache, save_cache
-from .assembly import check_access, check_assembly
+from .assembly import check_access, check_assembly, check_operate
 from .printing import check_bed_chamfer, check_nozzle, check_openings, check_print
 from .features import (
     check_closed, check_features, check_integrity, check_joints, check_keep_in, check_marks, check_min_sections,
@@ -207,7 +207,8 @@ def run_checks(spec, meshes, rep, args, only):
                 ("bed-chamfer", lambda r: check_bed_chamfer(spec, meshes, r, only)),
                 ("strength", lambda r: check_strength(spec, meshes, r, only, fea=not args.quick)),
                 ("walk", None if args.quick else lambda r: check_walk(spec, meshes, r, only)),
-                ("scenarios", None if args.quick else lambda r: check_scenarios(spec, meshes, r, only))]
+                ("scenarios", None if args.quick else lambda r: check_scenarios(spec, meshes, r, only)),
+                ("operate", lambda r: check_operate(spec, meshes, r, only))]
     sections = [(lb, fn) for lb, fn in sections if fn is not None]
 
     def run(names):

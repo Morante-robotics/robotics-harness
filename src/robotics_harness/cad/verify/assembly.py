@@ -1,8 +1,13 @@
-"""Assembly steps, their paths, and the access of tools and fingers."""
+"""Assembly steps, their paths, the access of tools and fingers, and what is worked by hand once closed."""
+import re
 
 import numpy as np
+import trimesh
 
-from .base import EPS_VOL, box_span, boxes_near, mbox, name_dir, overlap, placed, rot, steps, to_manifold
+from .base import (
+    EPS_VOL, box_span, boxes_near, involves, mbox, name_dir, overlap, placed, poses_at, rot, steps, to_manifold,
+)
+from .printing import _sphere_dirs
 
 
 def step_label(st):
@@ -265,3 +270,83 @@ def check_access(spec, meshes, rep):
             rep.fail(f"{label}: the tool ({a.get('why', '')}) hits {', '.join(hits)}")
         else:
             rep.ok(f"{label}: reachable ({a.get('why', '')})")
+
+OPERATE_REACH = 2.0        # mm: a finger that ends farther than this from the part (a switch's travel) does not work it
+HAND_WORDS = {"switch", "switches", "button", "buttons", "pushbutton", "knob", "knobs", "usb", "jack", "potentiometer"}
+NOT_HAND_WORDS = {"cell", "cells", "battery", "screw", "screws", "bolt", "bolts", "head"}     # a button cell, a button-head screw
+
+def worked_by_hand(name):
+    """Does the part's name say a person works it (a switch, a button, a charging port)?"""
+    words = set(re.split(r"[^a-z]+", name.lower()))
+    return bool(words & HAND_WORDS) and not words & NOT_HAND_WORDS
+
+def check_operate(spec, meshes, rep, only=None):
+    """OPERATE: whatever a person works once the machine is closed (switch, button, charging port) is reached from outside.
+    ACCESS asks it while assembling: a switch pushed home by a finger inside the open shell passes there, and its lever
+    can still end in a slot no finger enters. Every part is at MOTION[0]; each entry's tool (one, or a list that makes
+    one hand: nail and fingertip) must hit no part, end within OPERATE_REACH of its part, and come from outside: its
+    far end is not in a cavity (80 % of the directions from it meet a part, as in check 17)."""
+    ops = getattr(spec, "OPERATE", [])
+    parts = getattr(spec, "PARTS", {})
+    told = {o["at"] for o in ops}
+    silent = [n for n in parts if worked_by_hand(n) and n not in told and not parts[n].get("bench") and involves(only, n)]
+    ops = [o for o in ops if involves(only, o["at"])]
+    if not ops and not silent:
+        return
+    rep.head("23 operate: is what a person works reached from outside, with everything closed?")
+    for n in silent:
+        rep.warn(f"{n}: worked by hand? No OPERATE entry: add the finger that works it from outside, or "
+                 f"\"tool\": None and why nobody does")
+    if not any(o.get("tool") is not None for o in ops):
+        for o in ops:
+            _operate_without_tool(o, parts, rep)
+        return
+    t = list(getattr(spec, "MOTION", [0]))[0]
+    ms, pose = placed(spec, meshes, t), poses_at(spec, t)
+    for o in ops:
+        at, why = o["at"], o.get("why", "")
+        if o.get("tool") is None or at not in ms:
+            _operate_without_tool(o, ms, rep)
+            continue
+        tools = o["tool"] if isinstance(o["tool"], (list, tuple)) else [o["tool"]]
+        closed = [n for n in ms if n not in {at, *o.get("except", [])}]
+        hits, short = {}, np.inf
+        for tl in tools:
+            tm = to_manifold(tl)
+            short = min(short, tm.min_gap(ms[at], 50.0))
+            for n in closed:
+                if boxes_near(mbox(tm), mbox(ms[n]), 0.5):
+                    v = overlap(tm, ms[n])
+                    if v > EPS_VOL:
+                        hits[n] = hits.get(n, 0.0) + v
+        if hits:
+            rep.fail(f"{at}: the finger or tool ({why}) hits {', '.join(f'{n} ({v:.1f} mm³)' for n, v in hits.items())}")
+        elif short > OPERATE_REACH:
+            rep.fail(f"{at}: the finger or tool ({why}) ends {short:.1f} mm short of it")
+        elif closed and _in_cavity(_far_end(tools, meshes[at], pose[at]), [(meshes[n], pose[n]) for n in closed]):
+            rep.fail(f"{at}: the finger or tool ({why}) is inside the closed machine: it must come from outside")
+        else:
+            rep.ok(f"{at}: worked from outside ({why})")
+
+def _operate_without_tool(o, parts, rep):
+    if o["at"] not in parts:
+        rep.fail(f"OPERATE for {o['at']}: no such part")
+    elif o.get("why"):
+        rep.info(f"{o['at']}: not worked by hand ({o['why']})")
+    else:
+        rep.fail(f"OPERATE for {o['at']}: \"tool\": None needs its \"why\"")
+
+def _far_end(tools, part, pose):
+    """The point of the tools farthest from the part: where the hand comes from."""
+    c = trimesh.transform_points([part.bounds.mean(axis=0)], pose)[0]
+    v = np.vstack([np.asarray(tl.vertices) for tl in tools])
+    d = np.linalg.norm(v - c, axis=1)
+    return v[d > d.max() - 0.5].mean(axis=0)
+
+def _in_cavity(p, placed_meshes, rays=400):
+    whole = trimesh.util.concatenate([trimesh.Trimesh(trimesh.transform_points(m.vertices, M), m.faces, process=False)
+                                      for m, M in placed_meshes])
+    if np.any(p < whole.bounds[0]) or np.any(p > whole.bounds[1]):
+        return False
+    dirs = _sphere_dirs(rays)
+    return whole.ray.intersects_any(np.tile(p, (rays, 1)), dirs).mean() >= 0.8
