@@ -3,6 +3,21 @@
 Newest first, one line per change ([semantic versioning](CONTRIBUTING.md#release)). Each release's full notes,
 with the steps to move a project to it, are on its [GitHub release](https://github.com/Morante-robotics/robotics-harness/releases).
 
+## 0.11.0 · 2026-12-30
+
+A lesson from Spider-Bot's first closed robot: its switch went in well, and nobody could work it.
+
+### Added
+- Check 23 `operate` of `rh verify`: what a person works once the machine is closed (switch, button, charging port),
+  declared in the spec's `OPERATE`, is reached by a finger from outside past every part. Spider-Bot's switch passed
+  check 8, which asks it only while assembling; its lever sat in a slot no finger entered, and the hole was scraped by
+  hand. A part named as one (switch, button, knob, usb, jack) with no entry WARNs. Runs in `--smoke` too.
+- `cad-rules` 3.4: room for a finger from outside at both ends of the travel.
+
+### Moving a project from 0.10.x
+In `pyproject.toml` pin `…robotics-harness@v0.11.0`, `uv sync`, `/plugin update robotics-harness@morante-robotics`.
+Declare in `OPERATE` what a person works (`rh verify --help` has the form), or `"tool": None` with why nobody does.
+
 ## 0.10.0 · 2026-12-29
 
 Lessons from Spider-Bot's new drive train: a leg simulation that blamed the robot, and an assembly manual hard to follow.
