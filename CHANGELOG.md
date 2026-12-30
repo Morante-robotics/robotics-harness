@@ -30,6 +30,8 @@ with the steps to move a project to it, are on its [GitHub release](https://gith
 
 ### Fixed
 - Thin uprights were not checked on a part with no overhang, and only the first three were named.
+- On macOS the second process of `rh verify` could crash in the system's maths library and the report said FAIL: its checks
+  now run in the first one.
 - `usage_report.py` finds the sessions opened from a parent folder: it goes by the folder each message ran in.
 - `gears` has its own section in the report: a plan's must checked by it stayed pending, its lines sat in «motion».
 

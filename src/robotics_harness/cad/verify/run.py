@@ -207,7 +207,7 @@ def run_checks(spec, meshes, rep, args, only):
 
     # No fork (Windows): every section in this process, the same report, only slower
     child = [c.name for c in todo if c.child] if settings.JOBS > 1 and not smoke and hasattr(os, "fork") else []
-    res, pid, path = {}, None, None
+    res, pid, path, lost = {}, None, None, []
     if child:
         import pickle
         import tempfile
@@ -217,7 +217,7 @@ def run_checks(spec, meshes, rep, args, only):
             try:
                 with open(path, "wb") as f:
                     pickle.dump(run(child), f)
-            except BaseException:                     # say why on stderr: the parent only sees an empty file
+            except BaseException:                     # say why on stderr: the parent only sees an empty file and does them itself
                 import traceback
                 traceback.print_exc()
             finally:
@@ -232,8 +232,11 @@ def run_checks(spec, meshes, rep, args, only):
                 with open(path, "rb") as f:
                     res.update(pickle.load(f))
             except (OSError, EOFError, pickle.UnpicklingError):
-                rep.fail(f"the checks run in a second process ({', '.join(child)}) did not finish: run with --jobs 1")
+                # macOS's own maths libraries can crash a forked process: no verdict on the part, so do its checks here
+                print(f"the second process stopped: {', '.join(child)} run again in this one", file=sys.stderr, flush=True)
+                lost = child
             os.unlink(path)
+    res.update(run(lost))
     for c in todo:
         if c.name in res and rep is not None:
             lines, fails, warns = res[c.name]

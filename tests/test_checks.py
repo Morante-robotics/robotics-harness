@@ -1,5 +1,8 @@
 """`cad/checks.py` is the one list of checks: the report, the runs, the names a plan may use and `rules/checks.md` agree."""
+import os
 import re
+import signal
+import types
 from pathlib import Path
 
 import pytest
@@ -57,3 +60,24 @@ def test_a_plan_can_name_every_check_and_the_report_answers_under_that_name():
                                        ("== 9b junction sections: x", "junction"), ("== keep-out: x", "keep-out")])
 def test_reports_written_before_0_12_are_still_read(line, name):
     assert cv.Report.section(line) == name
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="no second process here")
+def test_a_crash_of_the_second_process_is_no_verdict_on_the_part(monkeypatch):
+    """2026-12-30, Spider-Bot: macOS's maths library crashed the forked process and a sound robot got a FAIL."""
+    from robotics_harness.cad.verify import run, settings
+    parent = os.getpid()
+
+    def fake(c):
+        def check(rep):
+            if os.getpid() != parent:
+                os.kill(os.getpid(), signal.SIGKILL)
+            rep.head(c.name)
+            rep.ok("done")
+        return check
+    monkeypatch.setattr(run, "check_function", fake)
+    monkeypatch.setattr(settings, "JOBS", 2)
+    rep = cv.Report()
+    cv.run_checks(None, None, rep, types.SimpleNamespace(quick=False, smoke=False), None)
+    assert rep.fails == 0
+    assert list(rep.to_dict()["checks"]) == [c.name for c in checks.in_run(False, False)]
